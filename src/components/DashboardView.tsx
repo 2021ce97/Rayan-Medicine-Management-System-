@@ -131,7 +131,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
   );
 
   return (
-    <div id="dashboard-view-container" className="p-6 max-w-7xl mx-auto space-y-6">
+    <div id="dashboard-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Top Banner / Time Filter */}
       <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
         <div className="flex items-center gap-3">

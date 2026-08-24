@@ -113,9 +113,9 @@ export const SuppliersView: React.FC = () => {
   };
 
   return (
-    <div id="suppliers-view-container" className="p-6 max-w-7xl mx-auto space-y-6">
+    <div id="suppliers-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Overall Supplier Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
             <span className="font-semibold uppercase tracking-wider">{t.supTotalSuppliers || 'Total Suppliers'}</span>
@@ -164,7 +164,7 @@ export const SuppliersView: React.FC = () => {
       {/* TOP SEARCH ENGINE & ADD SUPPLIER (As requested) */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
         {/* Search Input: find by name, contact and company name */}
-        <div className="relative flex-1 min-w-[300px]">
+        <div className="relative flex-1 min-w-[240px]">
           <input
             id="supplier-search-engine-input"
             type="text"
@@ -179,16 +179,98 @@ export const SuppliersView: React.FC = () => {
         <button
           id="btn-open-add-supplier-modal"
           onClick={() => setIsAddModalOpen(true)}
-          className="flex items-center gap-1.5 px-4 py-2.5 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold shadow-md shadow-[#c93b1d]/20 transition-all"
+          className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer"
         >
           <PlusCircle className="w-4 h-4" />
           <span>{t.supAddNewSupplierBtn || 'Add New Supplier'}</span>
         </button>
       </div>
 
-      {/* SUPPLIERS TABLE */}
+      {/* SUPPLIERS TABLE & MOBILE CARDS */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile View: Cards */}
+        <div className="sm:hidden divide-y divide-slate-100">
+          {filteredSuppliers.length === 0 ? (
+            <div className="text-center py-12 px-4 text-slate-400">
+              <Truck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              {t.supNoSuppliersFound || 'No suppliers found matching your search.'}
+            </div>
+          ) : (
+            filteredSuppliers.map((s) => {
+              const hasDue = s.balanceOwed > 0;
+              return (
+                <div key={s.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                        <Building2 className="w-4 h-4" />
+                      </div>
+                      <div>
+                        <div className="font-bold text-slate-900 text-sm">{s.company}</div>
+                        <div className="text-xs text-slate-500 font-normal">{s.name} • {s.contact}</div>
+                      </div>
+                    </div>
+                    {hasDue ? (
+                      <span className="font-bold text-xs text-rose-600 bg-rose-50 px-2 py-0.5 rounded-lg">
+                        {formatMoney(s.balanceOwed)}
+                      </span>
+                    ) : (
+                      <span className="text-emerald-700 text-xs font-semibold bg-emerald-50 px-2 py-0.5 rounded-lg">
+                        Paid
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl">
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Total Purchased</span>
+                      <strong className="text-slate-900 font-bold">{formatMoney(s.totalPurchased)}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Total Paid</span>
+                      <span className="text-emerald-700 font-medium">{formatMoney(s.totalPaid)}</span>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 pt-1">
+                    {hasDue && (
+                      <button
+                        onClick={() => {
+                          setPayingSupplier(s);
+                          setPayAmount(s.balanceOwed);
+                        }}
+                        className="flex-1 py-1.5 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-colors cursor-pointer text-center"
+                      >
+                        {t.supPayDueBtn || 'Pay Due'}
+                      </button>
+                    )}
+                    <button
+                      onClick={() => setEditingSupplier(s)}
+                      className="p-2 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                      title="Edit Supplier"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (confirm(`Delete supplier "${s.company}"?`)) {
+                          deleteSupplier(s.id);
+                        }
+                      }}
+                      className="p-2 text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors cursor-pointer"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop / Tablet Table */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
               <tr>

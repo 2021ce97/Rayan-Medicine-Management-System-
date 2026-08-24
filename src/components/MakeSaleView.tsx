@@ -53,6 +53,9 @@ export const MakeSaleView: React.FC = () => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotification, setSuccessNotification] = useState<string | null>(null);
 
+  // Mobile Active Tab State ('catalog' | 'checkout')
+  const [mobileTab, setMobileTab] = useState<'catalog' | 'checkout'>('catalog');
+
   // Filter products for search dropdown
   const filteredProducts = useMemo(() => {
     if (!searchQuery.trim()) return products.slice(0, 10);
@@ -227,7 +230,7 @@ export const MakeSaleView: React.FC = () => {
   };
 
   return (
-    <div id="make-sale-container" className="p-6 max-w-7xl mx-auto space-y-6">
+    <div id="make-sale-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Alert Messages */}
       {successNotification && (
         <div
@@ -260,9 +263,48 @@ export const MakeSaleView: React.FC = () => {
         </div>
       )}
 
+      {/* Mobile Tab Switcher (Visible only on mobile/tablets < lg) */}
+      <div className="lg:hidden flex bg-slate-200/80 p-1 rounded-2xl gap-1">
+        <button
+          type="button"
+          onClick={() => setMobileTab('catalog')}
+          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            mobileTab === 'catalog'
+              ? 'bg-white text-slate-900 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span>{t.posSearchMedicineItem || '1. Medicines & Cart'}</span>
+          {cart.length > 0 && (
+            <span className="bg-emerald-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">
+              {cart.length}
+            </span>
+          )}
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setMobileTab('checkout')}
+          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
+            mobileTab === 'checkout'
+              ? 'bg-white text-slate-900 shadow-sm'
+              : 'text-slate-600 hover:text-slate-900'
+          }`}
+        >
+          <CreditCard className="w-3.5 h-3.5" />
+          <span>{t.posCheckoutHeader || '2. Checkout & Bill'}</span>
+          {cart.length > 0 && (
+            <span className="text-emerald-700 font-extrabold text-[11px]">
+              ({formatMoney(netPayable)})
+            </span>
+          )}
+        </button>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Item Search & Cart Items Table (7 cols on lg) */}
-        <div className="lg:col-span-7 space-y-4">
+        <div className={`lg:col-span-7 space-y-4 ${mobileTab === 'catalog' ? 'block' : 'hidden lg:block'}`}>
           {/* Medicine Selector & Search Card */}
           <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
@@ -456,17 +498,44 @@ export const MakeSaleView: React.FC = () => {
                 </tbody>
               </table>
             </div>
+
+            {/* Mobile Proceed to Checkout Button */}
+            {cart.length > 0 && (
+              <div className="lg:hidden p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+                <div>
+                  <span className="text-[11px] text-slate-500 block">{t.posNetTotal || 'Total'}:</span>
+                  <span className="text-sm font-extrabold text-slate-900">{formatMoney(netPayable)}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setMobileTab('checkout')}
+                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer"
+                >
+                  <span>{t.posCheckoutHeader || 'Proceed to Billing'}</span>
+                  <CreditCard className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
         {/* RIGHT COLUMN: Customer Details & Financial Checkout Form (5 cols on lg) */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
-          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
-            <CreditCard className="w-5 h-5 text-rose-600" />
-            <div>
-              <h3 className="font-bold text-sm text-slate-900">{t.posCheckoutHeader || 'Customer & Billing Checkout'}</h3>
-              <p className="text-[11px] text-slate-500">{t.posCheckoutSub || 'Auto-calculated dues, customer ledger sync & profit'}</p>
+        <div className={`lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5 ${mobileTab === 'checkout' ? 'block' : 'hidden lg:block'}`}>
+          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+            <div className="flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-rose-600" />
+              <div>
+                <h3 className="font-bold text-sm text-slate-900">{t.posCheckoutHeader || 'Customer & Billing Checkout'}</h3>
+                <p className="text-[11px] text-slate-500">{t.posCheckoutSub || 'Auto-calculated dues, customer ledger sync & profit'}</p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setMobileTab('catalog')}
+              className="lg:hidden text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1 bg-slate-100 rounded-lg"
+            >
+              ← Edit Items
+            </button>
           </div>
 
           <form onSubmit={handleCompleteSale} className="space-y-4">

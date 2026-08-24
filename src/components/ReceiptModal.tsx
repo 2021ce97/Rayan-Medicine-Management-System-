@@ -24,10 +24,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
     >
       <div
         id="receipt-modal-card"
-        className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden"
+        className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
       >
         {/* Modal Top Actions (Hidden in Print) */}
-        <div className="flex items-center justify-between px-5 py-3.5 bg-slate-900 text-white print:hidden">
+        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-900 text-white print:hidden shrink-0">
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-400" />
             <span className="text-xs font-bold uppercase tracking-wider">{t.rcptSaleReceipt || 'Sale Receipt'}</span>
@@ -35,14 +35,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold flex items-center gap-1.5 transition-colors"
+              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5" />
               <span>{t.rcptPrint || 'Print'}</span>
             </button>
             <button
               onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white rounded-lg transition-colors"
+              className="p-1.5 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
             >
               <X className="w-4 h-4" />
             </button>
@@ -50,14 +50,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
         </div>
 
         {/* PRINTABLE RECEIPT CONTENT */}
-        <div id="printable-receipt-content" className="p-6 text-slate-900 text-xs font-mono space-y-4">
+        <div id="printable-receipt-content" className="p-4 sm:p-6 text-slate-900 text-xs font-mono space-y-4 overflow-y-auto">
           {/* Pharmacy Header */}
           <div className="text-center border-b border-dashed border-slate-300 pb-4">
-            <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-emerald-600 text-white mb-1.5">
+            <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-600 text-white mb-1.5">
               <Pill className="w-5 h-5" />
             </div>
             <h2 className="text-base font-bold tracking-tight font-sans text-slate-900">
-              {t.rcptPharmacyName || 'MEDISTORE PHARMACY'}
+              {t.rcptPharmacyName || 'RAYAN MEDISTORE'}
             </h2>
             <p className="text-[11px] text-slate-500 font-sans">
               {t.rcptPharmacySubtitle || 'Licensed Pharmacy & Prescription Dispensary'}

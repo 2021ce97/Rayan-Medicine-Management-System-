@@ -148,9 +148,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
   };
 
   return (
-    <div id="inventory-view-container" className="p-6 max-w-7xl mx-auto space-y-6">
+    <div id="inventory-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Top Stat Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invTotalItems || 'Total Products'}</span>
           <div className="text-xl font-extrabold text-slate-900 mt-1">
@@ -268,9 +268,101 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
         </div>
       </div>
 
-      {/* INVENTORY TABLE */}
+      {/* INVENTORY TABLE & MOBILE CARDS */}
       <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-        <div className="overflow-x-auto">
+        {/* Mobile View: Product Cards */}
+        <div className="sm:hidden divide-y divide-slate-100">
+          {filteredProducts.length === 0 ? (
+            <div className="text-center py-12 px-4 text-slate-400">
+              <Boxes className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+              {t.invNoMatchingProducts || 'No medicine items matched your search filters.'}
+            </div>
+          ) : (
+            filteredProducts.map((p) => {
+              const isLow = p.quantity <= p.lowStockThreshold && p.quantity > 0;
+              const isOut = p.quantity === 0;
+              const isExpiring = p.expirationDate && p.expirationDate <= ninetyDaysDate && p.expirationDate >= todayStr;
+              const isExpired = p.expirationDate && p.expirationDate < todayStr;
+
+              return (
+                <div key={p.id} className="p-4 space-y-2.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-bold text-slate-900 text-sm leading-snug">{p.name}</div>
+                      {p.genericName && (
+                        <div className="text-xs text-slate-500 font-normal">{p.genericName}</div>
+                      )}
+                      <div className="text-[11px] text-slate-400 mt-0.5">
+                        {p.category} • {p.manufacturer}
+                      </div>
+                    </div>
+                    <span
+                      className={`px-2.5 py-1 rounded-full text-xs font-extrabold shrink-0 ${
+                        isOut
+                          ? 'bg-rose-100 text-rose-800'
+                          : isLow
+                          ? 'bg-amber-100 text-amber-900 animate-pulse'
+                          : 'bg-emerald-100 text-emerald-800'
+                      }`}
+                    >
+                      {p.quantity} {p.unit}
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl">
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.invColSell || 'Selling Price'}</span>
+                      <strong className="text-slate-900 font-bold">{formatMoney(p.sellPrice)}</strong>
+                    </div>
+                    <div>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.invColPurchase || 'Purchase Price'}</span>
+                      <span className="text-slate-600 font-medium">{formatMoney(p.purchasePrice)}</span>
+                    </div>
+                    {p.expirationDate && (
+                      <div className="col-span-2 pt-1 border-t border-slate-200/60 flex items-center justify-between">
+                        <span className="text-slate-400 text-[10px]">{t.invColExpiry || 'Expiry'}:</span>
+                        <span className={`font-semibold ${isExpired ? 'text-rose-600' : isExpiring ? 'text-amber-600' : 'text-slate-700'}`}>
+                          {p.expirationDate} {isExpired ? '(Expired)' : isExpiring ? '(Exp Soon)' : ''}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Actions for mobile */}
+                  <div className="flex items-center gap-2 pt-1">
+                    <button
+                      onClick={() => setRestockModalProduct(p)}
+                      className="flex-1 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors text-center cursor-pointer"
+                    >
+                      + {t.invRestock || 'Stock IN'}
+                    </button>
+                    <button
+                      onClick={() => setEditingProduct(p)}
+                      className="p-2 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
+                      title="Edit Product"
+                    >
+                      <Edit2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => {
+                        if (confirm(`Delete "${p.name}" from inventory?`)) {
+                          deleteProduct(p.id);
+                        }
+                      }}
+                      className="p-2 text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors cursor-pointer"
+                      title="Delete"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })
+          )}
+        </div>
+
+        {/* Desktop / Tablet View: Table */}
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
               <tr>

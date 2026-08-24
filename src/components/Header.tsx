@@ -8,6 +8,8 @@ import {
   Languages,
   LogOut,
   ChevronDown,
+  Menu,
+  Pill,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { Language, PageId } from '../types';
@@ -20,14 +22,19 @@ export const Header: React.FC<HeaderProps> = () => {
   const {
     currentPage,
     setCurrentPage,
+    isMobileMenuOpen,
+    toggleMobileMenu,
     currency,
     setCurrency,
     language,
     setLanguage,
     t,
     products,
+    customers,
+    suppliers,
     currentUser,
     logout,
+    isRtl,
   } = usePharmacy();
   const [showAlerts, setShowAlerts] = useState(false);
   const [showUserMenu, setShowUserMenu] = useState(false);
@@ -42,6 +49,8 @@ export const Header: React.FC<HeaderProps> = () => {
   );
   const expiredItems = products.filter((p) => p.expirationDate && p.expirationDate < todayStr);
 
+  const pendingCustomerDues = customers.filter((c) => c.pendingMoney > 0).length;
+  const pendingSupplierDues = suppliers.filter((s) => s.balanceOwed > 0).length;
   const totalAlerts = lowStockItems.length + expiringSoonItems.length + expiredItems.length;
 
   const pageTitles: Record<PageId, { title: string; subtitle: string }> = {
@@ -91,36 +100,54 @@ export const Header: React.FC<HeaderProps> = () => {
   const languagesList: { code: Language; label: string }[] = [
     { code: 'da', label: 'دری' },
     { code: 'ps', label: 'پښتو' },
-    { code: 'en', label: 'English' },
+    { code: 'en', label: 'EN' },
   ];
 
   return (
     <header
       id="main-header"
-      className="bg-white border-b border-slate-200 px-6 py-4 sticky top-0 z-30 flex flex-wrap items-center justify-between gap-4 shadow-xs"
+      className="bg-white border-b border-slate-200 px-3 sm:px-6 py-3 sm:py-4 sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-4 shadow-xs"
     >
-      {/* Title & Subtitle */}
-      <div>
-        <h2 id="page-heading-title" className="text-xl font-bold text-slate-900 tracking-tight">
-          {currentInfo.title}
-        </h2>
-        <p className="text-xs text-slate-500 font-normal mt-0.5">{currentInfo.subtitle}</p>
+      {/* Left: Mobile Menu Toggle + Title & Subtitle */}
+      <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+        {/* Mobile Hamburger Toggle */}
+        <button
+          id="mobile-menu-toggle-btn"
+          type="button"
+          onClick={toggleMobileMenu}
+          className="md:hidden p-2 rounded-xl text-slate-700 hover:text-slate-900 hover:bg-slate-100 border border-slate-200 transition-colors relative shrink-0 cursor-pointer"
+          title="Toggle Navigation Menu"
+          aria-label="Toggle navigation menu"
+        >
+          <Menu className="w-5 h-5" />
+          {(lowStockItems.length > 0 || pendingCustomerDues > 0) && (
+            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white" />
+          )}
+        </button>
+
+        {/* Brand/Page Title */}
+        <div className="min-w-0">
+          <div className="flex items-center gap-2">
+            <h2 id="page-heading-title" className="text-base sm:text-lg md:text-xl font-bold text-slate-900 tracking-tight truncate">
+              {currentInfo.title}
+            </h2>
+          </div>
+          <p className="text-[10px] sm:text-xs text-slate-500 font-normal mt-0.5 truncate hidden xs:block">
+            {currentInfo.subtitle}
+          </p>
+        </div>
       </div>
 
       {/* Right Controls */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         {/* Language Selector Switcher */}
-        <div id="language-switcher-group" className="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200 text-xs">
-          <span className="px-2 text-slate-500 font-medium flex items-center gap-1">
-            <Languages className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{t.language}:</span>
-          </span>
+        <div id="language-switcher-group" className="flex items-center bg-slate-100 rounded-xl p-0.5 sm:p-1 border border-slate-200 text-xs">
           {languagesList.map((langItem) => (
             <button
               key={langItem.code}
               id={`language-btn-${langItem.code}`}
               onClick={() => setLanguage(langItem.code)}
-              className={`px-2.5 py-1 rounded text-xs font-semibold transition-all ${
+              className={`px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
                 language === langItem.code
                   ? 'bg-rose-600 text-white shadow-xs font-bold'
                   : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/60'
@@ -131,15 +158,14 @@ export const Header: React.FC<HeaderProps> = () => {
           ))}
         </div>
 
-        {/* Currency Switcher */}
-        <div id="currency-switcher-group" className="flex items-center bg-slate-100 rounded-lg p-1 border border-slate-200 text-xs">
-          <span className="px-2 text-slate-500 font-medium hidden sm:inline">{t.currency}:</span>
-          {(['AFN', 'USD', 'PKR', 'EUR'] as const).map((curr) => (
+        {/* Currency Switcher (compact on mobile) */}
+        <div id="currency-switcher-group" className="hidden sm:flex items-center bg-slate-100 rounded-xl p-1 border border-slate-200 text-xs">
+          {(['AFN', 'USD', 'PKR'] as const).map((curr) => (
             <button
               key={curr}
               id={`currency-btn-${curr}`}
               onClick={() => setCurrency(curr)}
-              className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors ${
+              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
                 currency === curr
                   ? 'bg-white text-slate-900 shadow-xs border border-slate-200'
                   : 'text-slate-600 hover:text-slate-900'
@@ -154,17 +180,18 @@ export const Header: React.FC<HeaderProps> = () => {
         <button
           id="header-quick-sale-btn"
           onClick={() => setCurrentPage('make-sale')}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+          className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+          title={t.quickSale}
         >
           <ShoppingCart className="w-4 h-4" />
-          <span>{t.quickSale}</span>
+          <span className="hidden sm:inline">{t.quickSale}</span>
         </button>
 
-        {/* Quick Action: Add Item */}
+        {/* Quick Action: Add Item (visible on larger screens) */}
         <button
           id="header-quick-add-btn"
           onClick={() => setCurrentPage('add-product')}
-          className="flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-semibold shadow-xs transition-colors"
+          className="hidden md:flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
         >
           <PlusCircle className="w-4 h-4" />
           <span>{t.addProduct}</span>
@@ -178,22 +205,24 @@ export const Header: React.FC<HeaderProps> = () => {
               setShowAlerts(!showAlerts);
               setShowUserMenu(false);
             }}
-            className="p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-lg transition-colors relative border border-slate-200"
+            className="p-1.5 sm:p-2 text-slate-600 hover:text-slate-900 hover:bg-slate-100 rounded-xl transition-colors relative border border-slate-200 cursor-pointer"
             title={t.notifications}
           >
             <Bell className="w-4 h-4" />
             {totalAlerts > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 w-5 h-5 bg-rose-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-xs">
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 sm:w-5 sm:h-5 bg-rose-600 text-white text-[9px] sm:text-[10px] font-bold rounded-full flex items-center justify-center border-2 border-white shadow-xs">
                 {totalAlerts}
               </span>
             )}
           </button>
 
-          {/* Alerts Popup Menu */}
+          {/* Alerts Popup Menu (Mobile Bounded) */}
           {showAlerts && (
             <div
               id="alerts-dropdown-menu"
-              className="absolute end-0 mt-2 w-80 bg-white rounded-xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2"
+              className={`absolute mt-2 w-72 sm:w-80 max-w-[calc(100vw-24px)] bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2 ${
+                isRtl ? 'left-0 sm:left-0' : 'right-0 sm:right-0'
+              }`}
             >
               <div className="px-4 py-2 border-b border-slate-100 flex items-center justify-between">
                 <span className="text-xs font-bold text-slate-900">{t.notifications}</span>
@@ -218,10 +247,10 @@ export const Header: React.FC<HeaderProps> = () => {
                         }}
                         className="p-3 hover:bg-amber-50 cursor-pointer flex items-start gap-2.5 text-xs transition-colors"
                       >
-                        <AlertTriangle className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <div className="font-semibold text-slate-900">{item.name}</div>
-                          <div className="text-slate-500 text-[11px]">
+                        <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-semibold text-slate-900 truncate">{item.name}</div>
+                          <div className="text-slate-500 text-[11px] truncate">
                             {t.lowStockAlertMsg} <strong className="text-amber-700 font-bold">{item.quantity} {item.unit}</strong> (Min: {item.lowStockThreshold})
                           </div>
                         </div>
@@ -237,10 +266,10 @@ export const Header: React.FC<HeaderProps> = () => {
                         }}
                         className="p-3 hover:bg-rose-50 cursor-pointer flex items-start gap-2.5 text-xs transition-colors"
                       >
-                        <Clock className="w-4 h-4 text-rose-600 flex-shrink-0 mt-0.5" />
-                        <div>
-                          <div className="font-semibold text-slate-900">{item.name}</div>
-                          <div className="text-slate-500 text-[11px]">
+                        <Clock className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                        <div className="min-w-0 flex-1">
+                          <div className="font-semibold text-slate-900 truncate">{item.name}</div>
+                          <div className="text-slate-500 text-[11px] truncate">
                             {t.expiringSoonAlertMsg} <strong className="text-rose-700">{item.expirationDate}</strong> ({item.quantity} {item.unit})
                           </div>
                         </div>
@@ -256,7 +285,7 @@ export const Header: React.FC<HeaderProps> = () => {
                     setShowAlerts(false);
                     setCurrentPage('inventory');
                   }}
-                  className="text-xs font-semibold text-rose-600 hover:text-rose-700"
+                  className="text-xs font-semibold text-rose-600 hover:text-rose-700 cursor-pointer"
                 >
                   {t.viewAllInventory}
                 </button>
@@ -274,7 +303,7 @@ export const Header: React.FC<HeaderProps> = () => {
                 setShowUserMenu(!showUserMenu);
                 setShowAlerts(false);
               }}
-              className="flex items-center gap-2 pl-2 pr-2.5 py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-all cursor-pointer"
+              className="flex items-center gap-1.5 sm:gap-2 p-1 sm:pl-2 sm:pr-2.5 sm:py-1.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl transition-all cursor-pointer"
             >
               <img
                 src={
@@ -284,7 +313,7 @@ export const Header: React.FC<HeaderProps> = () => {
                 alt={currentUser.name}
                 className="w-7 h-7 rounded-lg object-cover ring-1 ring-slate-300"
               />
-              <div className="text-left hidden md:block">
+              <div className="text-left hidden lg:block">
                 <div className="text-xs font-bold text-slate-800 leading-tight">
                   {currentUser.name}
                 </div>
@@ -292,14 +321,16 @@ export const Header: React.FC<HeaderProps> = () => {
                   {currentUser.email}
                 </div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
+              <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5 hidden sm:block" />
             </button>
 
             {/* User Dropdown Menu */}
             {showUserMenu && (
               <div
                 id="user-profile-dropdown"
-                className="absolute end-0 mt-2 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2"
+                className={`absolute mt-2 w-64 max-w-[calc(100vw-24px)] bg-white rounded-2xl shadow-2xl border border-slate-200 py-2 z-50 animate-in fade-in slide-in-from-top-2 ${
+                  isRtl ? 'left-0 sm:left-0' : 'right-0 sm:right-0'
+                }`}
               >
                 {/* Active User Header */}
                 <div className="px-4 py-3 border-b border-slate-100 flex items-center gap-3 bg-slate-50/70">

@@ -77,9 +77,9 @@ export const AccountsView: React.FC = () => {
   };
 
   return (
-    <div id="accounts-view-container" className="p-6 max-w-7xl mx-auto space-y-6">
+    <div id="accounts-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* 4 Financial Standing Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* 1. What Customers Owe Me (Receivables) */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">

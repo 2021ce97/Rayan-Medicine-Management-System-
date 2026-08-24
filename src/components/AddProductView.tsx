@@ -152,7 +152,7 @@ export const AddProductView: React.FC = () => {
   };
 
   return (
-    <div id="add-product-container" className="p-6 max-w-7xl mx-auto space-y-6">
+    <div id="add-product-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Alert Messages */}
       {successMessage && (
         <div

@@ -103,7 +103,7 @@ export const ExpensesView: React.FC = () => {
   };
 
   return (
-    <div id="expenses-view-container" className="p-6 max-w-7xl mx-auto space-y-6">
+    <div id="expenses-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Notifications */}
       {notification && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center gap-2.5 shadow-xs animate-in fade-in">
@@ -113,7 +113,7 @@ export const ExpensesView: React.FC = () => {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
             <span className="font-semibold uppercase tracking-wider text-[11px]">{t.expTodayExpenses || "Today's Expenses"}</span>
