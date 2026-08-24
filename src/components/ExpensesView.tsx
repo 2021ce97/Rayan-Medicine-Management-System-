@@ -21,6 +21,7 @@ export const ExpensesView: React.FC = () => {
     deleteExpense,
     formatMoney,
     currency,
+    t,
   } = usePharmacy();
 
   // Form State (Purpose, Who is taking, How much, Category, Date, Notes)
@@ -115,46 +116,46 @@ export const ExpensesView: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[11px]">Today's Expenses</span>
+            <span className="font-semibold uppercase tracking-wider text-[11px]">{t.expTodayExpenses || "Today's Expenses"}</span>
             <Receipt className="w-4 h-4 text-rose-500" />
           </div>
           <div className="text-xl font-extrabold text-rose-600 mt-1">
             {formatMoney(todayExpenses)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Withdrawn today from register</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{t.expWithdrawnToday || 'Withdrawn today from register'}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[11px]">This Month's Total</span>
+            <span className="font-semibold uppercase tracking-wider text-[11px]">{t.expThisMonthTotal || "This Month's Total"}</span>
             <Calendar className="w-4 h-4 text-indigo-500" />
           </div>
           <div className="text-xl font-extrabold text-slate-900 mt-1">
             {formatMoney(thisMonthExpenses)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Current billing cycle</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{t.expCurrentBillingCycle || 'Current billing cycle'}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[11px]">All-Time Shop Expenses</span>
+            <span className="font-semibold uppercase tracking-wider text-[11px]">{t.expAllTimeExpenses || 'All-Time Shop Expenses'}</span>
             <TrendingDown className="w-4 h-4 text-slate-700" />
           </div>
           <div className="text-xl font-extrabold text-slate-900 mt-1">
             {formatMoney(totalExpenses)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">{expenses.length} expense withdrawals logged</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{expenses.length} {t.navExpenses || 'expenses logged'}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span className="font-semibold uppercase tracking-wider text-[11px]">Average Expense Log</span>
+            <span className="font-semibold uppercase tracking-wider text-[11px]">{t.expAverageExpense || 'Average Expense Log'}</span>
             <DollarSign className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-xl font-extrabold text-slate-900 mt-1">
             {formatMoney(expenses.length > 0 ? totalExpenses / expenses.length : 0)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Per withdrawal entry</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{t.expPerWithdrawal || 'Per withdrawal entry'}</div>
         </div>
       </div>
 
@@ -166,8 +167,8 @@ export const ExpensesView: React.FC = () => {
               <Receipt className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-sm text-slate-900">Record Shop Expense / Withdrawal</h3>
-              <p className="text-[11px] text-slate-500">Log purpose, recipient person, and money taken</p>
+              <h3 className="font-bold text-sm text-slate-900">{t.expRecordTitle || 'Record Shop Expense / Withdrawal'}</h3>
+              <p className="text-[11px] text-slate-500">{t.expRecordSubtitle || 'Log purpose, recipient person, and money taken'}</p>
             </div>
           </div>
 
@@ -175,7 +176,7 @@ export const ExpensesView: React.FC = () => {
             {/* Purpose */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Purpose / Reason for Expense <span className="text-rose-500">*</span>
+                {t.expPurposeLabel || 'Purpose / Reason for Expense'} <span className="text-rose-500">*</span>
               </label>
               <input
                 id="expense-purpose-input"
@@ -191,7 +192,7 @@ export const ExpensesView: React.FC = () => {
             {/* Category */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Expense Category
+                {t.expCategoryLabel || 'Expense Category'}
               </label>
               <select
                 id="expense-category-select"
@@ -211,7 +212,7 @@ export const ExpensesView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Who is Taking Money <span className="text-rose-500">*</span>
+                  {t.expSpentByLabel || 'Who is Taking Money'} <span className="text-rose-500">*</span>
                 </label>
                 <div className="relative">
                   <input
@@ -229,7 +230,7 @@ export const ExpensesView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Amount ({currency}) <span className="text-rose-500">*</span>
+                  {t.expAmountLabel || 'Amount'} ({currency}) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="expense-amount-input"
@@ -248,7 +249,7 @@ export const ExpensesView: React.FC = () => {
             {/* Date */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                Date of Withdrawal
+                {t.expDateLabel || 'Date of Withdrawal'}
               </label>
               <input
                 id="expense-date-input"
@@ -263,7 +264,7 @@ export const ExpensesView: React.FC = () => {
             {/* Notes */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1">
-                Additional Notes / Receipt Details (Optional)
+                {t.posNotes || 'Additional Notes / Receipt Details (Optional)'}
               </label>
               <input
                 id="expense-notes-input"
@@ -281,7 +282,7 @@ export const ExpensesView: React.FC = () => {
               className="w-full py-3 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold shadow-md shadow-[#c93b1d]/20 transition-all flex items-center justify-center gap-1.5"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>Record Expense Withdrawal</span>
+              <span>{t.expRecordBtn || 'Record Expense Withdrawal'}</span>
             </button>
           </form>
         </div>
@@ -293,7 +294,7 @@ export const ExpensesView: React.FC = () => {
             <div className="relative flex-1 min-w-[200px]">
               <input
                 type="text"
-                placeholder="Search purpose, person, or memo..."
+                placeholder={t.expSearchPlaceholder || 'Search purpose, person, or memo...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
@@ -306,7 +307,7 @@ export const ExpensesView: React.FC = () => {
               onChange={(e) => setSelectedCategoryFilter(e.target.value)}
               className="px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none font-medium cursor-pointer"
             >
-              <option value="ALL">All Categories</option>
+              <option value="ALL">{t.expAllCategories || 'All Categories'}</option>
               {EXPENSE_CATEGORIES.map((cat) => (
                 <option key={cat} value={cat}>
                   {cat}
@@ -319,10 +320,10 @@ export const ExpensesView: React.FC = () => {
           <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
-                Expense Logs ({filteredExpenses.length})
+                {t.expLogsHeader || 'Expense Logs'} ({filteredExpenses.length})
               </span>
               <span className="text-xs font-extrabold text-rose-600">
-                Subtotal: {formatMoney(filteredExpenses.reduce((sum, e) => sum + e.amount, 0))}
+                {t.posSubtotal || 'Subtotal'}: {formatMoney(filteredExpenses.reduce((sum, e) => sum + e.amount, 0))}
               </span>
             </div>
 
@@ -330,11 +331,11 @@ export const ExpensesView: React.FC = () => {
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0">
                   <tr>
-                    <th className="px-4 py-2.5">Purpose & Category</th>
-                    <th className="px-3 py-2.5">Spent By (Person)</th>
-                    <th className="px-3 py-2.5">Date</th>
-                    <th className="px-3 py-2.5 text-right">Amount</th>
-                    <th className="px-3 py-2.5 text-right">Delete</th>
+                    <th className="px-4 py-2.5">{t.expColPurpose || 'Purpose & Category'}</th>
+                    <th className="px-3 py-2.5">{t.expColSpentBy || 'Spent By (Person)'}</th>
+                    <th className="px-3 py-2.5">{t.expColDate || 'Date'}</th>
+                    <th className="px-3 py-2.5 text-right">{t.expColAmount || 'Amount'}</th>
+                    <th className="px-3 py-2.5 text-right">{t.custColActions || 'Delete'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -342,7 +343,7 @@ export const ExpensesView: React.FC = () => {
                     <tr>
                       <td colSpan={5} className="text-center py-10 text-slate-400">
                         <Receipt className="w-8 h-8 text-slate-300 mx-auto mb-1" />
-                        No expenses logged matching search.
+                        {t.expNoExpensesFound || 'No expenses logged matching search.'}
                       </td>
                     </tr>
                   ) : (

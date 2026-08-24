@@ -317,6 +317,218 @@ export interface Translations {
   due: string;
   fullPaid: string;
   receipt: string;
+
+  // Detailed Component Keys - Make Sale
+  posViewReceipt: string;
+  posDirectChoose: string;
+  posNoMatch: string;
+  posOutOfStock: string;
+  posAvailable: string;
+  posCheckoutHeader: string;
+  posCheckoutSub: string;
+  posAutoAddedToCust: string;
+  posExistingCustFound: string;
+  posSubtotalPrice: string;
+  posDueDescAdded: string;
+  posDueDescCleared: string;
+  posProfitAuto: string;
+  posCompleteSaleBtn: string;
+  posItem: string;
+  posLineTotal: string;
+  posAction: string;
+  posPrescriptionNotes: string;
+  posAvailableCount: string;
+  posSoldPriceSubtotal: string;
+  posSearchMedicineItem: string;
+  posTypeDrugPlaceholder: string;
+  posContactPhone: string;
+  posCartCount: string;
+  posNoItemsCart: string;
+  posSearchPickPrompt: string;
+  posRemoveFromCart: string;
+
+  // Detailed Component Keys - Add Product
+  addProdHeader: string;
+  addProdSub: string;
+  addProdTotalRegistered: string;
+  addProdGeneric: string;
+  addProdPackagingUnit: string;
+  addProdPurchasePrice: string;
+  addProdSellingPrice: string;
+  addProdStockQuantity: string;
+  addProdLowStockAlert: string;
+  addProdMarginAuto: string;
+  addProdProfitMargin: string;
+  addProdProfitPer: string;
+  addProdEnterPriceToCalc: string;
+  addProdProfitable: string;
+  addProdManufacturer: string;
+  addProdSupplierDetails: string;
+  addProdExpirationDate: string;
+  addProdBatchNumber: string;
+  addProdClear: string;
+  addProdAddItem: string;
+  addProdBrandsTitle: string;
+  addProdNewBrandPlaceholder: string;
+  addProdAdd: string;
+  addProdDelete: string;
+  addProdCategoriesTitle: string;
+  addProdNewCategoryPlaceholder: string;
+  addProdViewInInventory: string;
+  addProdNamePlaceholder: string;
+  addProdGenericPlaceholder: string;
+  addProdBatchPlaceholder: string;
+
+  // Detailed Component Keys - Inventory
+  invTotalItems: string;
+  invTotalStockUnits: string;
+  invTotalInventoryCost: string;
+  invTotalRetailValue: string;
+  invExportCSV: string;
+  invFilterAllStatus: string;
+  invFilterInStock: string;
+  invFilterLowStockText: string;
+  invFilterOutOfStockText: string;
+  invFilterExpiringText: string;
+  invColProductName: string;
+  invColCategory: string;
+  invColBrand: string;
+  invColStock: string;
+  invColPurchase: string;
+  invColSell: string;
+  invColTotalVal: string;
+  invColExpiry: string;
+  invColBatch: string;
+  invColActions: string;
+  invRestock: string;
+  invEdit: string;
+  invDelete: string;
+  invRestockModalTitle: string;
+  invRestockQtyLabel: string;
+  invRestockConfirmBtn: string;
+  invEditModalTitle: string;
+  invSaveEditBtn: string;
+  invClose: string;
+  invUnitsOnShelf: string;
+  invHealthyStock: string;
+  invNoMatchingProducts: string;
+
+  // Detailed Component Keys - Customers
+  custTotalCustomers: string;
+  custTotalSalesVol: string;
+  custReceivedMoney: string;
+  custPendingMoney: string;
+  custFilterDueOnly: string;
+  custShowAll: string;
+  custColName: string;
+  custColPhone: string;
+  custColOrders: string;
+  custColTotalSpent: string;
+  custColPaid: string;
+  custColDue: string;
+  custColLastSale: string;
+  custColActions: string;
+  custLedgerBtn: string;
+  custCollectBtn: string;
+  custCollectModalHeader: string;
+  custPaymentAmount: string;
+  custPaymentNotes: string;
+  custConfirmReceive: string;
+  custLedgerTitle: string;
+  custAutoRegFromSales: string;
+  custGrossBilled: string;
+  custCollectedCashBank: string;
+  custCustomersWithDue: string;
+  custNoCustomersFound: string;
+  custSalesHistory: string;
+  custNoSalesHistory: string;
+
+  // Detailed Component Keys - Suppliers
+  supTotalSuppliers: string;
+  supTotalProcured: string;
+  supTotalPaidToSup: string;
+  supTotalBalanceOwed: string;
+  supAddNewBtn: string;
+  supColCompany: string;
+  supColContactPerson: string;
+  supColPhone: string;
+  supColAddress: string;
+  supColTotalPurchased: string;
+  supColPaid: string;
+  supColOwed: string;
+  supPayDueAction: string;
+  supEditAction: string;
+  supDeleteAction: string;
+  supPayModalHeader: string;
+  supAmountToPay: string;
+  supPayNotes: string;
+  supConfirmPaymentBtn: string;
+  supAddModalHeader: string;
+  supFormCompanyName: string;
+  supFormContactPerson: string;
+  supFormPhone: string;
+  supFormEmail: string;
+  supFormAddress: string;
+  supSaveSupplierBtn: string;
+  supDistributorsDesc: string;
+  supPurchasesDesc: string;
+  supPaidDesc: string;
+  supOwedDesc: string;
+  supNoSuppliersFound: string;
+  supEditModalHeader: string;
+
+  // Detailed Component Keys - Accounts
+  accCustomerReceivables: string;
+  accSupplierPayables: string;
+  accNetBalancePosition: string;
+  accNetOperatingProfit: string;
+  accSurplusText: string;
+  accDeficitText: string;
+  accProfitSubtitle: string;
+  accTabAll: string;
+  accTabCustomers: string;
+  accTabSuppliers: string;
+  accCustomerLedgerTable: string;
+  accSupplierLedgerTable: string;
+  accCollectBtn: string;
+  accPayBtn: string;
+  accCustPendingCount: string;
+  accSuppAwaitingCount: string;
+  accNoCustDues: string;
+  accNoSuppDues: string;
+
+  // Detailed Component Keys - Expenses
+  expToday: string;
+  expTodaySub: string;
+  expThisMonth: string;
+  expThisMonthSub: string;
+  expAllTime: string;
+  expAllTimeSub: string;
+  expLargestCat: string;
+  expNewExpenseTitle: string;
+  expPurposeLabel: string;
+  expCategoryLabel: string;
+  expSpentByLabel: string;
+  expAmountLabel: string;
+  expDateLabel: string;
+  expNotesLabel: string;
+  expSaveButton: string;
+  expHistoryTitle: string;
+  expSearchPlaceholder: string;
+  expFilterAll: string;
+  expColPurpose: string;
+  expColCategory: string;
+  expColSpentBy: string;
+  expColDate: string;
+  expColAmount: string;
+  expColActions: string;
+  expLoggedCount: string;
+  expNoExpensesFound: string;
+
+  // Detailed Component Keys - Sarafi Bank
+  sarafiTitleFull: string;
+  sarafiDescFull: string;
+  sarafiBadgeFull: string;
 }
 
 export const translations: Record<Language, Translations> = {
@@ -622,6 +834,218 @@ export const translations: Record<Language, Translations> = {
     due: 'Due',
     fullPaid: 'Full Paid',
     receipt: 'Receipt',
+
+    // Detailed Component Keys - Make Sale
+    posViewReceipt: 'View Receipt',
+    posDirectChoose: '-- Or Choose Directly from Inventory List --',
+    posNoMatch: 'No medicine found matching',
+    posOutOfStock: 'Out of Stock',
+    posAvailable: 'available',
+    posCheckoutHeader: 'Customer & Billing Checkout',
+    posCheckoutSub: 'Auto-calculated dues, customer ledger sync & profit',
+    posAutoAddedToCust: 'Auto-added to Customers',
+    posExistingCustFound: 'Existing Customers Found',
+    posSubtotalPrice: 'Amount Sold Price (Subtotal):',
+    posDueDescAdded: 'Will be added to Customer Dues',
+    posDueDescCleared: 'Zero debt / Fully cleared',
+    posProfitAuto: 'Profit (Automatic):',
+    posCompleteSaleBtn: 'Complete Sale & Generate Receipt',
+    posItem: 'Item',
+    posLineTotal: 'Line Total',
+    posAction: 'Action',
+    posPrescriptionNotes: 'Prescription / Notes',
+    posAvailableCount: 'products available',
+    posSoldPriceSubtotal: 'Sold Price',
+    posSearchMedicineItem: 'Search & Select Medicine Item',
+    posTypeDrugPlaceholder: 'Type drug name (e.g. Augmentin, Panadol), category, or generic formula...',
+    posContactPhone: 'Contact / Phone Number',
+    posCartCount: 'Sale Items Cart ({count})',
+    posNoItemsCart: 'No medicines added to sale cart yet.',
+    posSearchPickPrompt: 'Search or pick a medicine above to add.',
+    posRemoveFromCart: 'Remove from cart',
+
+    // Detailed Component Keys - Add Product
+    addProdHeader: 'Product & Medicine Details',
+    addProdSub: 'Fill in chemical, pricing, and stock information',
+    addProdTotalRegistered: 'Total registered items:',
+    addProdGeneric: 'Generic / Formula Name',
+    addProdPackagingUnit: 'Packaging Unit',
+    addProdPurchasePrice: 'Purchase price',
+    addProdSellingPrice: 'Selling price',
+    addProdStockQuantity: 'Stock quantity',
+    addProdLowStockAlert: 'Low stock alert level',
+    addProdMarginAuto: 'Margin (automatic)',
+    addProdProfitMargin: 'Profit Margin',
+    addProdProfitPer: 'profit per',
+    addProdEnterPriceToCalc: '— (Enter purchase and selling price to calculate)',
+    addProdProfitable: 'Profitable',
+    addProdManufacturer: 'Manufacturer / Brand',
+    addProdSupplierDetails: 'Supplier Details',
+    addProdExpirationDate: 'Expiration date',
+    addProdBatchNumber: 'Batch / Lot Number (Optional)',
+    addProdClear: 'Clear',
+    addProdAddItem: 'Add item',
+    addProdBrandsTitle: 'Brands',
+    addProdNewBrandPlaceholder: 'New brand or company',
+    addProdAdd: 'Add',
+    addProdDelete: 'Delete',
+    addProdCategoriesTitle: 'Categories',
+    addProdNewCategoryPlaceholder: 'New category name',
+    addProdViewInInventory: 'View in Inventory →',
+    addProdNamePlaceholder: 'e.g. Augmentin 625mg, Panadol Extra',
+    addProdGenericPlaceholder: 'e.g. Amoxicillin + Clavulanate, Paracetamol',
+    addProdBatchPlaceholder: 'e.g. LOT-2026-B9',
+
+    // Detailed Component Keys - Inventory
+    invTotalItems: 'Total Registered Items',
+    invTotalStockUnits: 'Total Shelf Stock Units',
+    invTotalInventoryCost: 'Total Purchase Cost Value',
+    invTotalRetailValue: 'Total Retail Market Value',
+    invExportCSV: 'Export CSV',
+    invFilterAllStatus: 'All Stock Status',
+    invFilterInStock: 'In Stock (Healthy)',
+    invFilterLowStockText: 'Low Stock Alert',
+    invFilterOutOfStockText: 'Out of Stock (0)',
+    invFilterExpiringText: 'Expiring Soon (90d)',
+    invColProductName: 'Medicine Name',
+    invColCategory: 'Category',
+    invColBrand: 'Brand / Company',
+    invColStock: 'Stock',
+    invColPurchase: 'Purchase Price',
+    invColSell: 'Sell Price',
+    invColTotalVal: 'Total Value',
+    invColExpiry: 'Expiry Date',
+    invColBatch: 'Batch #',
+    invColActions: 'Actions',
+    invRestock: 'Restock',
+    invEdit: 'Edit',
+    invDelete: 'Delete',
+    invRestockModalTitle: 'Quick Restock Medicine',
+    invRestockQtyLabel: 'Quantity to Add',
+    invRestockConfirmBtn: 'Confirm & Add Stock',
+    invEditModalTitle: 'Edit Medicine Information',
+    invSaveEditBtn: 'Save Changes',
+    invClose: 'Cancel',
+    invUnitsOnShelf: 'units on shelf',
+    invHealthyStock: 'healthy stock items',
+    invNoMatchingProducts: 'No medicines match your search or filter criteria.',
+
+    // Detailed Component Keys - Customers
+    custTotalCustomers: 'Total Customers',
+    custTotalSalesVol: 'Total Sales Volume',
+    custReceivedMoney: 'Received Money (Paid)',
+    custPendingMoney: 'Pending Money (Receivable)',
+    custFilterDueOnly: 'Show Customers with Due Only',
+    custShowAll: 'Show All Customers',
+    custColName: 'Customer Name',
+    custColPhone: 'Phone / Contact',
+    custColOrders: 'Orders Count',
+    custColTotalSpent: 'Total Purchases',
+    custColPaid: 'Paid Amount',
+    custColDue: 'Due / Debt',
+    custColLastSale: 'Last Visit',
+    custColActions: 'Actions',
+    custLedgerBtn: 'Ledger & Invoices',
+    custCollectBtn: 'Receive Payment',
+    custCollectModalHeader: 'Receive Customer Payment',
+    custPaymentAmount: 'Payment Amount',
+    custPaymentNotes: 'Payment Note / Receipt Memo',
+    custConfirmReceive: 'Confirm & Record Payment',
+    custLedgerTitle: 'Customer Account Ledger',
+    custAutoRegFromSales: 'Auto-registered from sales',
+    custGrossBilled: 'Gross billed customer orders',
+    custCollectedCashBank: 'Collected in cash or bank',
+    custCustomersWithDue: 'customers with balance due',
+    custNoCustomersFound: 'No customers found matching your search.',
+    custSalesHistory: 'Purchased Sales & Invoices History',
+    custNoSalesHistory: 'No sales recorded for this customer yet.',
+
+    // Detailed Component Keys - Suppliers
+    supTotalSuppliers: 'Total Suppliers',
+    supTotalProcured: 'Total Procured Value',
+    supTotalPaidToSup: 'Total Amount Paid',
+    supTotalBalanceOwed: 'Balance Owed (Payable)',
+    supAddNewBtn: 'Add New Supplier',
+    supColCompany: 'Company / Distributor',
+    supColContactPerson: 'Contact Person',
+    supColPhone: 'Phone',
+    supColAddress: 'Address / Market',
+    supColTotalPurchased: 'Total Purchases',
+    supColPaid: 'Paid to Supplier',
+    supColOwed: 'Balance Owed',
+    supPayDueAction: 'Pay Due',
+    supEditAction: 'Edit',
+    supDeleteAction: 'Delete',
+    supPayModalHeader: 'Pay Supplier Balance',
+    supAmountToPay: 'Amount to Pay',
+    supPayNotes: 'Transaction Reference / Memo',
+    supConfirmPaymentBtn: 'Confirm & Deduct from Dues',
+    supAddModalHeader: 'Add New Medicine Supplier',
+    supFormCompanyName: 'Company Name',
+    supFormContactPerson: 'Contact Person',
+    supFormPhone: 'Contact Number',
+    supFormEmail: 'Email Address (Optional)',
+    supFormAddress: 'Office / Market Address',
+    supSaveSupplierBtn: 'Save Supplier',
+    supDistributorsDesc: 'Medicine & drug distributors',
+    supPurchasesDesc: 'Cumulative stock purchases',
+    supPaidDesc: 'Paid via Cash / Bank / Sarafi',
+    supOwedDesc: 'suppliers awaiting balance payment',
+    supNoSuppliersFound: 'No suppliers found matching your search.',
+    supEditModalHeader: 'Edit Supplier Information',
+
+    // Detailed Component Keys - Accounts
+    accCustomerReceivables: 'Customer Receivables (They Owe Me)',
+    accSupplierPayables: 'Supplier Payables (I Owe Them)',
+    accNetBalancePosition: 'Net Balance Position',
+    accNetOperatingProfit: 'Net Operating Profit',
+    accSurplusText: 'Receivables exceed payables (Surplus)',
+    accDeficitText: 'Payables exceed receivables',
+    accProfitSubtitle: 'Gross profit minus all shop expenses',
+    accTabAll: 'All Balance Sheets & Dues',
+    accTabCustomers: 'Customer Debtors',
+    accTabSuppliers: 'Supplier Creditors',
+    accCustomerLedgerTable: 'Customer Accounts & Pending Dues',
+    accSupplierLedgerTable: 'Supplier Balances & Pending Payables',
+    accCollectBtn: 'Collect',
+    accPayBtn: 'Pay',
+    accCustPendingCount: 'customers with pending balance',
+    accSuppAwaitingCount: 'suppliers awaiting payment',
+    accNoCustDues: 'All customer accounts are fully settled with zero pending dues.',
+    accNoSuppDues: 'No balance owed to any supplier. All supplier debts are settled.',
+
+    // Detailed Component Keys - Expenses
+    expToday: "Today's Expenses",
+    expTodaySub: 'Withdrawn today from register',
+    expThisMonth: "This Month's Total",
+    expThisMonthSub: 'Current billing cycle',
+    expAllTime: 'All-Time Shop Expenses',
+    expAllTimeSub: 'expense withdrawals logged',
+    expLargestCat: 'Primary Expense Type',
+    expNewExpenseTitle: 'Record New Shop Expense',
+    expPurposeLabel: 'Expense Purpose / Item',
+    expCategoryLabel: 'Expense Category',
+    expSpentByLabel: 'Paid By / Taken By',
+    expAmountLabel: 'Expense Amount',
+    expDateLabel: 'Date',
+    expNotesLabel: 'Notes / Receipt Description',
+    expSaveButton: 'Record Expense',
+    expHistoryTitle: 'Expense Withdrawal Log',
+    expSearchPlaceholder: 'Search expenses by purpose, taker, or notes...',
+    expFilterAll: 'All Categories',
+    expColPurpose: 'Expense Purpose',
+    expColCategory: 'Category',
+    expColSpentBy: 'Person',
+    expColDate: 'Date',
+    expColAmount: 'Amount',
+    expColActions: 'Action',
+    expLoggedCount: 'expense withdrawals logged',
+    expNoExpensesFound: 'No shop expenses match your filter or search.',
+
+    // Detailed Component Keys - Sarafi Bank
+    sarafiTitleFull: 'Sarafi & Banking Module',
+    sarafiDescFull: 'This section is currently reserved. You can manage medicine inventory, POS sales, customer ledger, supplier dues, and shop expenses from the respective tabs.',
+    sarafiBadgeFull: 'Sarafi Exchange & Bank Accounts Integration Placeholder',
   },
 
   da: {
@@ -926,6 +1350,218 @@ export const translations: Record<Language, Translations> = {
     due: 'باقی:',
     fullPaid: 'تصفیه کامل',
     receipt: 'بل',
+
+    // Detailed Component Keys - Make Sale
+    posViewReceipt: 'مشاهده بل فروش',
+    posDirectChoose: '-- یا انتخاب مستقیم دوا از لیست گدام --',
+    posNoMatch: 'هیچ دوایی با این مشخصات یافت نشد',
+    posOutOfStock: 'خلاص شده',
+    posAvailable: 'موجود',
+    posCheckoutHeader: 'مشخصات مشتری و تسویه‌حساب فاکتور',
+    posCheckoutSub: 'محاسبه خودکار باقیات، ثبت حساب مشتری و مفاد',
+    posAutoAddedToCust: 'ثبت خودکار در حساب مشتریان',
+    posExistingCustFound: 'مشتریان قبلی یافت شدند',
+    posSubtotalPrice: 'مجموعه قیمت فروش (فرعی):',
+    posDueDescAdded: 'به باقیات مشتری اضافه خواهد شد',
+    posDueDescCleared: 'بدون باقی / تصفیه کامل',
+    posProfitAuto: 'مفاد (محاسبه خودکار):',
+    posCompleteSaleBtn: 'ثبت نهایی فروش و صدور بل',
+    posItem: 'قلم دوا',
+    posLineTotal: 'مجموعه',
+    posAction: 'عملیات',
+    posPrescriptionNotes: 'نسخه / یادداشت',
+    posAvailableCount: 'قلم دوا موجود است',
+    posSoldPriceSubtotal: 'قیمت فروش',
+    posSearchMedicineItem: 'جستجو و انتخاب قلم دوا',
+    posTypeDrugPlaceholder: 'نام دوا (مثل اگمنتین، پانادول)، دسته، یا فرمول کیمیاوی را تایپ کنید...',
+    posContactPhone: 'شماره تیلفون / تماس',
+    posCartCount: 'سبد فروش ({count} قلم)',
+    posNoItemsCart: 'هیچ دوایی به سبد فروش اضافه نشده است.',
+    posSearchPickPrompt: 'دوای مورد نظر را از بالا جستجو یا انتخاب کنید.',
+    posRemoveFromCart: 'حذف از سبد',
+
+    // Detailed Component Keys - Add Product
+    addProdHeader: 'مشخصات و معلومات دوا',
+    addProdSub: 'ثبت ترکیبات کیمیاوی، قیمت‌گذاری و موجودی گدام',
+    addProdTotalRegistered: 'مجموع اقلام ثبت شده:',
+    addProdGeneric: 'نام جنریک / فرمول کیمیاوی',
+    addProdPackagingUnit: 'واحد بسته‌بندی',
+    addProdPurchasePrice: 'قیمت خرید',
+    addProdSellingPrice: 'قیمت فروش',
+    addProdStockQuantity: 'تعداد موجودی',
+    addProdLowStockAlert: 'حد هشدار ختم موجودی',
+    addProdMarginAuto: 'حاشیه مفاد (خودکار)',
+    addProdProfitMargin: 'حاشیه مفاد',
+    addProdProfitPer: 'مفاد فی',
+    addProdEnterPriceToCalc: '— (برای محاسبه، قیمت خرید و فروش را درج کنید)',
+    addProdProfitable: 'مفادآور',
+    addProdManufacturer: 'کمپنی تولیدکننده / برند',
+    addProdSupplierDetails: 'مشخصات شرکت تامین‌کننده',
+    addProdExpirationDate: 'تاریخ انقضا',
+    addProdBatchNumber: 'نمبر بچ / لاټ (اختیاری)',
+    addProdClear: 'پاک کردن فورمه',
+    addProdAddItem: 'ثبت دوا در سیستم',
+    addProdBrandsTitle: 'برندها و شرکت‌ها',
+    addProdNewBrandPlaceholder: 'نام برند یا شرکت جدید',
+    addProdAdd: 'افزودن',
+    addProdDelete: 'حذف',
+    addProdCategoriesTitle: 'دسته‌بندی‌های دوا',
+    addProdNewCategoryPlaceholder: 'نام دسته‌بندی جدید',
+    addProdViewInInventory: 'مشاهده در گدام ←',
+    addProdNamePlaceholder: 'مثال: Augmentin 625mg، Panadol Extra',
+    addProdGenericPlaceholder: 'مثال: Amoxicillin + Clavulanate، Paracetamol',
+    addProdBatchPlaceholder: 'مثال: LOT-2026-B9',
+
+    // Detailed Component Keys - Inventory
+    invTotalItems: 'مجموع ادویه ثبت شده',
+    invTotalStockUnits: 'مجموع بسته‌ها در تاقچه‌ها',
+    invTotalInventoryCost: 'ارزش مجموعی به نرخ خرید',
+    invTotalRetailValue: 'ارزش مجموعی به نرخ پرچون',
+    invExportCSV: 'دریافت فایل اکسل / CSV',
+    invFilterAllStatus: 'همه وضعیت‌های موجودی',
+    invFilterInStock: 'موجودی کافی (سالم)',
+    invFilterLowStockText: 'هشدار رو به اتمام',
+    invFilterOutOfStockText: 'کاملاً خلاص شده (۰)',
+    invFilterExpiringText: 'نزدیک به انقضا (۹۰ روز)',
+    invColProductName: 'نام دوا',
+    invColCategory: 'دسته‌بندی',
+    invColBrand: 'کمپنی / برند',
+    invColStock: 'موجودی',
+    invColPurchase: 'نرخ خرید',
+    invColSell: 'نرخ فروش',
+    invColTotalVal: 'ارزش مجموعی',
+    invColExpiry: 'تاریخ انقضا',
+    invColBatch: 'شماره بچ',
+    invColActions: 'عملیات',
+    invRestock: 'افزودن موجودی',
+    invEdit: 'ویرایش',
+    invDelete: 'حذف',
+    invRestockModalTitle: 'افزودن فوری موجودی دوا',
+    invRestockQtyLabel: 'تعداد برای اضافه کردن',
+    invRestockConfirmBtn: 'تایید و افزودن به گدام',
+    invEditModalTitle: 'ویرایش معلومات دوا',
+    invSaveEditBtn: 'ذخیره تغییرات',
+    invClose: 'انصراف',
+    invUnitsOnShelf: 'بسته در تاقچه',
+    invHealthyStock: 'قلم با موجودی مناسب',
+    invNoMatchingProducts: 'هیچ دوایی با مشخصات جستجو یا فیلتر شده یافت نشد.',
+
+    // Detailed Component Keys - Customers
+    custTotalCustomers: 'مجموع مشتریان',
+    custTotalSalesVol: 'مجموعه فروشات',
+    custReceivedMoney: 'پول نقد دریافت شده',
+    custPendingMoney: 'قرضه / باقیمانده (طلب)',
+    custFilterDueOnly: 'فقط مشتریان قرضدار را نشان بده',
+    custShowAll: 'نمایش همه مشتریان',
+    custColName: 'نام مشتری',
+    custColPhone: 'شماره تماس',
+    custColOrders: 'تعداد فاکتورها',
+    custColTotalSpent: 'مجموع خریدها',
+    custColPaid: 'پرداخت شده',
+    custColDue: 'باقیمانده / قرض',
+    custColLastSale: 'آخرین مراجعه',
+    custColActions: 'عملیات',
+    custLedgerBtn: 'حساب و فاکتورها',
+    custCollectBtn: 'دریافت پول باقی',
+    custCollectModalHeader: 'دریافت و ثبت پول از مشتری',
+    custPaymentAmount: 'مبلغ پرداختی',
+    custPaymentNotes: 'یادداشت پرداخت / بل',
+    custConfirmReceive: 'ثبت وصولی در حساب',
+    custLedgerTitle: 'دفتر حساب و سوابق مشتری',
+    custAutoRegFromSales: 'ثبت خودکار از بخش فروشات',
+    custGrossBilled: 'مجموع خرید مشتریان',
+    custCollectedCashBank: 'دریافت نقدی یا بانکی',
+    custCustomersWithDue: 'مشتری با باقیمانده حساب',
+    custNoCustomersFound: 'هیچ مشتری با این مشخصات یافت نشد.',
+    custSalesHistory: 'سوابق خرید و فاکتورهای مشتری',
+    custNoSalesHistory: 'هنوز هیچ خریدی برای این مشتری ثبت نشده است.',
+
+    // Detailed Component Keys - Suppliers
+    supTotalSuppliers: 'مجموع شرکت‌های تامین‌کننده',
+    supTotalProcured: 'مجموعه جنس خریداری شده',
+    supTotalPaidToSup: 'مجموع پول پرداخت شده',
+    supTotalBalanceOwed: 'باقیمانده شرکت‌ها (بدهی ما)',
+    supAddNewBtn: 'ثبت شرکت جدید',
+    supColCompany: 'نام شرکت / نمایندگی',
+    supColContactPerson: 'شخص مسوول',
+    supColPhone: 'شماره تماس',
+    supColAddress: 'آدرس / مارکیت',
+    supColTotalPurchased: 'مجموعه خرید',
+    supColPaid: 'پرداخت شده',
+    supColOwed: 'باقیمانده بدهی',
+    supPayDueAction: 'پرداخت باقیات',
+    supEditAction: 'ویرایش',
+    supDeleteAction: 'حذف',
+    supPayModalHeader: 'پرداخت باقیات به شرکت دواسازی',
+    supAmountToPay: 'مبلغ پرداختی',
+    supPayNotes: 'شماره سند / یادداشت',
+    supConfirmPaymentBtn: 'تایید پرداخت و ثبت سند',
+    supAddModalHeader: 'ثبت مشخصات شرکت جدید دواسازی',
+    supFormCompanyName: 'نام شرکت دواسازی',
+    supFormContactPerson: 'نام مسوول / ویزیتور',
+    supFormPhone: 'شماره تماس',
+    supFormEmail: 'ایمیل آدرس (اختیاری)',
+    supFormAddress: 'آدرس دفتر / مارکیت',
+    supSaveSupplierBtn: 'ذخیره شرکت',
+    supDistributorsDesc: 'شرکت‌های توزیع و واردات ادویه',
+    supPurchasesDesc: 'مجموع اجناس خریداری شده',
+    supPaidDesc: 'پرداخت شده نقدی / صرافی / بانک',
+    supOwedDesc: 'شرکت در انتظار تسویه حساب',
+    supNoSuppliersFound: 'هیچ شرکتی با این مشخصات یافت نشد.',
+    supEditModalHeader: 'ویرایش مشخصات شرکت تامین‌کننده',
+
+    // Detailed Component Keys - Accounts
+    accCustomerReceivables: 'طلب از مشتریان (باقیات پرچون)',
+    accSupplierPayables: 'بدهی به شرکت‌ها (باقیات عمده)',
+    accNetBalancePosition: 'موقعیت موازنه خالص طلب و بدهی',
+    accNetOperatingProfit: 'مفاد خالص عملیاتی',
+    accSurplusText: 'طلب بیشتر از بدهی است (مازاد مثبت)',
+    accDeficitText: 'بدهی بیشتر از طلب است',
+    accProfitSubtitle: 'مفاد ناخالص منهای تمام مصارف دواخانه',
+    accTabAll: 'نمای کامل تمام حساب‌ها و باقیات',
+    accTabCustomers: 'لیست مشتریان قرضدار',
+    accTabSuppliers: 'لیست شرکت‌های طلبکار',
+    accCustomerLedgerTable: 'جدول حسابات و باقیات مشتریان',
+    accSupplierLedgerTable: 'جدول بدهی‌ها و باقیات شرکت‌ها',
+    accCollectBtn: 'دریافت',
+    accPayBtn: 'پرداخت',
+    accCustPendingCount: 'مشتری با باقیمانده طلب',
+    accSuppAwaitingCount: 'شرکت در انتظار تصفیه',
+    accNoCustDues: 'تمام حساب‌های مشتریان کاملاً تصفیه شده و هیچ طلبی وجود ندارد.',
+    accNoSuppDues: 'تمام حساب‌های شرکت‌ها تصفیه است و هیچ بدهی وجود ندارد.',
+
+    // Detailed Component Keys - Expenses
+    expToday: 'مصارف امروز',
+    expTodaySub: 'برداشت شده از دخل نقدی امروز',
+    expThisMonth: 'مجموع مصارف ماه جاری',
+    expThisMonthSub: 'دوره مالی جاری',
+    expAllTime: 'مجموع مصارف از بدو فعالیت',
+    expAllTimeSub: 'مورد مصارف ثبت شده',
+    expLargestCat: 'بزرگترین قلم مصرف',
+    expNewExpenseTitle: 'ثبت مصرف جدید دواخانه',
+    expPurposeLabel: 'عنوان مصرف / جنس خریداری شده',
+    expCategoryLabel: 'دسته‌بندی مصرف',
+    expSpentByLabel: 'پرداخت‌کننده / گیرنده پول',
+    expAmountLabel: 'مبلغ مصرف',
+    expDateLabel: 'تاریخ',
+    expNotesLabel: 'شرح و توضیحات اضافی',
+    expSaveButton: 'ثبت نهایی مصرف',
+    expHistoryTitle: 'دفترچه ثبت و سوابق مصارف',
+    expSearchPlaceholder: 'جستجوی مصارف بر اساس عنوان، پرداخت‌کننده، یا توضیحات...',
+    expFilterAll: 'همه دسته‌بندی‌ها',
+    expColPurpose: 'شرح مصرف',
+    expColCategory: 'دسته‌بندی',
+    expColSpentBy: 'شخص',
+    expColDate: 'تاریخ',
+    expColAmount: 'مبلغ',
+    expColActions: 'عملیات',
+    expLoggedCount: 'مورد برداشت هزینه ثبت شده',
+    expNoExpensesFound: 'هیچ مصرفی مطابق با جستجو یا فیلتر شما یافت نشد.',
+
+    // Detailed Component Keys - Sarafi Bank
+    sarafiTitleFull: 'بخش صرافی و حسابات بانکی',
+    sarafiDescFull: 'این بخش در حال حاضر به صورت آماده و محفوظ نگه داشته شده است. شما می‌توانید موجودی ادویه، فروشات عاجل، حسابات مشتریان، باقیات شرکت‌ها و مصارف دکان را از بخش‌های مربوطه مدیریت کنید.',
+    sarafiBadgeFull: 'سیستم ارتباطی صرافی و حسابات بانکی دواخانه',
   },
 
   ps: {
@@ -1230,5 +1866,217 @@ export const translations: Record<Language, Translations> = {
     due: 'پاتې:',
     fullPaid: 'بشپړ خلاص',
     receipt: 'بل',
+
+    // Detailed Component Keys - Make Sale
+    posViewReceipt: 'د پلور بل لیدل',
+    posDirectChoose: '-- یا په مستقیم ډول د درملو له لیست څخه وټاکئ --',
+    posNoMatch: 'په دې نوم هیڅ درمل ونه موندل شول',
+    posOutOfStock: 'خلاص شوی',
+    posAvailable: 'شته',
+    posCheckoutHeader: 'د پیرودونکي معلومات او د بل تادیه',
+    posCheckoutSub: 'د پاتې پیسو اتومات حساب او د حسابونو همغږي',
+    posAutoAddedToCust: 'د پیرودونکو په لست کې اتومات ثبت',
+    posExistingCustFound: 'پخواني پیرودونکي وموندل شول',
+    posSubtotalPrice: 'د پلور ټولیزه بیه (فرعي):',
+    posDueDescAdded: 'د پیرودونکي په پاتې حساب کې به جمع شي',
+    posDueDescCleared: 'بې له پاتې / بشپړ تصفیه شوی',
+    posProfitAuto: 'ګټه (اتومات محاسبه):',
+    posCompleteSaleBtn: 'پلور بشپړ کړئ او بل چاپ کړئ',
+    posItem: 'قلم دوا',
+    posLineTotal: 'ټولټال',
+    posAction: 'کړنه',
+    posPrescriptionNotes: 'نسخه / یادښت',
+    posAvailableCount: 'ډوله درمل شتون لري',
+    posSoldPriceSubtotal: 'د پلور بیه',
+    posSearchMedicineItem: 'د درملو لټون او غوره کول',
+    posTypeDrugPlaceholder: 'د درملو نوم (لکه اګمنټین، پانډول)، کټګوري یا جنریک فارمول ولیکئ...',
+    posContactPhone: 'د اړیکې شمېره / ټیلیفون',
+    posCartCount: 'د پلور ټوکرۍ ({count} قلمه)',
+    posNoItemsCart: 'تر اوسه هیڅ درمل ټوکرۍ ته نه دي اضافه شوي.',
+    posSearchPickPrompt: 'له پورته برخې څخه درمل وپلټئ یا وټاکئ.',
+    posRemoveFromCart: 'له ټوکرۍ لرې کول',
+
+    // Detailed Component Keys - Add Product
+    addProdHeader: 'د درملو او اجناسو معلومات',
+    addProdSub: 'د کیمیاوي ترکیب، قیمت او زېرمې معلومات ډک کړئ',
+    addProdTotalRegistered: 'ټول ثبت شوي درمل:',
+    addProdGeneric: 'جنریک / کیمیاوي نوم',
+    addProdPackagingUnit: 'د بسته بندۍ واحد',
+    addProdPurchasePrice: 'د پیرودلو بیه',
+    addProdSellingPrice: 'د پلورلو بیه',
+    addProdStockQuantity: 'د درملو شمېر / موجودي',
+    addProdLowStockAlert: 'د خلاصېدو د خبرتیا کچه',
+    addProdMarginAuto: 'د ګټې سلنه (اتومات)',
+    addProdProfitMargin: 'د ګټې حاشیه',
+    addProdProfitPer: 'ګټه په هر',
+    addProdEnterPriceToCalc: '— (د حساب لپاره د پیرودلو او پلورلو بیه ولیکئ)',
+    addProdProfitable: 'ګټور',
+    addProdManufacturer: 'جوړونکی شرکت / نښه',
+    addProdSupplierDetails: 'د درملو عرضه کوونکی شرکت',
+    addProdExpirationDate: 'د پای نیټه (انقضا)',
+    addProdBatchNumber: 'د بستې / لاټ نمبر (اختیاري)',
+    addProdClear: 'فورمه پاکه کړئ',
+    addProdAddItem: 'درمل ثبت کړئ',
+    addProdBrandsTitle: 'برنډونه او شرکتونه',
+    addProdNewBrandPlaceholder: 'د نوي برنډ یا شرکت نوم',
+    addProdAdd: 'اضافه کول',
+    addProdDelete: 'حذف',
+    addProdCategoriesTitle: 'د درملو کټګورۍ',
+    addProdNewCategoryPlaceholder: 'د نوې کټګورۍ نوم',
+    addProdViewInInventory: 'په ګودام کې کتل ←',
+    addProdNamePlaceholder: 'مثال: Augmentin 625mg, Panadol Extra',
+    addProdGenericPlaceholder: 'مثال: Amoxicillin + Clavulanate, Paracetamol',
+    addProdBatchPlaceholder: 'مثال: LOT-2026-B9',
+
+    // Detailed Component Keys - Inventory
+    invTotalItems: 'ټول ثبت شوي درمل',
+    invTotalStockUnits: 'په الماریو کې ټول پاکټونه',
+    invTotalInventoryCost: 'د اخیستلو ټولیز ارزښت',
+    invTotalRetailValue: 'د پلورلو ټولیز ارزښت',
+    invExportCSV: 'اکسل / CSV ډاونلوډ کړئ',
+    invFilterAllStatus: 'د زېرمې ټول حالتونه',
+    invFilterInStock: 'پوره درمل شته (سالم)',
+    invFilterLowStockText: 'د خلاصېدو خبرداری',
+    invFilterOutOfStockText: 'خلاص شوي درمل (۰)',
+    invFilterExpiringText: 'د نیټې پای ته نږدې (۹۰ ورځې)',
+    invColProductName: 'د درملو نوم',
+    invColCategory: 'کټګوري',
+    invColBrand: 'شرکت / برنډ',
+    invColStock: 'زېرمه / شمېر',
+    invColPurchase: 'د اخیستلو بیه',
+    invColSell: 'د پلور بیه',
+    invColTotalVal: 'ټولیز ارزښت',
+    invColExpiry: 'د انقضا نیټه',
+    invColBatch: 'د بچ نمبر',
+    invColActions: 'کړنې',
+    invRestock: 'موجودي زیاتول',
+    invEdit: 'سمول',
+    invDelete: 'حذف',
+    invRestockModalTitle: 'د درملو چټکه زېرمه کول',
+    invRestockQtyLabel: 'د اضافه کولو شمېر',
+    invRestockConfirmBtn: 'تایید او په ګودام کې اضافه کړئ',
+    invEditModalTitle: 'د درملو معلومات سم کړئ',
+    invSaveEditBtn: 'بدلونونه خوندي کړئ',
+    invClose: 'بندول',
+    invUnitsOnShelf: 'پاکټه په المارۍ کې',
+    invHealthyStock: 'ډوله درمل په ښه حالت کې',
+    invNoMatchingProducts: 'ستاسو د لټون یا فلټر مطابق هیڅ درمل ونه موندل شول.',
+
+    // Detailed Component Keys - Customers
+    custTotalCustomers: 'ټول پیرودونکي',
+    custTotalSalesVol: 'د پلورلو ټولیز حجم',
+    custReceivedMoney: 'ترلاسه شوې نغدې پیسې',
+    custPendingMoney: 'پاتې پیسې / پورونه',
+    custFilterDueOnly: 'یوازې پوروړي پیرودونکي وښایه',
+    custShowAll: 'ټول پیرودونکي وښایه',
+    custColName: 'د پیرودونکي نوم',
+    custColPhone: 'د اړیکې شمېره',
+    custColOrders: 'د بلونو شمېر',
+    custColTotalSpent: 'ټولې پیرودنې',
+    custColPaid: 'ورکړل شوې پیسې',
+    custColDue: 'پاتې / پور',
+    custColLastSale: 'وروستی راتګ',
+    custColActions: 'کړنې',
+    custLedgerBtn: 'حساب او بلونه',
+    custCollectBtn: 'پاتې پیسې ترلاسه کړئ',
+    custCollectModalHeader: 'له پیرودونکي څخه د پیسو ترلاسه کول',
+    custPaymentAmount: 'د تادیې اندازه',
+    custPaymentNotes: 'د تادیې یادښت / بل',
+    custConfirmReceive: 'تادیه تایید او ثبت کړئ',
+    custLedgerTitle: 'د پیرودونکي د حساب کتاب',
+    custAutoRegFromSales: 'د پلور پر مهال اتومات ثبت شوی',
+    custGrossBilled: 'د پیرودونکو مجموعي بلونه',
+    custCollectedCashBank: 'په نغدو یا بانک کې ترلاسه شوي',
+    custCustomersWithDue: 'پیرودونکي پاتې پیسې لري',
+    custNoCustomersFound: 'په دې نوم هیڅ پیرودونکی ونه موندل شو.',
+    custSalesHistory: 'د پیرودل شوو درملو او بلونو تاریخچه',
+    custNoSalesHistory: 'د دې پیرودونکي لپاره تر اوسه کوم بل نه دی ثبت شوی.',
+
+    // Detailed Component Keys - Suppliers
+    supTotalSuppliers: 'ټول عرضه کوونکي شرکتونه',
+    supTotalProcured: 'ټول پیرودل شوي درمل',
+    supTotalPaidToSup: 'ټولې ورکړل شوې پیسې',
+    supTotalBalanceOwed: 'شرکتونو ته پاتې پیسې',
+    supAddNewBtn: 'نوی شرکت اضافه کړئ',
+    supColCompany: 'د شرکت نوم / استازولي',
+    supColContactPerson: 'مسوول کس',
+    supColPhone: 'د اړیکې شمېره',
+    supColAddress: 'پته / مارکېټ',
+    supColTotalPurchased: 'ټولې پیرودنې',
+    supColPaid: 'ورکړل شوې پیسې',
+    supColOwed: 'پاتې پیسې',
+    supPayDueAction: 'پاتې پیسې ورکړئ',
+    supEditAction: 'سمول',
+    supDeleteAction: 'حذف',
+    supPayModalHeader: 'شرکت ته د پاتې پیسو ورکړه',
+    supAmountToPay: 'د ورکړې اندازه',
+    supPayNotes: 'د سند شمېره / یادښت',
+    supConfirmPaymentBtn: 'تادیه تایید او ثبت کړئ',
+    supAddModalHeader: 'د درملو نوی شرکت ثبت کړئ',
+    supFormCompanyName: 'د شرکت نوم',
+    supFormContactPerson: 'د استازي نوم',
+    supFormPhone: 'د اړیکې شمېره',
+    supFormEmail: 'بریښنالیک (اختیاري)',
+    supFormAddress: 'د دفتر پته',
+    supSaveSupplierBtn: 'شرکت خوندي کړئ',
+    supDistributorsDesc: 'د درملو واردوونکي او وېشونکي شرکتونه',
+    supPurchasesDesc: 'ټول پیرودل شوي اجناس',
+    supPaidDesc: 'په نغدو / صرافۍ / بانک کې ورکړل شوي',
+    supOwedDesc: 'شرکتونه د حساب تصفیې ته سترګې په لاره دي',
+    supNoSuppliersFound: 'په دې مشخصاتو هیڅ شرکت ونه موندل شو.',
+    supEditModalHeader: 'د شرکت معلومات سم کړئ',
+
+    // Detailed Component Keys - Accounts
+    accCustomerReceivables: 'له پیرودونکو څخه غوښتنې (باقیات)',
+    accSupplierPayables: 'شرکتونو ته پورونه (د تادیې وړ)',
+    accNetBalancePosition: 'د غوښتنو او پورونو خالص توازن',
+    accNetOperatingProfit: 'خالصه عملیاتي ګټه',
+    accSurplusText: 'غوښتنې تر پورونو زیاتې دي (مثبت)',
+    accDeficitText: 'پورونه تر غوښتنو زیات دي',
+    accProfitSubtitle: 'ناخالصه ګټه منفي د درملتون ټول لګښتونه',
+    accTabAll: 'د ټولو حسابونو او پاتې پیسو عمومي لید',
+    accTabCustomers: 'د پوروړو پیرودونکو لیست',
+    accTabSuppliers: 'د طلبکارو شرکتونو لیست',
+    accCustomerLedgerTable: 'د پیرودونکو د حسابونو او پاتې پیسو جدول',
+    accSupplierLedgerTable: 'شرکتونو ته د پاتې پیسو او پورونو جدول',
+    accCollectBtn: 'ترلاسه کول',
+    accPayBtn: 'ورکول',
+    accCustPendingCount: 'پیرودونکي باقي لري',
+    accSuppAwaitingCount: 'شرکتونه پیسې غواړي',
+    accNoCustDues: 'د ټولو پیرودونکو حسابونه تصفیه دي او هیڅ پور نشته.',
+    accNoSuppDues: 'ټولو شرکتونو ته حسابونه پاک شوي او هیڅ پور نه دی پاتې.',
+
+    // Detailed Component Keys - Expenses
+    expToday: 'د نن ورځې لګښتونه',
+    expTodaySub: 'نن له دخل څخه اخیستل شوي',
+    expThisMonth: 'د روانې میاشتې ټول لګښتونه',
+    expThisMonthSub: 'روانه مالي میاشت',
+    expAllTime: 'د درملتون ټولیز لګښتونه',
+    expAllTimeSub: 'ثبت شوي لګښتونه',
+    expLargestCat: 'تر ټولو لوی لګښت',
+    expNewExpenseTitle: 'د درملتون نوی لګښت ثبت کړئ',
+    expPurposeLabel: 'د لګښت موضوع / اخیستل شوی شی',
+    expCategoryLabel: 'د لګښت کټګوري',
+    expSpentByLabel: 'ورکوونکی / اخیستونکی',
+    expAmountLabel: 'د لګښت اندازه',
+    expDateLabel: 'نیټه',
+    expNotesLabel: 'اضافي توضیحات',
+    expSaveButton: 'لګښت ثبت کړئ',
+    expHistoryTitle: 'د ثبت شوو لګښتونو کتابچه',
+    expSearchPlaceholder: 'د لګښتونو پلټنه د موضوع، اخیستونکي یا توضیحاتو له مخې...',
+    expFilterAll: 'ټولې کټګورۍ',
+    expColPurpose: 'د لګښت موضوع',
+    expColCategory: 'کټګوري',
+    expColSpentBy: 'شخص',
+    expColDate: 'نیټه',
+    expColAmount: 'اندازه',
+    expColActions: 'کړنه',
+    expLoggedCount: 'ثبت شوي لګښتونه',
+    expNoExpensesFound: 'ستاسو د لټون مطابق هیڅ لګښت ونه موندل شو.',
+
+    // Detailed Component Keys - Sarafi Bank
+    sarafiTitleFull: 'د صرافۍ او بانکي حسابونو څانګه',
+    sarafiDescFull: 'دا برخه اوسمهال چمتو ساتل شوې ده. تاسو کولی شئ د درملو زېرمه، د پلور بلونه، د پیرودونکو حسابونه، د شرکتونو پاتې پیسې او لګښتونه د خپلو برخو له لارې اداره کړئ.',
+    sarafiBadgeFull: 'د صرافۍ حوالې او د بانکي حسابونو یوځای کولو سیسټم',
   },
 };

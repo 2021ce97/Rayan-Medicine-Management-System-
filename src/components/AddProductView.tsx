@@ -24,6 +24,7 @@ export const AddProductView: React.FC = () => {
     deleteBrand,
     currency,
     setCurrentPage,
+    t,
   } = usePharmacy();
 
   // Form State
@@ -166,7 +167,7 @@ export const AddProductView: React.FC = () => {
             onClick={() => setCurrentPage('inventory')}
             className="text-xs font-bold underline text-emerald-900 hover:text-emerald-950"
           >
-            View in Inventory &rarr;
+            {t.addProdViewInInventory || 'View in Inventory →'}
           </button>
         </div>
       )}
@@ -191,12 +192,12 @@ export const AddProductView: React.FC = () => {
                 <PackagePlus className="w-5 h-5" />
               </div>
               <div>
-                <h3 className="font-bold text-base text-slate-900">Product & Medicine Details</h3>
-                <p className="text-xs text-slate-500">Fill in chemical, pricing, and stock information</p>
+                <h3 className="font-bold text-base text-slate-900">{t.addProdHeader || 'Product & Medicine Details'}</h3>
+                <p className="text-xs text-slate-500">{t.addProdSub || 'Fill in chemical, pricing, and stock information'}</p>
               </div>
             </div>
             <div className="text-xs text-slate-400 font-medium">
-              Total registered items: <strong className="text-slate-800">{products.length}</strong>
+              {t.addProdTotalRegistered || 'Total registered items:'} <strong className="text-slate-800">{products.length}</strong>
             </div>
           </div>
 
@@ -205,12 +206,12 @@ export const AddProductView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Product Name <span className="text-rose-500">*</span>
+                  {t.productName || 'Product Name'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="input-product-name"
                   type="text"
-                  placeholder="e.g. Augmentin 625mg, Panadol Extra"
+                  placeholder={t.addProdNamePlaceholder || 'e.g. Augmentin 625mg, Panadol Extra'}
                   value={productName}
                   onChange={(e) => setProductName(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
@@ -220,12 +221,12 @@ export const AddProductView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Generic / Formula Name
+                  {t.addProdGeneric || 'Generic / Formula Name'}
                 </label>
                 <input
                   id="input-generic-name"
                   type="text"
-                  placeholder="e.g. Amoxicillin + Clavulanate, Paracetamol"
+                  placeholder={t.addProdGenericPlaceholder || 'e.g. Amoxicillin + Clavulanate, Paracetamol'}
                   value={genericName}
                   onChange={(e) => setGenericName(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
@@ -237,7 +238,7 @@ export const AddProductView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Category <span className="text-rose-500">*</span>
+                  {t.category || 'Category'} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   id="select-category"
@@ -255,7 +256,7 @@ export const AddProductView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Packaging Unit <span className="text-rose-500">*</span>
+                  {t.addProdPackagingUnit || 'Packaging Unit'} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   id="select-unit"
@@ -276,7 +277,7 @@ export const AddProductView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Purchase price ({currency}) <span className="text-rose-500">*</span>
+                  {t.addProdPurchasePrice || 'Purchase price'} ({currency}) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="input-purchase-price"
@@ -293,7 +294,7 @@ export const AddProductView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Selling price ({currency}) <span className="text-rose-500">*</span>
+                  {t.addProdSellingPrice || 'Selling price'} ({currency}) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="input-selling-price"
@@ -313,7 +314,7 @@ export const AddProductView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Stock quantity <span className="text-rose-500">*</span>
+                  {t.addProdStockQuantity || 'Stock quantity'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="input-stock-quantity"
@@ -329,7 +330,7 @@ export const AddProductView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Low stock alert level
+                  {t.addProdLowStockAlert || 'Low stock alert level'}
                 </label>
                 <input
                   id="input-low-stock"
@@ -346,7 +347,7 @@ export const AddProductView: React.FC = () => {
             {/* Row 5: Margin (automatic) */}
             <div>
               <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                Margin (automatic)
+                {t.addProdMarginAuto || 'Margin (automatic)'}
               </label>
               <div
                 id="field-automatic-margin"
@@ -355,15 +356,15 @@ export const AddProductView: React.FC = () => {
                 <span>
                   {marginPercentage !== null ? (
                     <strong className="text-emerald-700 font-bold">
-                      {marginPercentage}% Profit Margin ({markupProfit} {currency} profit per {unit})
+                      {marginPercentage}% {t.addProdProfitMargin || 'Profit Margin'} ({markupProfit} {currency} {t.addProdProfitPer || 'profit per'} {unit})
                     </strong>
                   ) : (
-                    '— (Enter purchase and selling price to calculate)'
+                    t.addProdEnterPriceToCalc || '— (Enter purchase and selling price to calculate)'
                   )}
                 </span>
                 {marginPercentage !== null && (
                   <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
-                    Profitable
+                    {t.addProdProfitable || 'Profitable'}
                   </span>
                 )}
               </div>
@@ -373,7 +374,7 @@ export const AddProductView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Manufacturer / Brand <span className="text-rose-500">*</span>
+                  {t.addProdManufacturer || 'Manufacturer / Brand'} <span className="text-rose-500">*</span>
                 </label>
                 <select
                   id="select-manufacturer"
@@ -391,7 +392,7 @@ export const AddProductView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Supplier Details
+                  {t.addProdSupplierDetails || 'Supplier Details'}
                 </label>
                 <select
                   id="select-supplier"
@@ -412,7 +413,7 @@ export const AddProductView: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Expiration date
+                  {t.addProdExpirationDate || 'Expiration date'}
                 </label>
                 <input
                   id="input-expiration-date"
@@ -425,12 +426,12 @@ export const AddProductView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  Batch / Lot Number (Optional)
+                  {t.addProdBatchNumber || 'Batch / Lot Number (Optional)'}
                 </label>
                 <input
                   id="input-batch-number"
                   type="text"
-                  placeholder="e.g. LOT-2026-B9"
+                  placeholder={t.addProdBatchPlaceholder || 'e.g. LOT-2026-B9'}
                   value={batchNumber}
                   onChange={(e) => setBatchNumber(e.target.value)}
                   className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
@@ -446,7 +447,7 @@ export const AddProductView: React.FC = () => {
                 onClick={handleClear}
                 className="px-6 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition-all shadow-xs"
               >
-                Clear
+                {t.addProdClear || 'Clear'}
               </button>
 
               <button
@@ -455,7 +456,7 @@ export const AddProductView: React.FC = () => {
                 className="px-6 py-2.5 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold shadow-md shadow-[#c93b1d]/20 transition-all flex items-center gap-2"
               >
                 <Plus className="w-4 h-4" />
-                <span>Add item</span>
+                <span>{t.addProdAddItem || 'Add item'}</span>
               </button>
             </div>
           </form>
@@ -467,7 +468,7 @@ export const AddProductView: React.FC = () => {
           <div id="brands-management-card" className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center gap-2 mb-3">
               <Building2 className="w-4 h-4 text-slate-700" />
-              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">Brands</h4>
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">{t.addProdBrandsTitle || 'Brands'}</h4>
             </div>
 
             {/* Add Brand Form */}
@@ -475,7 +476,7 @@ export const AddProductView: React.FC = () => {
               <input
                 id="input-new-brand"
                 type="text"
-                placeholder="New brand or company"
+                placeholder={t.addProdNewBrandPlaceholder || 'New brand or company'}
                 value={newBrandInput}
                 onChange={(e) => setNewBrandInput(e.target.value)}
                 className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
@@ -485,7 +486,7 @@ export const AddProductView: React.FC = () => {
                 id="btn-add-brand"
                 className="px-4 py-2 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold transition-all shadow-xs"
               >
-                Add
+                {t.addProdAdd || 'Add'}
               </button>
             </form>
 
@@ -503,7 +504,7 @@ export const AddProductView: React.FC = () => {
                     className="text-rose-600 hover:text-rose-800 flex items-center gap-1 text-[11px] font-semibold transition-colors flex-shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
+                    <span>{t.addProdDelete || 'Delete'}</span>
                   </button>
                 </div>
               ))}
@@ -514,7 +515,7 @@ export const AddProductView: React.FC = () => {
           <div id="categories-management-card" className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center gap-2 mb-3">
               <Tag className="w-4 h-4 text-slate-700" />
-              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">Categories</h4>
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">{t.addProdCategoriesTitle || 'Categories'}</h4>
             </div>
 
             {/* Add Category Form */}
@@ -522,7 +523,7 @@ export const AddProductView: React.FC = () => {
               <input
                 id="input-new-category"
                 type="text"
-                placeholder="New category name"
+                placeholder={t.addProdNewCategoryPlaceholder || 'New category name'}
                 value={newCategoryInput}
                 onChange={(e) => setNewCategoryInput(e.target.value)}
                 className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
@@ -532,7 +533,7 @@ export const AddProductView: React.FC = () => {
                 id="btn-add-category"
                 className="px-4 py-2 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold transition-all shadow-xs"
               >
-                Add
+                {t.addProdAdd || 'Add'}
               </button>
             </form>
 
@@ -550,7 +551,7 @@ export const AddProductView: React.FC = () => {
                     className="text-rose-600 hover:text-rose-800 flex items-center gap-1 text-[11px] font-semibold transition-colors flex-shrink-0"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
-                    <span>Delete</span>
+                    <span>{t.addProdDelete || 'Delete'}</span>
                   </button>
                 </div>
               ))}

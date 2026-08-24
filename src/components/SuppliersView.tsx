@@ -27,6 +27,7 @@ export const SuppliersView: React.FC = () => {
     paySupplierDue,
     formatMoney,
     currency,
+    t,
   } = usePharmacy();
 
   // Search Engine state (Find by Name, Contact, Company)
@@ -117,45 +118,45 @@ export const SuppliersView: React.FC = () => {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span className="font-semibold uppercase tracking-wider">Total Suppliers</span>
+            <span className="font-semibold uppercase tracking-wider">{t.supTotalSuppliers || 'Total Suppliers'}</span>
             <Truck className="w-4 h-4 text-indigo-600" />
           </div>
           <div className="text-xl font-extrabold text-slate-900 mt-1">{totalSuppliers}</div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Medicine & drug distributors</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{t.navSuppliers || 'Suppliers'}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span className="font-semibold uppercase tracking-wider">Total Procured Value</span>
+            <span className="font-semibold uppercase tracking-wider">{t.supTotalProcuredValue || 'Total Procured Value'}</span>
             <DollarSign className="w-4 h-4 text-slate-700" />
           </div>
           <div className="text-xl font-extrabold text-slate-900 mt-1">
             {formatMoney(totalPurchasesFromSuppliers)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Cumulative stock purchases</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{t.invTotalInventoryCost || 'Cumulative stock purchases'}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span className="font-semibold uppercase tracking-wider">Total Amount Paid</span>
+            <span className="font-semibold uppercase tracking-wider">{t.supTotalAmountPaid || 'Total Amount Paid'}</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-600" />
           </div>
           <div className="text-xl font-extrabold text-emerald-700 mt-1">
             {formatMoney(totalPaidToSuppliers)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">Paid via Cash / Bank / Sarafi</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{t.posPaid || 'Paid in full'}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
-            <span className="font-semibold uppercase tracking-wider">Balance Owed (Payables)</span>
+            <span className="font-semibold uppercase tracking-wider">{t.supBalanceOwed || 'Balance Owed (Payables)'}</span>
             <CreditCard className="w-4 h-4 text-rose-600" />
           </div>
           <div className="text-xl font-extrabold text-rose-600 mt-1">
             {formatMoney(totalBalanceOwedToSuppliers)}
           </div>
           <div className="text-[11px] text-slate-500 mt-0.5">
-            {suppliers.filter((s) => s.balanceOwed > 0).length} suppliers with outstanding dues
+            {suppliers.filter((s) => s.balanceOwed > 0).length} {t.posRemainingBalance || 'with outstanding dues'}
           </div>
         </div>
       </div>
@@ -167,7 +168,7 @@ export const SuppliersView: React.FC = () => {
           <input
             id="supplier-search-engine-input"
             type="text"
-            placeholder="Search suppliers by Name, Contact Number, or Company Name..."
+            placeholder={t.supSearchPlaceholder || 'Search suppliers by Name, Contact Number, or Company Name...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
@@ -181,7 +182,7 @@ export const SuppliersView: React.FC = () => {
           className="flex items-center gap-1.5 px-4 py-2.5 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold shadow-md shadow-[#c93b1d]/20 transition-all"
         >
           <PlusCircle className="w-4 h-4" />
-          <span>Add New Supplier</span>
+          <span>{t.supAddNewSupplierBtn || 'Add New Supplier'}</span>
         </button>
       </div>
 
@@ -191,13 +192,13 @@ export const SuppliersView: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
               <tr>
-                <th className="px-4 py-3">Supplier & Company</th>
-                <th className="px-3 py-3">Contact Phone</th>
-                <th className="px-3 py-3">Address</th>
-                <th className="px-3 py-3 text-right">Total Purchased</th>
-                <th className="px-3 py-3 text-right">Total Paid</th>
-                <th className="px-3 py-3 text-right">Balance Owed (Due)</th>
-                <th className="px-3 py-3 text-right">Actions</th>
+                <th className="px-4 py-3">{t.supColCompany || 'Supplier & Company'}</th>
+                <th className="px-3 py-3">{t.supColContactPhone || 'Contact Phone'}</th>
+                <th className="px-3 py-3">{t.supColAddress || 'Address'}</th>
+                <th className="px-3 py-3 text-right">{t.supColTotalPurchased || 'Total Purchased'}</th>
+                <th className="px-3 py-3 text-right">{t.supColTotalPaid || 'Total Paid'}</th>
+                <th className="px-3 py-3 text-right">{t.supColBalanceOwed || 'Balance Owed (Due)'}</th>
+                <th className="px-3 py-3 text-right">{t.supColActions || 'Actions'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -205,7 +206,7 @@ export const SuppliersView: React.FC = () => {
                 <tr>
                   <td colSpan={7} className="text-center py-12 text-slate-400">
                     <Truck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                    No suppliers found matching "{searchTerm}".
+                    {t.supNoSuppliersFound || 'No suppliers found matching your search.'}
                   </td>
                 </tr>
               ) : (
@@ -257,7 +258,7 @@ export const SuppliersView: React.FC = () => {
                           </span>
                         ) : (
                           <span className="text-emerald-700 text-[11px] font-semibold">
-                            Paid In Full
+                            {t.supPaidInFull || 'Paid In Full'}
                           </span>
                         )}
                       </td>
@@ -271,7 +272,7 @@ export const SuppliersView: React.FC = () => {
                               }}
                               className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[11px] font-bold transition-colors"
                             >
-                              Pay Due
+                              {t.supPayDueBtn || 'Pay Due'}
                             </button>
                           )}
                           <button
@@ -310,7 +311,7 @@ export const SuppliersView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <PlusCircle className="w-5 h-5 text-[#c93b1d]" />
-                <h3 className="font-bold text-sm text-slate-900">Add New Supplier</h3>
+                <h3 className="font-bold text-sm text-slate-900">{t.supAddNewSupplierBtn || 'Add New Supplier'}</h3>
               </div>
               <button
                 onClick={() => setIsAddModalOpen(false)}
@@ -323,7 +324,7 @@ export const SuppliersView: React.FC = () => {
             <form onSubmit={handleAddSupplierSubmit} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Representative Name <span className="text-rose-500">*</span>
+                  {t.supModalRepName || 'Representative Name'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -337,7 +338,7 @@ export const SuppliersView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Company / Distributor Name <span className="text-rose-500">*</span>
+                  {t.supModalCompanyName || 'Company / Distributor Name'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -351,7 +352,7 @@ export const SuppliersView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Contact / Phone Number <span className="text-rose-500">*</span>
+                  {t.supModalContactPhone || 'Contact / Phone Number'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -365,7 +366,7 @@ export const SuppliersView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1">
-                  Email Address (Optional)
+                  {t.supModalEmail || 'Email Address (Optional)'}
                 </label>
                 <input
                   type="email"
@@ -378,7 +379,7 @@ export const SuppliersView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Physical Address / Market Location <span className="text-rose-500">*</span>
+                  {t.supModalAddress || 'Physical Address / Market Location'} <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="text"
@@ -396,13 +397,13 @@ export const SuppliersView: React.FC = () => {
                   onClick={() => setIsAddModalOpen(false)}
                   className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
                 >
-                  Cancel
+                  {t.invClose || 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold transition-all shadow-xs"
                 >
-                  Save Supplier
+                  {t.supModalSaveBtn || 'Save Supplier'}
                 </button>
               </div>
             </form>
@@ -417,7 +418,7 @@ export const SuppliersView: React.FC = () => {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-indigo-600" />
-                <h3 className="font-bold text-sm text-slate-900">Pay Supplier Due</h3>
+                <h3 className="font-bold text-sm text-slate-900">{t.supPayDueBtn || 'Pay Supplier Due'}</h3>
               </div>
               <button
                 onClick={() => setPayingSupplier(null)}
@@ -429,16 +430,16 @@ export const SuppliersView: React.FC = () => {
 
             <div className="p-3.5 bg-indigo-50 border border-indigo-100 rounded-xl text-xs space-y-1">
               <div className="font-bold text-slate-900">{payingSupplier.company}</div>
-              <div className="text-slate-600">Contact: {payingSupplier.contact} ({payingSupplier.name})</div>
+              <div className="text-slate-600">{t.supColContactPhone || 'Contact'}: {payingSupplier.contact} ({payingSupplier.name})</div>
               <div className="text-indigo-900 font-extrabold text-sm pt-1">
-                Outstanding Balance Owed: {formatMoney(payingSupplier.balanceOwed)}
+                {t.supBalanceOwed || 'Outstanding Balance Owed'}: {formatMoney(payingSupplier.balanceOwed)}
               </div>
             </div>
 
             <form onSubmit={handlePaySupplierSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Amount to Pay ({currency}) <span className="text-rose-500">*</span>
+                  {t.supPayAmountLabel || 'Amount to Pay'} ({currency}) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   type="number"
@@ -453,7 +454,7 @@ export const SuppliersView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Notes</label>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">{t.posNotes || 'Payment Notes'}</label>
                 <input
                   type="text"
                   placeholder="e.g. Bank slip #9921 / Cash handed to distributor"
@@ -469,13 +470,13 @@ export const SuppliersView: React.FC = () => {
                   onClick={() => setPayingSupplier(null)}
                   className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
                 >
-                  Cancel
+                  {t.invClose || 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs"
                 >
-                  Confirm Supplier Payment
+                  {t.supPayConfirmBtn || 'Confirm Supplier Payment'}
                 </button>
               </div>
             </form>
@@ -488,7 +489,7 @@ export const SuppliersView: React.FC = () => {
         <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-sm text-slate-900">Edit Supplier Details</h3>
+              <h3 className="font-bold text-sm text-slate-900">{t.supEditModalTitle || 'Edit Supplier Details'}</h3>
               <button
                 onClick={() => setEditingSupplier(null)}
                 className="text-slate-400 hover:text-slate-700"
@@ -499,7 +500,7 @@ export const SuppliersView: React.FC = () => {
 
             <form onSubmit={handleSaveEditSupplier} className="space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Representative Name</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{t.supModalRepName || 'Representative Name'}</label>
                 <input
                   type="text"
                   value={editingSupplier.name}
@@ -510,7 +511,7 @@ export const SuppliersView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Company Name</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{t.supModalCompanyName || 'Company Name'}</label>
                 <input
                   type="text"
                   value={editingSupplier.company}
@@ -521,7 +522,7 @@ export const SuppliersView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Contact Phone</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{t.supModalContactPhone || 'Contact Phone'}</label>
                 <input
                   type="text"
                   value={editingSupplier.contact}
@@ -532,7 +533,7 @@ export const SuppliersView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Address</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{t.supModalAddress || 'Address'}</label>
                 <input
                   type="text"
                   value={editingSupplier.address}
@@ -548,13 +549,13 @@ export const SuppliersView: React.FC = () => {
                   onClick={() => setEditingSupplier(null)}
                   className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
                 >
-                  Cancel
+                  {t.invClose || 'Cancel'}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold"
                 >
-                  Save Changes
+                  {t.invSaveEditBtn || 'Save Changes'}
                 </button>
               </div>
             </form>
