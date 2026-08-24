@@ -1,0 +1,675 @@
+import React, { useState, useMemo } from 'react';
+import {
+  ShoppingCart,
+  Search,
+  Plus,
+  Minus,
+  Trash2,
+  User,
+  Phone,
+  DollarSign,
+  TrendingUp,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Receipt,
+  FileText,
+  Boxes,
+} from 'lucide-react';
+import { usePharmacy } from '../context/PharmacyContext';
+import { CartItem, Product, SaleTransaction } from '../types';
+import { ReceiptModal } from './ReceiptModal';
+
+export const MakeSaleView: React.FC = () => {
+  const {
+    products,
+    customers,
+    recordSale,
+    formatMoney,
+    currency,
+  } = usePharmacy();
+
+  // Search & Selector State
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedProductId, setSelectedProductId] = useState<string>('');
+
+  // Cart / Items in current sale
+  const [cart, setCart] = useState<CartItem[]>([]);
+
+  // Customer Information
+  const [customerName, setCustomerName] = useState('');
+  const [customerPhone, setCustomerPhone] = useState('');
+  const [customerEmail, setCustomerEmail] = useState('');
+
+  // Financials
+  const [discountAmount, setDiscountAmount] = useState<number | ''>(0);
+  const [amountPaid, setAmountPaid] = useState<number | ''>('');
+  const [paymentMethod, setPaymentMethod] = useState<'Cash' | 'Bank' | 'Sarafi' | 'Credit'>('Cash');
+  const [notes, setNotes] = useState('');
+
+  // Completed Receipt State
+  const [completedSale, setCompletedSale] = useState<SaleTransaction | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [successNotification, setSuccessNotification] = useState<string | null>(null);
+
+  // Filter products for search dropdown
+  const filteredProducts = useMemo(() => {
+    if (!searchQuery.trim()) return products.slice(0, 10);
+    const q = searchQuery.toLowerCase();
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.genericName && p.genericName.toLowerCase().includes(q)) ||
+        p.category.toLowerCase().includes(q) ||
+        (p.batchNumber && p.batchNumber.toLowerCase().includes(q))
+    );
+  }, [products, searchQuery]);
+
+  // Handle customer autocomplete suggestion
+  const matchingCustomers = useMemo(() => {
+    if (!customerName.trim()) return [];
+    return customers.filter((c) =>
+      c.name.toLowerCase().includes(customerName.toLowerCase())
+    ).slice(0, 4);
+  }, [customers, customerName]);
+
+  // Add Item to Cart
+  const handleAddItemToCart = (product: Product) => {
+    if (product.quantity <= 0) {
+      setErrorMessage(`"${product.name}" is currently OUT OF STOCK.`);
+      return;
+    }
+
+    setErrorMessage(null);
+    setCart((prev) => {
+      const existing = prev.find((item) => item.productId === product.id);
+      if (existing) {
+        if (existing.quantity >= product.quantity) {
+          setErrorMessage(`Cannot add more than available stock (${product.quantity} ${product.unit}).`);
+          return prev;
+        }
+        return prev.map((item) =>
+          item.productId === product.id
+            ? {
+                ...item,
+                quantity: item.quantity + 1,
+                total: (item.quantity + 1) * item.unitSellPrice - item.discount,
+                profit: (item.quantity + 1) * (item.unitSellPrice - item.purchasePrice) - item.discount,
+              }
+            : item
+        );
+      } else {
+        const itemSellPrice = product.sellPrice;
+        const itemProfit = itemSellPrice - product.purchasePrice;
+        return [
+          ...prev,
+          {
+            productId: product.id,
+            productName: product.name,
+            unit: product.unit,
+            availableStock: product.quantity,
+            purchasePrice: product.purchasePrice,
+            unitSellPrice: itemSellPrice,
+            quantity: 1,
+            discount: 0,
+            total: itemSellPrice,
+            profit: itemProfit,
+          },
+        ];
+      }
+    });
+
+    setSearchQuery('');
+    setSelectedProductId('');
+  };
+
+  // Update Cart Item Quantity
+  const handleUpdateQuantity = (productId: string, newQty: number) => {
+    setCart((prev) =>
+      prev
+        .map((item) => {
+          if (item.productId === productId) {
+            const cappedQty = Math.max(1, Math.min(newQty, item.availableStock));
+            const total = cappedQty * item.unitSellPrice - item.discount;
+            const profit = cappedQty * (item.unitSellPrice - item.purchasePrice) - item.discount;
+            return {
+              ...item,
+              quantity: cappedQty,
+              total,
+              profit,
+            };
+          }
+          return item;
+        })
+        .filter((item) => item.quantity > 0)
+    );
+  };
+
+  // Remove Item from Cart
+  const handleRemoveFromCart = (productId: string) => {
+    setCart((prev) => prev.filter((item) => item.productId !== productId));
+  };
+
+  // Automatic Financial Computations
+  const totalSoldPrice = cart.reduce((sum, item) => sum + item.quantity * item.unitSellPrice, 0);
+  const totalCost = cart.reduce((sum, item) => sum + item.quantity * item.purchasePrice, 0);
+  const numDiscount = typeof discountAmount === 'number' ? discountAmount : 0;
+  const netPayable = Math.max(0, totalSoldPrice - numDiscount);
+
+  const numPaid =
+    amountPaid === ''
+      ? netPayable // default full pay if untouched
+      : Number(amountPaid);
+
+  const remainingAmount = Math.max(0, netPayable - numPaid);
+  const automaticProfit = netPayable - totalCost;
+
+  // Complete Sale and Checkout
+  const handleCompleteSale = (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage(null);
+    setSuccessNotification(null);
+
+    if (cart.length === 0) {
+      setErrorMessage('Your sale cart is empty. Please add at least one medicine item.');
+      return;
+    }
+
+    if (!customerName.trim()) {
+      setErrorMessage('Please enter the customer name for record keeping.');
+      return;
+    }
+
+    const saleItems = cart.map((item) => ({
+      productId: item.productId,
+      productName: item.productName,
+      quantity: item.quantity,
+      unit: item.unit,
+      purchasePrice: item.purchasePrice,
+      sellPrice: item.unitSellPrice,
+      total: item.total,
+      profit: item.profit,
+    }));
+
+    const recorded = recordSale({
+      customerName: customerName.trim(),
+      customerPhone: customerPhone.trim() || '-',
+      customerEmail: customerEmail.trim() || undefined,
+      items: saleItems,
+      totalSoldPrice,
+      discountAmount: numDiscount,
+      amountPaid: numPaid,
+      paymentMethod,
+      notes: notes.trim() || undefined,
+    });
+
+    setCompletedSale(recorded);
+    setSuccessNotification(
+      `Sale ${recorded.invoiceNumber} completed! Customer "${recorded.customerName}" added/updated in Customers ledger.`
+    );
+
+    // Reset Form
+    setCart([]);
+    setCustomerName('');
+    setCustomerPhone('');
+    setCustomerEmail('');
+    setDiscountAmount(0);
+    setAmountPaid('');
+    setNotes('');
+  };
+
+  // Quick fill customer data from suggestion
+  const handleSelectCustomer = (c: typeof customers[0]) => {
+    setCustomerName(c.name);
+    setCustomerPhone(c.phone);
+    if (c.email) setCustomerEmail(c.email);
+  };
+
+  return (
+    <div id="make-sale-container" className="p-6 max-w-7xl mx-auto space-y-6">
+      {/* Alert Messages */}
+      {successNotification && (
+        <div
+          id="sale-success-banner"
+          className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in"
+        >
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+            <span className="text-xs font-bold">{successNotification}</span>
+          </div>
+          {completedSale && (
+            <button
+              onClick={() => setCompletedSale(completedSale)}
+              className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 transition-colors flex items-center gap-1"
+            >
+              <Receipt className="w-3.5 h-3.5" />
+              <span>View Receipt</span>
+            </button>
+          )}
+        </div>
+      )}
+
+      {errorMessage && (
+        <div
+          id="sale-error-banner"
+          className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-center gap-2.5 shadow-xs animate-in fade-in"
+        >
+          <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
+          <span className="text-xs font-semibold">{errorMessage}</span>
+        </div>
+      )}
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN: Item Search & Cart Items Table (7 cols on lg) */}
+        <div className="lg:col-span-7 space-y-4">
+          {/* Medicine Selector & Search Card */}
+          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+                <Search className="w-4 h-4 text-emerald-600" />
+                <span>Search & Select Medicine Item</span>
+              </label>
+              <span className="text-[11px] text-slate-500 font-medium">
+                {products.length} products available
+              </span>
+            </div>
+
+            {/* Search Input */}
+            <div className="relative">
+              <input
+                id="pos-search-input"
+                type="text"
+                placeholder="Type drug name (e.g. Augmentin, Panadol), category, or generic formula..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium"
+              />
+              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            </div>
+
+            {/* Quick Dropdown Select */}
+            <div className="flex gap-2 items-center">
+              <select
+                id="pos-product-dropdown"
+                value={selectedProductId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setSelectedProductId(id);
+                  const prod = products.find((p) => p.id === id);
+                  if (prod) handleAddItemToCart(prod);
+                }}
+                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none cursor-pointer font-medium"
+              >
+                <option value="">-- Or Choose Directly from Inventory List --</option>
+                {products.map((p) => (
+                  <option
+                    key={p.id}
+                    value={p.id}
+                    disabled={p.quantity <= 0}
+                  >
+                    {p.name} ({p.unit}) - {formatMoney(p.sellPrice)} [{p.quantity <= 0 ? 'OUT OF STOCK' : `${p.quantity} in stock`}]
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            {/* Filtered Search Results Cards (when typing) */}
+            {searchQuery.trim() && (
+              <div className="max-h-48 overflow-y-auto space-y-1.5 pt-1 border-t border-slate-100">
+                {filteredProducts.length === 0 ? (
+                  <p className="text-center py-3 text-xs text-slate-400">
+                    No medicine found matching "{searchQuery}".
+                  </p>
+                ) : (
+                  filteredProducts.map((p) => (
+                    <div
+                      key={p.id}
+                      onClick={() => handleAddItemToCart(p)}
+                      className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer text-xs transition-all ${
+                        p.quantity <= 0
+                          ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
+                          : 'bg-slate-50/80 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300'
+                      }`}
+                    >
+                      <div>
+                        <div className="font-bold text-slate-900">{p.name}</div>
+                        <div className="text-[10px] text-slate-500">
+                          {p.genericName ? `${p.genericName} • ` : ''}
+                          {p.category} • {p.manufacturer}
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="font-bold text-emerald-700">
+                          {formatMoney(p.sellPrice)} / {p.unit}
+                        </div>
+                        <span
+                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
+                            p.quantity <= 0
+                              ? 'bg-red-100 text-red-700'
+                              : p.quantity <= p.lowStockThreshold
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-emerald-100 text-emerald-800'
+                          }`}
+                        >
+                          {p.quantity <= 0 ? 'Out of Stock' : `${p.quantity} ${p.unit} available`}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Cart Table */}
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <div className="flex items-center gap-2">
+                <ShoppingCart className="w-4 h-4 text-slate-700" />
+                <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">
+                  Sale Items Cart ({cart.length})
+                </h4>
+              </div>
+              {cart.length > 0 && (
+                <button
+                  onClick={() => setCart([])}
+                  className="text-[11px] text-rose-600 hover:text-rose-800 font-semibold"
+                >
+                  Clear Cart
+                </button>
+              )}
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
+                  <tr>
+                    <th className="px-4 py-2.5">Item</th>
+                    <th className="px-3 py-2.5">Sold Price</th>
+                    <th className="px-3 py-2.5 text-center">Qty</th>
+                    <th className="px-3 py-2.5 text-right">Line Total</th>
+                    <th className="px-3 py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {cart.length === 0 ? (
+                    <tr>
+                      <td colSpan={5} className="text-center py-10 text-slate-400">
+                        <Boxes className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                        No medicines added to sale cart yet.
+                        <br />
+                        <span className="text-[11px] text-slate-400">
+                          Search or pick a medicine above to add.
+                        </span>
+                      </td>
+                    </tr>
+                  ) : (
+                    cart.map((item) => (
+                      <tr key={item.productId} className="hover:bg-slate-50/60 transition-colors">
+                        <td className="px-4 py-3 font-semibold text-slate-900 max-w-[180px]">
+                          <div className="truncate">{item.productName}</div>
+                          <div className="text-[10px] text-slate-400 font-normal">
+                            Unit: {item.unit} (Stock: {item.availableStock})
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 font-medium text-slate-700">
+                          {formatMoney(item.unitSellPrice)}
+                        </td>
+                        <td className="px-3 py-3 text-center">
+                          <div className="inline-flex items-center border border-slate-200 rounded-lg bg-slate-50 overflow-hidden">
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
+                              className="px-2 py-1 hover:bg-slate-200 text-slate-600 transition-colors"
+                            >
+                              <Minus className="w-3 h-3" />
+                            </button>
+                            <span className="px-2.5 py-1 text-xs font-bold text-slate-900 bg-white min-w-[28px] text-center">
+                              {item.quantity}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
+                              className="px-2 py-1 hover:bg-slate-200 text-slate-600 transition-colors"
+                            >
+                              <Plus className="w-3 h-3" />
+                            </button>
+                          </div>
+                        </td>
+                        <td className="px-3 py-3 text-right font-bold text-slate-900">
+                          {formatMoney(item.total)}
+                        </td>
+                        <td className="px-3 py-3 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveFromCart(item.productId)}
+                            className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+                            title="Remove from cart"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        {/* RIGHT COLUMN: Customer Details & Financial Checkout Form (5 cols on lg) */}
+        <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5">
+          <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
+            <CreditCard className="w-5 h-5 text-rose-600" />
+            <div>
+              <h3 className="font-bold text-sm text-slate-900">Customer & Billing Checkout</h3>
+              <p className="text-[11px] text-slate-500">Auto-calculated dues, customer ledger sync & profit</p>
+            </div>
+          </div>
+
+          <form onSubmit={handleCompleteSale} className="space-y-4">
+            {/* Customer Information (Auto syncs with Customers section) */}
+            <div className="space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-100">
+              <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
+                <span className="flex items-center gap-1.5">
+                  <User className="w-3.5 h-3.5 text-slate-500" /> Customer Information
+                </span>
+                <span className="text-[10px] text-slate-400 font-normal">Auto-added to Customers</span>
+              </div>
+
+              {/* Customer Name */}
+              <div className="relative">
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Customer Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="sale-customer-name-input"
+                  type="text"
+                  placeholder="e.g. Dr. Ahmad, Karimullah, Haji Gul"
+                  value={customerName}
+                  onChange={(e) => setCustomerName(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none font-medium"
+                  required
+                />
+
+                {/* Suggested Existing Customers Popup */}
+                {matchingCustomers.length > 0 && customerName && (
+                  <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-20 py-1 divide-y divide-slate-100">
+                    <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">
+                      Existing Customers Found
+                    </div>
+                    {matchingCustomers.map((c) => (
+                      <div
+                        key={c.id}
+                        onClick={() => handleSelectCustomer(c)}
+                        className="px-3 py-1.5 hover:bg-slate-100 cursor-pointer text-xs flex justify-between items-center"
+                      >
+                        <span className="font-bold text-slate-800">{c.name}</span>
+                        <span className="text-[10px] text-slate-500">
+                          {c.phone} {c.pendingMoney > 0 && `(Due: ${formatMoney(c.pendingMoney)})`}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Customer Contact / Phone */}
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Contact / Phone Number
+                </label>
+                <div className="relative">
+                  <input
+                    id="sale-customer-phone-input"
+                    type="text"
+                    placeholder="e.g. +93 70 123 4567"
+                    value={customerPhone}
+                    onChange={(e) => setCustomerPhone(e.target.value)}
+                    className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-rose-500 outline-none"
+                  />
+                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                </div>
+              </div>
+            </div>
+
+            {/* Financial Calculations Box (Live Automatic Formulas) */}
+            <div className="space-y-3 border-t border-b border-slate-100 py-3">
+              {/* 1. Sold Price Total (Automatic) */}
+              <div className="flex justify-between items-center text-xs">
+                <span className="text-slate-600 font-medium">Amount Sold Price (Subtotal):</span>
+                <span id="field-subtotal-price" className="font-bold text-slate-900 text-sm">
+                  {formatMoney(totalSoldPrice)}
+                </span>
+              </div>
+
+              {/* 2. Discount Amount */}
+              <div className="grid grid-cols-2 gap-2 items-center">
+                <label className="text-xs text-slate-600 font-medium">
+                  Discount Amount ({currency}):
+                </label>
+                <input
+                  id="sale-discount-input"
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  value={discountAmount}
+                  onChange={(e) => setDiscountAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-2.5 py-1.5 text-xs text-right bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-rose-500 outline-none font-semibold text-rose-600"
+                />
+              </div>
+
+              {/* 3. Net Total */}
+              <div className="flex justify-between items-center text-xs font-bold text-slate-900 border-t border-slate-100 pt-2">
+                <span>Net Payable:</span>
+                <span className="text-base text-slate-900 font-extrabold">{formatMoney(netPayable)}</span>
+              </div>
+
+              {/* 4. Amount Paid */}
+              <div className="grid grid-cols-2 gap-2 items-center">
+                <label className="text-xs text-slate-700 font-bold">
+                  Amount Paid ({currency}) <span className="text-rose-500">*</span>:
+                </label>
+                <input
+                  id="sale-amount-paid-input"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder={String(netPayable)}
+                  value={amountPaid}
+                  onChange={(e) => setAmountPaid(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-2.5 py-1.5 text-xs text-right bg-emerald-50/60 border border-emerald-300 rounded-lg focus:bg-white focus:border-emerald-600 outline-none font-extrabold text-emerald-800 text-sm"
+                />
+              </div>
+
+              {/* 5. Remaining Amount (Automatically calculated) */}
+              <div className="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 border border-slate-200">
+                <div>
+                  <span className="text-xs font-bold text-slate-700 block">
+                    Remaining Amount (Due / Credit):
+                  </span>
+                  <span className="text-[10px] text-slate-400">
+                    {remainingAmount > 0 ? 'Will be added to Customer Dues' : 'Zero debt / Fully cleared'}
+                  </span>
+                </div>
+                <div
+                  id="field-remaining-amount"
+                  className={`text-base font-extrabold ${
+                    remainingAmount > 0 ? 'text-rose-600' : 'text-emerald-600'
+                  }`}
+                >
+                  {formatMoney(remainingAmount)}
+                </div>
+              </div>
+
+              {/* 6. Profit (Automatically calculated) */}
+              <div className="flex justify-between items-center p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200">
+                <div className="flex items-center gap-1.5 text-emerald-900 text-xs font-bold">
+                  <TrendingUp className="w-4 h-4 text-emerald-600" />
+                  <span>Profit (Automatic):</span>
+                </div>
+                <div id="field-automatic-profit" className="text-sm font-extrabold text-emerald-800">
+                  +{formatMoney(automaticProfit)}
+                </div>
+              </div>
+            </div>
+
+            {/* Payment Method & Prescription Notes */}
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Payment Method
+                </label>
+                <select
+                  id="sale-payment-method"
+                  value={paymentMethod}
+                  onChange={(e) => setPaymentMethod(e.target.value as any)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none cursor-pointer font-medium"
+                >
+                  <option value="Cash">Cash</option>
+                  <option value="Bank">Bank Transfer</option>
+                  <option value="Sarafi">Sarafi Hawala</option>
+                  <option value="Credit">Credit Account</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                  Prescription / Notes
+                </label>
+                <input
+                  id="sale-notes-input"
+                  type="text"
+                  placeholder="Doctor Rx / memo"
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              id="btn-complete-sale"
+              disabled={cart.length === 0}
+              className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-extrabold uppercase tracking-wider shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2"
+            >
+              <CheckCircle2 className="w-4 h-4" />
+              <span>Complete Sale & Generate Receipt</span>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      {/* Printable Receipt Modal */}
+      {completedSale && (
+        <ReceiptModal
+          sale={completedSale}
+          onClose={() => setCompletedSale(null)}
+        />
+      )}
+    </div>
+  );
+};

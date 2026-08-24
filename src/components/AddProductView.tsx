@@ -1,0 +1,563 @@
+import React, { useState } from 'react';
+import {
+  PackagePlus,
+  Trash2,
+  Plus,
+  CheckCircle2,
+  AlertCircle,
+  Tag,
+  Building2,
+  Sparkles,
+} from 'lucide-react';
+import { usePharmacy } from '../context/PharmacyContext';
+
+export const AddProductView: React.FC = () => {
+  const {
+    products,
+    categories,
+    brands,
+    suppliers,
+    addProduct,
+    addCategory,
+    deleteCategory,
+    addBrand,
+    deleteBrand,
+    currency,
+    setCurrentPage,
+  } = usePharmacy();
+
+  // Form State
+  const [productName, setProductName] = useState('');
+  const [genericName, setGenericName] = useState('');
+  const [category, setCategory] = useState(categories[0]?.name || 'Antibiotics');
+  const [purchasePrice, setPurchasePrice] = useState<number | ''>('');
+  const [sellPrice, setSellPrice] = useState<number | ''>('');
+  const [quantity, setQuantity] = useState<number | ''>('');
+  const [unit, setUnit] = useState('Box');
+  const [manufacturer, setManufacturer] = useState(brands[0]?.name || 'GSK');
+  const [supplierId, setSupplierId] = useState(suppliers[0]?.id || '');
+  const [expirationDate, setExpirationDate] = useState('');
+  const [lowStockThreshold, setLowStockThreshold] = useState<number | ''>(10);
+  const [batchNumber, setBatchNumber] = useState('');
+
+  // Right Side Sidebar Inputs
+  const [newBrandInput, setNewBrandInput] = useState('');
+  const [newCategoryInput, setNewCategoryInput] = useState('');
+
+  // Feedback notifications
+  const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Common Pharmaceutical Units
+  const UNIT_OPTIONS = [
+    'Box',
+    'Strip',
+    'Tablet',
+    'Bottle',
+    'Syrup',
+    'Vial',
+    'Ampoule',
+    'Tube',
+    'Pack',
+    'Sachet',
+    'Capsule',
+    'Inhaler',
+    'Drops',
+  ];
+
+  // Automatic Margin calculation
+  const pPrice = typeof purchasePrice === 'number' ? purchasePrice : 0;
+  const sPrice = typeof sellPrice === 'number' ? sellPrice : 0;
+  const marginPercentage =
+    sPrice > 0 && pPrice > 0
+      ? (((sPrice - pPrice) / sPrice) * 100).toFixed(1)
+      : null;
+  const markupProfit = sPrice > 0 && pPrice > 0 ? (sPrice - pPrice).toFixed(0) : null;
+
+  const handleClear = () => {
+    setProductName('');
+    setGenericName('');
+    setPurchasePrice('');
+    setSellPrice('');
+    setQuantity('');
+    setExpirationDate('');
+    setBatchNumber('');
+    setLowStockThreshold(10);
+    setSuccessMessage(null);
+    setErrorMessage(null);
+  };
+
+  const handleAddProduct = (e: React.FormEvent) => {
+    e.preventDefault();
+    setSuccessMessage(null);
+    setErrorMessage(null);
+
+    if (!productName.trim()) {
+      setErrorMessage('Please enter the product or medicine name.');
+      return;
+    }
+
+    if (purchasePrice === '' || Number(purchasePrice) < 0) {
+      setErrorMessage('Please enter a valid purchase price.');
+      return;
+    }
+
+    if (sellPrice === '' || Number(sellPrice) <= 0) {
+      setErrorMessage('Please enter a valid selling price.');
+      return;
+    }
+
+    if (quantity === '' || Number(quantity) < 0) {
+      setErrorMessage('Please enter initial stock quantity.');
+      return;
+    }
+
+    const selectedSupplier = suppliers.find((s) => s.id === supplierId);
+
+    const newProd = addProduct({
+      name: productName.trim(),
+      genericName: genericName.trim() || undefined,
+      category: category || 'General Medicine',
+      purchasePrice: Number(purchasePrice),
+      sellPrice: Number(sellPrice),
+      quantity: Number(quantity),
+      unit: unit || 'Box',
+      manufacturer: manufacturer || 'Standard Brand',
+      supplierId: selectedSupplier?.id,
+      supplierName: selectedSupplier?.company || selectedSupplier?.name || 'Direct Procurement',
+      expirationDate: expirationDate || '',
+      lowStockThreshold: lowStockThreshold !== '' ? Number(lowStockThreshold) : 5,
+      batchNumber: batchNumber.trim() || undefined,
+    });
+
+    setSuccessMessage(`Medicine "${newProd.name}" (${newProd.quantity} ${newProd.unit}) added successfully to inventory!`);
+    handleClear();
+  };
+
+  const handleAddBrand = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newBrandInput.trim()) return;
+    addBrand(newBrandInput.trim());
+    setManufacturer(newBrandInput.trim());
+    setNewBrandInput('');
+  };
+
+  const handleAddCategory = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newCategoryInput.trim()) return;
+    addCategory(newCategoryInput.trim());
+    setCategory(newCategoryInput.trim());
+    setNewCategoryInput('');
+  };
+
+  return (
+    <div id="add-product-container" className="p-6 max-w-7xl mx-auto space-y-6">
+      {/* Alert Messages */}
+      {successMessage && (
+        <div
+          id="add-product-success-alert"
+          className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in"
+        >
+          <div className="flex items-center gap-2.5">
+            <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
+            <span className="text-xs font-semibold">{successMessage}</span>
+          </div>
+          <button
+            onClick={() => setCurrentPage('inventory')}
+            className="text-xs font-bold underline text-emerald-900 hover:text-emerald-950"
+          >
+            View in Inventory &rarr;
+          </button>
+        </div>
+      )}
+
+      {errorMessage && (
+        <div
+          id="add-product-error-alert"
+          className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-center gap-2.5 shadow-xs animate-in fade-in"
+        >
+          <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
+          <span className="text-xs font-semibold">{errorMessage}</span>
+        </div>
+      )}
+
+      {/* Main Grid: Left Side Form, Right Side Categories & Brands Panel */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* LEFT COLUMN: Add Product Form (8 cols on lg) */}
+        <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+            <div className="flex items-center gap-2.5">
+              <div className="p-2 bg-rose-50 text-rose-600 rounded-xl">
+                <PackagePlus className="w-5 h-5" />
+              </div>
+              <div>
+                <h3 className="font-bold text-base text-slate-900">Product & Medicine Details</h3>
+                <p className="text-xs text-slate-500">Fill in chemical, pricing, and stock information</p>
+              </div>
+            </div>
+            <div className="text-xs text-slate-400 font-medium">
+              Total registered items: <strong className="text-slate-800">{products.length}</strong>
+            </div>
+          </div>
+
+          <form onSubmit={handleAddProduct} className="space-y-4">
+            {/* Row 1: Product Name & Generic Formula */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Product Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="input-product-name"
+                  type="text"
+                  placeholder="e.g. Augmentin 625mg, Panadol Extra"
+                  value={productName}
+                  onChange={(e) => setProductName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Generic / Formula Name
+                </label>
+                <input
+                  id="input-generic-name"
+                  type="text"
+                  placeholder="e.g. Amoxicillin + Clavulanate, Paracetamol"
+                  value={genericName}
+                  onChange={(e) => setGenericName(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Row 2: Category & Unit */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Category <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  id="select-category"
+                  value={category}
+                  onChange={(e) => setCategory(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                >
+                  {categories.map((c) => (
+                    <option key={c.id} value={c.name}>
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Packaging Unit <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  id="select-unit"
+                  value={unit}
+                  onChange={(e) => setUnit(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                >
+                  {UNIT_OPTIONS.map((u) => (
+                    <option key={u} value={u}>
+                      {u}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Row 3: Purchase Price & Selling Price (AFN) */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Purchase price ({currency}) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="input-purchase-price"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="0.00"
+                  value={purchasePrice}
+                  onChange={(e) => setPurchasePrice(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Selling price ({currency}) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="input-selling-price"
+                  type="number"
+                  min="0"
+                  step="any"
+                  placeholder="0.00"
+                  value={sellPrice}
+                  onChange={(e) => setSellPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
+                  required
+                />
+              </div>
+            </div>
+
+            {/* Row 4: Stock Quantity & Low Stock Threshold */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Stock quantity <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  id="input-stock-quantity"
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  value={quantity}
+                  onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Low stock alert level
+                </label>
+                <input
+                  id="input-low-stock"
+                  type="number"
+                  min="0"
+                  placeholder="0"
+                  value={lowStockThreshold}
+                  onChange={(e) => setLowStockThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Row 5: Margin (automatic) */}
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                Margin (automatic)
+              </label>
+              <div
+                id="field-automatic-margin"
+                className="w-full px-3.5 py-2.5 text-xs bg-slate-100 border border-slate-200 rounded-xl text-slate-700 font-medium flex items-center justify-between"
+              >
+                <span>
+                  {marginPercentage !== null ? (
+                    <strong className="text-emerald-700 font-bold">
+                      {marginPercentage}% Profit Margin ({markupProfit} {currency} profit per {unit})
+                    </strong>
+                  ) : (
+                    '— (Enter purchase and selling price to calculate)'
+                  )}
+                </span>
+                {marginPercentage !== null && (
+                  <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
+                    Profitable
+                  </span>
+                )}
+              </div>
+            </div>
+
+            {/* Row 6: Manufacturer & Supplier Details */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Manufacturer / Brand <span className="text-rose-500">*</span>
+                </label>
+                <select
+                  id="select-manufacturer"
+                  value={manufacturer}
+                  onChange={(e) => setManufacturer(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                >
+                  {brands.map((b) => (
+                    <option key={b.id} value={b.name}>
+                      {b.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Supplier Details
+                </label>
+                <select
+                  id="select-supplier"
+                  value={supplierId}
+                  onChange={(e) => setSupplierId(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                >
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.company} ({s.name})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {/* Row 7: Expiration Date & Batch Number */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1.5">
+                  Expiration date
+                </label>
+                <input
+                  id="input-expiration-date"
+                  type="date"
+                  value={expirationDate}
+                  onChange={(e) => setExpirationDate(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
+                  Batch / Lot Number (Optional)
+                </label>
+                <input
+                  id="input-batch-number"
+                  type="text"
+                  placeholder="e.g. LOT-2026-B9"
+                  value={batchNumber}
+                  onChange={(e) => setBatchNumber(e.target.value)}
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                />
+              </div>
+            </div>
+
+            {/* Form Actions: Clear & Add item (matching user screenshot styling) */}
+            <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+              <button
+                type="button"
+                id="btn-clear-product-form"
+                onClick={handleClear}
+                className="px-6 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition-all shadow-xs"
+              >
+                Clear
+              </button>
+
+              <button
+                type="submit"
+                id="btn-submit-add-item"
+                className="px-6 py-2.5 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold shadow-md shadow-[#c93b1d]/20 transition-all flex items-center gap-2"
+              >
+                <Plus className="w-4 h-4" />
+                <span>Add item</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        {/* RIGHT COLUMN: Brands & Categories Management (4 cols on lg, matching screenshot) */}
+        <div className="lg:col-span-4 space-y-6">
+          {/* Section 1: Brands / Manufacturers Management */}
+          <div id="brands-management-card" className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div className="flex items-center gap-2 mb-3">
+              <Building2 className="w-4 h-4 text-slate-700" />
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">Brands</h4>
+            </div>
+
+            {/* Add Brand Form */}
+            <form onSubmit={handleAddBrand} className="flex gap-2 mb-4">
+              <input
+                id="input-new-brand"
+                type="text"
+                placeholder="New brand or company"
+                value={newBrandInput}
+                onChange={(e) => setNewBrandInput(e.target.value)}
+                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
+              />
+              <button
+                type="submit"
+                id="btn-add-brand"
+                className="px-4 py-2 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold transition-all shadow-xs"
+              >
+                Add
+              </button>
+            </form>
+
+            {/* Scrollable Brands List */}
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {brands.map((b) => (
+                <div
+                  key={b.id}
+                  className="flex items-center justify-between px-3 py-2 bg-slate-50/80 rounded-xl border border-slate-100 text-xs text-slate-800 hover:bg-slate-100 transition-colors"
+                >
+                  <span className="font-medium truncate pr-2">{b.name}</span>
+                  <button
+                    onClick={() => deleteBrand(b.id)}
+                    title="Delete Brand"
+                    className="text-rose-600 hover:text-rose-800 flex items-center gap-1 text-[11px] font-semibold transition-colors flex-shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Section 2: Categories Management (matching screenshot) */}
+          <div id="categories-management-card" className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+            <div className="flex items-center gap-2 mb-3">
+              <Tag className="w-4 h-4 text-slate-700" />
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">Categories</h4>
+            </div>
+
+            {/* Add Category Form */}
+            <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">
+              <input
+                id="input-new-category"
+                type="text"
+                placeholder="New category name"
+                value={newCategoryInput}
+                onChange={(e) => setNewCategoryInput(e.target.value)}
+                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
+              />
+              <button
+                type="submit"
+                id="btn-add-category"
+                className="px-4 py-2 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold transition-all shadow-xs"
+              >
+                Add
+              </button>
+            </form>
+
+            {/* Scrollable Categories List */}
+            <div className="space-y-2 max-h-60 overflow-y-auto pr-1">
+              {categories.map((c) => (
+                <div
+                  key={c.id}
+                  className="flex items-center justify-between px-3 py-2 bg-slate-50/80 rounded-xl border border-slate-100 text-xs text-slate-800 hover:bg-slate-100 transition-colors"
+                >
+                  <span className="font-medium truncate pr-2">{c.name}</span>
+                  <button
+                    onClick={() => deleteCategory(c.id)}
+                    title="Delete Category"
+                    className="text-rose-600 hover:text-rose-800 flex items-center gap-1 text-[11px] font-semibold transition-colors flex-shrink-0"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    <span>Delete</span>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

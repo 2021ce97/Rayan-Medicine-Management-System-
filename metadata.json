@@ -1,0 +1,6 @@
+{
+  "name": "MediStore Pharmacy Management System",
+  "description": "Comprehensive medicine and drugs database system with inventory management, POS sales, customer ledger, supplier tracking, shop expenses, and financial dashboards.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

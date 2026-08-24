@@ -1,0 +1,566 @@
+import React, { useState, useMemo } from 'react';
+import {
+  Truck,
+  Search,
+  PlusCircle,
+  Building2,
+  Phone,
+  MapPin,
+  Mail,
+  DollarSign,
+  CreditCard,
+  CheckCircle2,
+  Trash2,
+  Edit2,
+  X,
+  User,
+} from 'lucide-react';
+import { usePharmacy } from '../context/PharmacyContext';
+import { Supplier } from '../types';
+
+export const SuppliersView: React.FC = () => {
+  const {
+    suppliers,
+    addSupplier,
+    updateSupplier,
+    deleteSupplier,
+    paySupplierDue,
+    formatMoney,
+    currency,
+  } = usePharmacy();
+
+  // Search Engine state (Find by Name, Contact, Company)
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Add Supplier Modal / Form
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [name, setName] = useState('');
+  const [company, setCompany] = useState('');
+  const [contact, setContact] = useState('');
+  const [email, setEmail] = useState('');
+  const [address, setAddress] = useState('');
+
+  // Pay Supplier Modal
+  const [payingSupplier, setPayingSupplier] = useState<Supplier | null>(null);
+  const [payAmount, setPayAmount] = useState<number | ''>('');
+  const [payNotes, setPayNotes] = useState('');
+
+  // Edit Supplier Modal
+  const [editingSupplier, setEditingSupplier] = useState<Supplier | null>(null);
+
+  // Top Search Engine: Filter by Name, Contact, and Company Name
+  const filteredSuppliers = useMemo(() => {
+    if (!searchTerm.trim()) return suppliers;
+    const q = searchTerm.toLowerCase();
+    return suppliers.filter(
+      (s) =>
+        s.name.toLowerCase().includes(q) ||
+        s.company.toLowerCase().includes(q) ||
+        s.contact.toLowerCase().includes(q) ||
+        s.address.toLowerCase().includes(q)
+    );
+  }, [suppliers, searchTerm]);
+
+  // Overall Supplier Stats
+  const totalSuppliers = suppliers.length;
+  const totalPurchasesFromSuppliers = suppliers.reduce((sum, s) => sum + (s.totalPurchased || 0), 0);
+  const totalPaidToSuppliers = suppliers.reduce((sum, s) => sum + (s.totalPaid || 0), 0);
+  const totalBalanceOwedToSuppliers = suppliers.reduce((sum, s) => sum + (s.balanceOwed || 0), 0);
+
+  const handleAddSupplierSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim() || !company.trim() || !contact.trim()) return;
+
+    addSupplier({
+      name: name.trim(),
+      company: company.trim(),
+      contact: contact.trim(),
+      email: email.trim() || undefined,
+      address: address.trim() || 'Kabul Central Pharmacy Market',
+    });
+
+    setIsAddModalOpen(false);
+    setName('');
+    setCompany('');
+    setContact('');
+    setEmail('');
+    setAddress('');
+  };
+
+  const handlePaySupplierSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!payingSupplier || payAmount === '' || Number(payAmount) <= 0) return;
+
+    paySupplierDue(payingSupplier.id, Number(payAmount), payNotes);
+    setPayingSupplier(null);
+    setPayAmount('');
+    setPayNotes('');
+  };
+
+  const handleSaveEditSupplier = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingSupplier) return;
+
+    updateSupplier(editingSupplier.id, {
+      name: editingSupplier.name,
+      company: editingSupplier.company,
+      contact: editingSupplier.contact,
+      email: editingSupplier.email,
+      address: editingSupplier.address,
+    });
+    setEditingSupplier(null);
+  };
+
+  return (
+    <div id="suppliers-view-container" className="p-6 max-w-7xl mx-auto space-y-6">
+      {/* Overall Supplier Summary Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider">Total Suppliers</span>
+            <Truck className="w-4 h-4 text-indigo-600" />
+          </div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">{totalSuppliers}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Medicine & drug distributors</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider">Total Procured Value</span>
+            <DollarSign className="w-4 h-4 text-slate-700" />
+          </div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">
+            {formatMoney(totalPurchasesFromSuppliers)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Cumulative stock purchases</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider">Total Amount Paid</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-xl font-extrabold text-emerald-700 mt-1">
+            {formatMoney(totalPaidToSuppliers)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Paid via Cash / Bank / Sarafi</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider">Balance Owed (Payables)</span>
+            <CreditCard className="w-4 h-4 text-rose-600" />
+          </div>
+          <div className="text-xl font-extrabold text-rose-600 mt-1">
+            {formatMoney(totalBalanceOwedToSuppliers)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {suppliers.filter((s) => s.balanceOwed > 0).length} suppliers with outstanding dues
+          </div>
+        </div>
+      </div>
+
+      {/* TOP SEARCH ENGINE & ADD SUPPLIER (As requested) */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        {/* Search Input: find by name, contact and company name */}
+        <div className="relative flex-1 min-w-[300px]">
+          <input
+            id="supplier-search-engine-input"
+            type="text"
+            placeholder="Search suppliers by Name, Contact Number, or Company Name..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
+          />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+        </div>
+
+        <button
+          id="btn-open-add-supplier-modal"
+          onClick={() => setIsAddModalOpen(true)}
+          className="flex items-center gap-1.5 px-4 py-2.5 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold shadow-md shadow-[#c93b1d]/20 transition-all"
+        >
+          <PlusCircle className="w-4 h-4" />
+          <span>Add New Supplier</span>
+        </button>
+      </div>
+
+      {/* SUPPLIERS TABLE */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <tr>
+                <th className="px-4 py-3">Supplier & Company</th>
+                <th className="px-3 py-3">Contact Phone</th>
+                <th className="px-3 py-3">Address</th>
+                <th className="px-3 py-3 text-right">Total Purchased</th>
+                <th className="px-3 py-3 text-right">Total Paid</th>
+                <th className="px-3 py-3 text-right">Balance Owed (Due)</th>
+                <th className="px-3 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredSuppliers.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="text-center py-12 text-slate-400">
+                    <Truck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    No suppliers found matching "{searchTerm}".
+                  </td>
+                </tr>
+              ) : (
+                filteredSuppliers.map((s) => {
+                  const hasDue = s.balanceOwed > 0;
+                  return (
+                    <tr key={s.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="px-4 py-3 font-semibold text-slate-900">
+                        <div className="flex items-center gap-2">
+                          <div className="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                            <Building2 className="w-4 h-4" />
+                          </div>
+                          <div>
+                            <div className="font-bold text-slate-900">{s.company}</div>
+                            <div className="text-[11px] text-slate-500 font-normal flex items-center gap-1">
+                              <User className="w-3 h-3 text-slate-400" /> {s.name}
+                            </div>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-700">
+                        <div className="flex items-center gap-1">
+                          <Phone className="w-3 h-3 text-slate-400" />
+                          <span>{s.contact}</span>
+                        </div>
+                        {s.email && (
+                          <div className="text-[10px] text-slate-400 flex items-center gap-1 mt-0.5">
+                            <Mail className="w-2.5 h-2.5" />
+                            <span>{s.email}</span>
+                          </div>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600 max-w-[200px] truncate">
+                        <div className="flex items-center gap-1 truncate">
+                          <MapPin className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                          <span className="truncate">{s.address}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-right font-bold text-slate-900">
+                        {formatMoney(s.totalPurchased)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-semibold text-emerald-700">
+                        {formatMoney(s.totalPaid)}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        {hasDue ? (
+                          <span className="font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                            {formatMoney(s.balanceOwed)}
+                          </span>
+                        ) : (
+                          <span className="text-emerald-700 text-[11px] font-semibold">
+                            Paid In Full
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {hasDue && (
+                            <button
+                              onClick={() => {
+                                setPayingSupplier(s);
+                                setPayAmount(s.balanceOwed);
+                              }}
+                              className="px-2.5 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-[11px] font-bold transition-colors"
+                            >
+                              Pay Due
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setEditingSupplier(s)}
+                            className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded transition-colors"
+                            title="Edit Supplier"
+                          >
+                            <Edit2 className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm(`Delete supplier "${s.company}"?`)) {
+                                deleteSupplier(s.id);
+                              }
+                            }}
+                            className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
+                            title="Delete Supplier"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* ADD NEW SUPPLIER MODAL */}
+      {isAddModalOpen && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <PlusCircle className="w-5 h-5 text-[#c93b1d]" />
+                <h3 className="font-bold text-sm text-slate-900">Add New Supplier</h3>
+              </div>
+              <button
+                onClick={() => setIsAddModalOpen(false)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleAddSupplierSubmit} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Representative Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Ahmad Bilal, Mohammad Tariq"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Company / Distributor Name <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Kabul Central Pharma Distributor"
+                  value={company}
+                  onChange={(e) => setCompany(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Contact / Phone Number <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. +93 70 123 4567"
+                  value={contact}
+                  onChange={(e) => setContact(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Email Address (Optional)
+                </label>
+                <input
+                  type="email"
+                  placeholder="e.g. supplier@pharma.com"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Physical Address / Market Location <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="text"
+                  placeholder="e.g. Mandawi Market, Cinema Pamir, Kabul"
+                  value={address}
+                  onChange={(e) => setAddress(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
+                  required
+                />
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setIsAddModalOpen(false)}
+                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold transition-all shadow-xs"
+                >
+                  Save Supplier
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* PAY SUPPLIER DUE MODAL */}
+      {payingSupplier && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-indigo-600" />
+                <h3 className="font-bold text-sm text-slate-900">Pay Supplier Due</h3>
+              </div>
+              <button
+                onClick={() => setPayingSupplier(null)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 bg-indigo-50 border border-indigo-100 rounded-xl text-xs space-y-1">
+              <div className="font-bold text-slate-900">{payingSupplier.company}</div>
+              <div className="text-slate-600">Contact: {payingSupplier.contact} ({payingSupplier.name})</div>
+              <div className="text-indigo-900 font-extrabold text-sm pt-1">
+                Outstanding Balance Owed: {formatMoney(payingSupplier.balanceOwed)}
+              </div>
+            </div>
+
+            <form onSubmit={handlePaySupplierSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Amount to Pay ({currency}) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max={payingSupplier.balanceOwed}
+                  step="any"
+                  value={payAmount}
+                  onChange={(e) => setPayAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-indigo-500 font-extrabold text-indigo-700 text-sm outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Payment Notes</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Bank slip #9921 / Cash handed to distributor"
+                  value={payNotes}
+                  onChange={(e) => setPayNotes(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setPayingSupplier(null)}
+                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs"
+                >
+                  Confirm Supplier Payment
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* EDIT SUPPLIER MODAL */}
+      {editingSupplier && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="font-bold text-sm text-slate-900">Edit Supplier Details</h3>
+              <button
+                onClick={() => setEditingSupplier(null)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEditSupplier} className="space-y-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Representative Name</label>
+                <input
+                  type="text"
+                  value={editingSupplier.name}
+                  onChange={(e) => setEditingSupplier({ ...editingSupplier, name: e.target.value })}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Company Name</label>
+                <input
+                  type="text"
+                  value={editingSupplier.company}
+                  onChange={(e) => setEditingSupplier({ ...editingSupplier, company: e.target.value })}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Contact Phone</label>
+                <input
+                  type="text"
+                  value={editingSupplier.contact}
+                  onChange={(e) => setEditingSupplier({ ...editingSupplier, contact: e.target.value })}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Address</label>
+                <input
+                  type="text"
+                  value={editingSupplier.address}
+                  onChange={(e) => setEditingSupplier({ ...editingSupplier, address: e.target.value })}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                  required
+                />
+              </div>
+
+              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setEditingSupplier(null)}
+                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-slate-900 text-white rounded-xl text-xs font-bold"
+                >
+                  Save Changes
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

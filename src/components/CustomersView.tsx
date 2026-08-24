@@ -1,0 +1,439 @@
+import React, { useState, useMemo } from 'react';
+import {
+  Users,
+  Search,
+  Phone,
+  Mail,
+  Calendar,
+  CreditCard,
+  CheckCircle2,
+  DollarSign,
+  AlertTriangle,
+  History,
+  X,
+  FileText,
+} from 'lucide-react';
+import { usePharmacy } from '../context/PharmacyContext';
+import { Customer, SaleTransaction } from '../types';
+import { ReceiptModal } from './ReceiptModal';
+
+export const CustomersView: React.FC = () => {
+  const {
+    customers,
+    sales,
+    collectCustomerPayment,
+    formatMoney,
+    currency,
+    setCurrentPage,
+  } = usePharmacy();
+
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterDueOnly, setFilterDueOnly] = useState(false);
+
+  // Collect Payment Modal
+  const [selectedCustomerForPayment, setSelectedCustomerForPayment] = useState<Customer | null>(null);
+  const [paymentAmount, setPaymentAmount] = useState<number | ''>('');
+  const [paymentNotes, setPaymentNotes] = useState('');
+
+  // Customer Ledger Modal
+  const [selectedCustomerForLedger, setSelectedCustomerForLedger] = useState<Customer | null>(null);
+  const [selectedReceiptSale, setSelectedReceiptSale] = useState<SaleTransaction | null>(null);
+
+  // Search filtered customers
+  const filteredCustomers = useMemo(() => {
+    return customers.filter((c) => {
+      const q = searchTerm.toLowerCase();
+      const matchesSearch =
+        !searchTerm.trim() ||
+        c.name.toLowerCase().includes(q) ||
+        c.phone.toLowerCase().includes(q) ||
+        (c.email && c.email.toLowerCase().includes(q));
+
+      const matchesDue = !filterDueOnly || c.pendingMoney > 0;
+
+      return matchesSearch && matchesDue;
+    });
+  }, [customers, searchTerm, filterDueOnly]);
+
+  // Overall Customer Stats
+  const totalCustomers = customers.length;
+  const totalReceivedFromCustomers = customers.reduce((sum, c) => sum + (c.receivedMoney || 0), 0);
+  const totalPendingReceivable = customers.reduce((sum, c) => sum + (c.pendingMoney || 0), 0);
+  const totalSpentByCustomers = customers.reduce((sum, c) => sum + (c.totalSpent || 0), 0);
+
+  // Sales for the selected customer in ledger
+  const customerSales = useMemo(() => {
+    if (!selectedCustomerForLedger) return [];
+    return sales.filter(
+      (s) =>
+        s.customerName.toLowerCase() === selectedCustomerForLedger.name.toLowerCase() ||
+        (s.customerPhone !== '-' && s.customerPhone === selectedCustomerForLedger.phone)
+    );
+  }, [sales, selectedCustomerForLedger]);
+
+  const handleCollectPaymentSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedCustomerForPayment || paymentAmount === '' || Number(paymentAmount) <= 0) return;
+
+    collectCustomerPayment(selectedCustomerForPayment.id, Number(paymentAmount), paymentNotes);
+    setSelectedCustomerForPayment(null);
+    setPaymentAmount('');
+    setPaymentNotes('');
+  };
+
+  return (
+    <div id="customers-view-container" className="p-6 max-w-7xl mx-auto space-y-6">
+      {/* Customer Stats Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider">Total Customers</span>
+            <Users className="w-4 h-4 text-blue-600" />
+          </div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">{totalCustomers}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Auto-registered from sales</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider">Total Sales Volume</span>
+            <DollarSign className="w-4 h-4 text-indigo-600" />
+          </div>
+          <div className="text-xl font-extrabold text-slate-900 mt-1">
+            {formatMoney(totalSpentByCustomers)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Gross billed customer orders</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider">Received Money (Paid)</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-xl font-extrabold text-emerald-700 mt-1">
+            {formatMoney(totalReceivedFromCustomers)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">Collected in cash or bank</div>
+        </div>
+
+        <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
+            <span className="font-semibold uppercase tracking-wider">Pending Money (Receivable)</span>
+            <CreditCard className="w-4 h-4 text-rose-600" />
+          </div>
+          <div className="text-xl font-extrabold text-rose-600 mt-1">
+            {formatMoney(totalPendingReceivable)}
+          </div>
+          <div className="text-[11px] text-slate-500 mt-0.5">
+            {customers.filter((c) => c.pendingMoney > 0).length} customers with balance due
+          </div>
+        </div>
+      </div>
+
+      {/* Top Search & Filter Bar */}
+      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-[280px]">
+          <input
+            id="customer-search-input"
+            type="text"
+            placeholder="Search customers by name or contact phone number..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
+          />
+          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <button
+            onClick={() => setFilterDueOnly(!filterDueOnly)}
+            className={`px-3 py-2 rounded-xl text-xs font-semibold transition-all flex items-center gap-1.5 ${
+              filterDueOnly
+                ? 'bg-rose-600 text-white'
+                : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+            }`}
+          >
+            <CreditCard className="w-3.5 h-3.5" />
+            <span>Show Only Pending Dues</span>
+          </button>
+
+          <button
+            onClick={() => setCurrentPage('make-sale')}
+            className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs"
+          >
+            + New Sale (Adds Customer)
+          </button>
+        </div>
+      </div>
+
+      {/* CUSTOMERS TABLE */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+              <tr>
+                <th className="px-4 py-3">Customer Name</th>
+                <th className="px-3 py-3">Phone / Contact</th>
+                <th className="px-3 py-3">Email / Address</th>
+                <th className="px-3 py-3 text-center">Orders</th>
+                <th className="px-3 py-3 text-right">Total Spent</th>
+                <th className="px-3 py-3 text-right">Received Money</th>
+                <th className="px-3 py-3 text-right">Pending Money (Dues)</th>
+                <th className="px-3 py-3">Last Purchase</th>
+                <th className="px-3 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {filteredCustomers.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="text-center py-12 text-slate-400">
+                    <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
+                    No customers found matching "{searchTerm}".
+                    <p className="text-[11px] text-slate-400 mt-1">
+                      Customers are automatically registered whenever you complete a sale in POS.
+                    </p>
+                  </td>
+                </tr>
+              ) : (
+                filteredCustomers.map((c) => {
+                  const hasDue = c.pendingMoney > 0;
+                  return (
+                    <tr key={c.id} className="hover:bg-slate-50/80 transition-colors">
+                      <td className="px-4 py-3 font-bold text-slate-900">
+                        <div className="flex items-center gap-2">
+                          <div className="w-7 h-7 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center font-bold text-[11px]">
+                            {c.name.charAt(0).toUpperCase()}
+                          </div>
+                          <span>{c.name}</span>
+                        </div>
+                      </td>
+                      <td className="px-3 py-3 text-slate-700 font-medium">{c.phone || '-'}</td>
+                      <td className="px-3 py-3 text-slate-500">
+                        <div>{c.email || '-'}</div>
+                        {c.address && <div className="text-[10px] text-slate-400">{c.address}</div>}
+                      </td>
+                      <td className="px-3 py-3 text-center font-semibold text-slate-700">
+                        {c.totalOrders}
+                      </td>
+                      <td className="px-3 py-3 text-right font-bold text-slate-900">
+                        {formatMoney(c.totalSpent)}
+                      </td>
+                      <td className="px-3 py-3 text-right font-semibold text-emerald-700">
+                        {formatMoney(c.receivedMoney)}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        {hasDue ? (
+                          <span className="font-extrabold text-rose-600 bg-rose-50 px-2 py-0.5 rounded">
+                            {formatMoney(c.pendingMoney)}
+                          </span>
+                        ) : (
+                          <span className="text-emerald-700 text-[11px] font-semibold">
+                            Cleared (0)
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">{c.lastPurchaseDate || '-'}</td>
+                      <td className="px-3 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1.5">
+                          {hasDue && (
+                            <button
+                              onClick={() => {
+                                setSelectedCustomerForPayment(c);
+                                setPaymentAmount(c.pendingMoney);
+                              }}
+                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-bold transition-colors"
+                            >
+                              Collect Due
+                            </button>
+                          )}
+                          <button
+                            onClick={() => setSelectedCustomerForLedger(c)}
+                            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-semibold transition-colors"
+                            title="View Customer Order Ledger"
+                          >
+                            Ledger
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* COLLECT PAYMENT MODAL */}
+      {selectedCustomerForPayment && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <CreditCard className="w-5 h-5 text-emerald-600" />
+                <h3 className="font-bold text-sm text-slate-900">Collect Customer Due Payment</h3>
+              </div>
+              <button
+                onClick={() => setSelectedCustomerForPayment(null)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="p-3.5 bg-rose-50 border border-rose-100 rounded-xl text-xs space-y-1">
+              <div className="font-bold text-slate-900">{selectedCustomerForPayment.name}</div>
+              <div className="text-slate-600">Contact: {selectedCustomerForPayment.phone}</div>
+              <div className="text-rose-700 font-extrabold text-sm pt-1">
+                Outstanding Balance Due: {formatMoney(selectedCustomerForPayment.pendingMoney)}
+              </div>
+            </div>
+
+            <form onSubmit={handleCollectPaymentSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Amount Received ({currency}) <span className="text-rose-500">*</span>
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  max={selectedCustomerForPayment.pendingMoney}
+                  step="any"
+                  value={paymentAmount}
+                  onChange={(e) => setPaymentAmount(e.target.value === '' ? '' : Number(e.target.value))}
+                  className="w-full px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 font-extrabold text-emerald-700 text-sm outline-none"
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-slate-700 mb-1">Notes / Memo</label>
+                <input
+                  type="text"
+                  placeholder="e.g. Paid in cash at front desk counter"
+                  value={paymentNotes}
+                  onChange={(e) => setPaymentNotes(e.target.value)}
+                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
+                />
+              </div>
+
+              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+                <button
+                  type="button"
+                  onClick={() => setSelectedCustomerForPayment(null)}
+                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="submit"
+                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs"
+                >
+                  Confirm Payment Received
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* CUSTOMER LEDGER & ORDER HISTORY MODAL */}
+      {selectedCustomerForLedger && (
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div className="flex items-center gap-2">
+                <History className="w-5 h-5 text-indigo-600" />
+                <div>
+                  <h3 className="font-bold text-sm text-slate-900">
+                    Customer Ledger: {selectedCustomerForLedger.name}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">Contact: {selectedCustomerForLedger.phone}</p>
+                </div>
+              </div>
+              <button
+                onClick={() => setSelectedCustomerForLedger(null)}
+                className="text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Financial Summary */}
+            <div className="grid grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl text-xs">
+              <div>
+                <span className="text-slate-500">Total Purchases:</span>
+                <div className="font-bold text-slate-900">{formatMoney(selectedCustomerForLedger.totalSpent)}</div>
+              </div>
+              <div>
+                <span className="text-slate-500">Total Paid:</span>
+                <div className="font-bold text-emerald-700">{formatMoney(selectedCustomerForLedger.receivedMoney)}</div>
+              </div>
+              <div>
+                <span className="text-slate-500">Pending Due:</span>
+                <div className="font-bold text-rose-600">{formatMoney(selectedCustomerForLedger.pendingMoney)}</div>
+              </div>
+            </div>
+
+            {/* Transaction Invoices List */}
+            <div className="space-y-2">
+              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                Purchase History ({customerSales.length} Orders)
+              </h4>
+
+              {customerSales.length === 0 ? (
+                <p className="text-xs text-slate-400 py-4 text-center">No transaction history recorded yet.</p>
+              ) : (
+                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                  {customerSales.map((s) => (
+                    <div key={s.id} className="p-3 text-xs flex items-center justify-between hover:bg-slate-50">
+                      <div>
+                        <div className="font-bold text-slate-900">{s.invoiceNumber}</div>
+                        <div className="text-[10px] text-slate-400">
+                          {new Date(s.date).toLocaleString()} • {s.items.length} items
+                        </div>
+                        <div className="text-[11px] text-slate-600 mt-0.5">
+                          {s.items.map((it) => `${it.productName} (x${it.quantity})`).join(', ')}
+                        </div>
+                      </div>
+
+                      <div className="text-right">
+                        <div className="font-bold text-slate-900">{formatMoney(s.netTotal)}</div>
+                        <div className="text-[10px] text-slate-500">
+                          Paid: {formatMoney(s.amountPaid)} | Due: {formatMoney(s.remainingAmount)}
+                        </div>
+                        <button
+                          onClick={() => setSelectedReceiptSale(s)}
+                          className="mt-1 text-[11px] text-emerald-700 font-semibold underline"
+                        >
+                          View Receipt
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="pt-2 text-right border-t border-slate-100">
+              <button
+                onClick={() => setSelectedCustomerForLedger(null)}
+                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold"
+              >
+                Close Ledger
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sale Receipt Preview */}
+      {selectedReceiptSale && (
+        <ReceiptModal
+          sale={selectedReceiptSale}
+          onClose={() => setSelectedReceiptSale(null)}
+        />
+      )}
+    </div>
+  );
+};
