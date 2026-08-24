@@ -1,4 +1,4 @@
-import { Brand, Category, Customer, Expense, Product, SaleTransaction, Supplier } from '../types';
+import { Brand, Category, Customer, Expense, Product, SaleTransaction, Supplier, User } from '../types';
 
 export const INITIAL_CATEGORIES: Category[] = [
   { id: 'cat-1', name: 'Antibiotics' },
@@ -456,3 +456,21 @@ export const INITIAL_EXPENSES: Expense[] = [
     notes: 'Vaccine and insulin storage fridge maintenance',
   }
 ];
+
+// --- Initial Demo User ---
+export const INITIAL_USER: User = {
+  id: 'user-demo-1',
+  name: 'Rayan Admin',
+  email: 'user1@gmail.com',
+  phone: '+93 70 123 4567',
+  avatarUrl: 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?w=150&auto=format&fit=crop&q=80',
+  createdAt: '2026-01-01',
+  lastLogin: '2026-08-24 08:30',
+};
+
+// Default Demo Credentials
+export const DEMO_CREDENTIALS = {
+  email: 'user1@gmail.com',
+  password: 'Admin123',
+};
+

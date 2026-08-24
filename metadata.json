@@ -1,6 +1,6 @@
 {
-  "name": "MediStore Pharmacy Management System",
-  "description": "Comprehensive medicine and drugs database system with inventory management, POS sales, customer ledger, supplier tracking, shop expenses, and financial dashboards.",
+  "name": "Rayan MediStore",
+  "description": "Rayan MediStore - Comprehensive pharmacy management system with medicine inventory, POS sales, customer ledger, supplier dues, shop expenses, and financial accounts.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

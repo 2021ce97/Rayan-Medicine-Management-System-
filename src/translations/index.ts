@@ -529,12 +529,25 @@ export interface Translations {
   sarafiTitleFull: string;
   sarafiDescFull: string;
   sarafiBadgeFull: string;
+
+  // Authentication & Login
+  authLoginTitle: string;
+  authLoginSubtitle: string;
+  authEmailLabel: string;
+  authPasswordLabel: string;
+  authSignInBtn: string;
+  authSigningIn: string;
+  authRememberMe: string;
+  authDemoCredentials: string;
+  authInvalidCredentials: string;
+  authLogout: string;
+  authCurrentUser: string;
 }
 
 export const translations: Record<Language, Translations> = {
   en: {
-    appName: 'MediStore Rx',
-    appSubtitle: 'Drugs & Pharmacy DB',
+    appName: 'Rayan MediStore',
+    appSubtitle: 'Pharmacy & Inventory Management',
     systemOnline: 'System Online',
     resetData: 'Reset Data',
     resetConfirm: 'Reset system data to initial sample database?',
@@ -1046,11 +1059,24 @@ export const translations: Record<Language, Translations> = {
     sarafiTitleFull: 'Sarafi & Banking Module',
     sarafiDescFull: 'This section is currently reserved. You can manage medicine inventory, POS sales, customer ledger, supplier dues, and shop expenses from the respective tabs.',
     sarafiBadgeFull: 'Sarafi Exchange & Bank Accounts Integration Placeholder',
+
+    // Authentication & Login
+    authLoginTitle: 'Rayan MediStore',
+    authLoginSubtitle: 'Sign in to access pharmacy inventory, POS & finance records',
+    authEmailLabel: 'Email Address',
+    authPasswordLabel: 'Password',
+    authSignInBtn: 'Sign In',
+    authSigningIn: 'Signing in...',
+    authRememberMe: 'Keep me signed in',
+    authDemoCredentials: '',
+    authInvalidCredentials: 'The email or password you entered is incorrect. Please try again.',
+    authLogout: 'Sign Out',
+    authCurrentUser: 'Logged in as',
   },
 
   da: {
-    appName: 'مدی‌استور آرایکس',
-    appSubtitle: 'دیتابیس مدیریت ادویه و دواخانه',
+    appName: 'دواخانه رایان مدی‌استور',
+    appSubtitle: 'سیستم مدیریت ادویه، فروشات و حسابداری دواخانه',
     systemOnline: 'سیستم آنلاین و فعال',
     resetData: 'تنظیم مجدد معلومات',
     resetConfirm: 'آیا می‌خواهید تمام معلومات سیستم به معلومات اولیه دواخانه تنظیم شود؟',
@@ -1562,11 +1588,24 @@ export const translations: Record<Language, Translations> = {
     sarafiTitleFull: 'بخش صرافی و حسابات بانکی',
     sarafiDescFull: 'این بخش در حال حاضر به صورت آماده و محفوظ نگه داشته شده است. شما می‌توانید موجودی ادویه، فروشات عاجل، حسابات مشتریان، باقیات شرکت‌ها و مصارف دکان را از بخش‌های مربوطه مدیریت کنید.',
     sarafiBadgeFull: 'سیستم ارتباطی صرافی و حسابات بانکی دواخانه',
+
+    // Authentication & Login
+    authLoginTitle: 'دواخانه رایان مدی‌استور',
+    authLoginSubtitle: 'جهت دسترسی به سیستم مدیریت ادویه، فروشات و حسابداری وارد شوید',
+    authEmailLabel: 'ایمیل آدرس',
+    authPasswordLabel: 'رمز عبور',
+    authSignInBtn: 'ورود به سیستم',
+    authSigningIn: 'در حال ورود...',
+    authRememberMe: 'مرا به خاطر بسپار',
+    authDemoCredentials: '',
+    authInvalidCredentials: 'ایمیل آدرس یا رمز عبور وارد شده نادرست است. لطفاً دوباره کوشش نمایید.',
+    authLogout: 'خروج از حساب',
+    authCurrentUser: 'کاربر فعال',
   },
 
   ps: {
-    appName: 'میډي‌سټور آرایکس',
-    appSubtitle: 'د درملتون او درملو د مدیریت سیسټم',
+    appName: 'د رایان میډي‌سټور درملتون',
+    appSubtitle: 'د درملو، خرڅلاو او مالي حسابونو د مدیریت سیسټم',
     systemOnline: 'سیسټم فعال او آنلاین دی',
     resetData: 'د معلوماتو بیا تنظیم',
     resetConfirm: 'ایا غواړئ د سیسټم معلومات لومړني ډیټابیس ته بدل کړئ؟',
@@ -2078,5 +2117,18 @@ export const translations: Record<Language, Translations> = {
     sarafiTitleFull: 'د صرافۍ او بانکي حسابونو څانګه',
     sarafiDescFull: 'دا برخه اوسمهال چمتو ساتل شوې ده. تاسو کولی شئ د درملو زېرمه، د پلور بلونه، د پیرودونکو حسابونه، د شرکتونو پاتې پیسې او لګښتونه د خپلو برخو له لارې اداره کړئ.',
     sarafiBadgeFull: 'د صرافۍ حوالې او د بانکي حسابونو یوځای کولو سیسټم',
+
+    // Authentication & Login
+    authLoginTitle: 'د رایان میډي‌سټور درملتون',
+    authLoginSubtitle: 'د درملو، خرڅلاو او مالي حسابونو د مدیریت سیسټم ته ننوځئ',
+    authEmailLabel: 'د بریښنالیک پته',
+    authPasswordLabel: 'پټ نوم / رمز',
+    authSignInBtn: 'سیسټم ته ننوتل',
+    authSigningIn: 'د ننوتلو په حال کې...',
+    authRememberMe: 'ما په یاد وساته',
+    authDemoCredentials: '',
+    authInvalidCredentials: 'داخل شوی برېښنالیک یا رمز ناسم دی. مهرباني وکړئ بیا هڅه وکړئ.',
+    authLogout: 'له حساب څخه وتل',
+    authCurrentUser: 'فعال کارن',
   },
 };

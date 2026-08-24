@@ -1,3 +1,8 @@
+// ==========================================
+// Rayan MediStore - Core TypeScript Definitions
+// ==========================================
+
+// --- Navigation & Localization ---
 export type Language = 'en' | 'da' | 'ps';
 
 export type PageId =
@@ -11,6 +16,18 @@ export type PageId =
   | 'expenses'
   | 'sarafi-bank';
 
+// --- Authentication & User Session ---
+export interface User {
+  id: string;
+  name: string;
+  email: string;
+  phone?: string;
+  avatarUrl?: string;
+  createdAt: string;
+  lastLogin?: string;
+}
+
+// --- Inventory & Medicine Catalog ---
 export interface Product {
   id: string;
   name: string;
@@ -42,6 +59,7 @@ export interface Brand {
   country?: string;
 }
 
+// --- Point of Sale & Billing (POS) ---
 export interface CartItem {
   productId: string;
   productName: string;
@@ -50,7 +68,7 @@ export interface CartItem {
   purchasePrice: number;
   unitSellPrice: number;
   quantity: number;
-  discount: number; // item level discount
+  discount: number;
   total: number;
   profit: number;
 }
@@ -58,7 +76,7 @@ export interface CartItem {
 export interface SaleTransaction {
   id: string;
   invoiceNumber: string;
-  date: string; // ISO date string
+  date: string;
   customerName: string;
   customerPhone: string;
   items: {
@@ -71,16 +89,17 @@ export interface SaleTransaction {
     total: number;
     profit: number;
   }[];
-  totalSoldPrice: number; // gross total before discount
+  totalSoldPrice: number;
   discountAmount: number;
-  netTotal: number; // totalSoldPrice - discountAmount
+  netTotal: number;
   amountPaid: number;
-  remainingAmount: number; // netTotal - amountPaid (Receivable/Credit)
-  profit: number; // netTotal - totalCost
+  remainingAmount: number;
+  profit: number;
   paymentMethod: 'Cash' | 'Bank' | 'Sarafi' | 'Credit';
   notes?: string;
 }
 
+// --- Customer Accounts & Ledger ---
 export interface Customer {
   id: string;
   name: string;
@@ -89,12 +108,13 @@ export interface Customer {
   address?: string;
   totalOrders: number;
   totalSpent: number;
-  receivedMoney: number; // total paid by customer
-  pendingMoney: number; // total remaining dues owed to shop
+  receivedMoney: number;
+  pendingMoney: number;
   lastPurchaseDate: string;
   createdAt: string;
 }
 
+// --- Supplier Accounts & Payables ---
 export interface Supplier {
   id: string;
   name: string;
@@ -104,20 +124,22 @@ export interface Supplier {
   address: string;
   totalPurchased: number;
   totalPaid: number;
-  balanceOwed: number; // what the shop owes to this supplier
+  balanceOwed: number;
   createdAt: string;
 }
 
+// --- Expenses & Cash Flow ---
 export interface Expense {
   id: string;
   purpose: string;
-  category: string; // Rent, Utilities, Staff Salary, Tea & Refreshments, Transport, Maintenance, Other
-  spentBy: string; // who is taking the money
+  category: string;
+  spentBy: string;
   amount: number;
   date: string;
   notes?: string;
 }
 
+// --- Payment Transactions ---
 export interface PaymentRecord {
   id: string;
   date: string;
@@ -128,3 +150,4 @@ export interface PaymentRecord {
   paymentMethod: 'Cash' | 'Bank' | 'Sarafi';
   notes?: string;
 }
+

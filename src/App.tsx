@@ -16,13 +16,18 @@ import { SuppliersView } from './components/SuppliersView';
 import { AccountsView } from './components/AccountsView';
 import { ExpensesView } from './components/ExpensesView';
 import { SarafiBankView } from './components/SarafiBankView';
+import { LoginView } from './components/LoginView';
 import { ReceiptModal } from './components/ReceiptModal';
 import { Product, SaleTransaction } from './types';
 
 const MainLayout: React.FC = () => {
-  const { currentPage, setCurrentPage } = usePharmacy();
+  const { currentPage, setCurrentPage, currentUser } = usePharmacy();
   const [activeReceiptSale, setActiveReceiptSale] = useState<SaleTransaction | null>(null);
   const [restockProduct, setRestockProduct] = useState<Product | null>(null);
+
+  if (!currentUser) {
+    return <LoginView />;
+  }
 
   const handleQuickRestock = (prod: Product) => {
     setRestockProduct(prod);
