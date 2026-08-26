@@ -4,6 +4,7 @@
 
 // --- Navigation & Localization ---
 export type Language = 'en' | 'da' | 'ps';
+export type Theme = 'light' | 'dark';
 
 export type PageId =
   | 'dashboard'

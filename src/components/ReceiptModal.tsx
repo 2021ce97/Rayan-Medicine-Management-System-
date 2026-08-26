@@ -1,7 +1,10 @@
-import React from 'react';
-import { X, Printer, CheckCircle2, Pill } from 'lucide-react';
+import React, { useState } from 'react';
+import { X, Printer, CheckCircle2, Pill, FileDown, Check, Settings2 } from 'lucide-react';
 import { SaleTransaction } from '../types';
 import { usePharmacy } from '../context/PharmacyContext';
+import { generateSaleReceiptPDF } from '../utils/pdfGenerator';
+import { printReceiptUniversal, getStoredPrinterConfig } from '../utils/printerService';
+import { PrinterSettingsModal } from './PrinterSettingsModal';
 
 interface ReceiptModalProps {
   sale: SaleTransaction | null;
@@ -10,62 +13,135 @@ interface ReceiptModalProps {
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => {
   const { formatMoney, currency, t } = usePharmacy();
+  const [isPdfGenerating, setIsPdfGenerating] = useState(false);
+  const [downloaded, setDownloaded] = useState(false);
+  const [isPrinting, setIsPrinting] = useState(false);
+  const [printSuccess, setPrintSuccess] = useState(false);
+  const [showPrinterSettings, setShowPrinterSettings] = useState(false);
+
+  const printerConfig = getStoredPrinterConfig();
 
   if (!sale) return null;
 
-  const handlePrint = () => {
-    window.print();
+  const handleExportPDF = () => {
+    setIsPdfGenerating(true);
+    try {
+      generateSaleReceiptPDF(sale, currency);
+      setDownloaded(true);
+      setTimeout(() => setDownloaded(false), 3000);
+    } catch (e) {
+      console.error('PDF error:', e);
+      handlePrint();
+    } finally {
+      setIsPdfGenerating(false);
+    }
+  };
+
+  const handlePrint = async () => {
+    setIsPrinting(true);
+    try {
+      const res = await printReceiptUniversal(sale, currency);
+      if (res.success) {
+        setPrintSuccess(true);
+        setTimeout(() => setPrintSuccess(false), 2500);
+      }
+    } catch (e) {
+      console.error('Print trigger failed:', e);
+      // Fallback
+      window.print();
+    } finally {
+      setIsPrinting(false);
+    }
   };
 
   return (
-    <div
-      id="receipt-modal-backdrop"
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in"
-    >
+    <>
       <div
-        id="receipt-modal-card"
-        className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        id="receipt-modal-backdrop"
+        className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in"
       >
-        {/* Modal Top Actions (Hidden in Print) */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-900 text-white print:hidden shrink-0">
-          <div className="flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-            <span className="text-xs font-bold uppercase tracking-wider">{t.rcptSaleReceipt || 'Sale Receipt'}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <button
-              onClick={handlePrint}
-              className="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
-            >
-              <Printer className="w-3.5 h-3.5" />
-              <span>{t.rcptPrint || 'Print'}</span>
-            </button>
-            <button
-              onClick={onClose}
-              className="p-1.5 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* PRINTABLE RECEIPT CONTENT */}
-        <div id="printable-receipt-content" className="p-4 sm:p-6 text-slate-900 text-xs font-mono space-y-4 overflow-y-auto">
-          {/* Pharmacy Header */}
-          <div className="text-center border-b border-dashed border-slate-300 pb-4">
-            <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-600 text-white mb-1.5">
-              <Pill className="w-5 h-5" />
+        <div
+          id="receipt-modal-card"
+          className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        >
+          {/* Modal Top Actions (Hidden in Print) */}
+          <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-900 text-white print:hidden shrink-0">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <span className="text-xs font-bold uppercase tracking-wider">{t.rcptSaleReceipt || 'Sale Receipt'}</span>
             </div>
-            <h2 className="text-base font-bold tracking-tight font-sans text-slate-900">
-              {t.rcptPharmacyName || 'RAYAN MEDISTORE'}
-            </h2>
-            <p className="text-[11px] text-slate-500 font-sans">
-              {t.rcptPharmacySubtitle || 'Licensed Pharmacy & Prescription Dispensary'}
-            </p>
-            <p className="text-[10px] text-slate-400 font-sans">
-              Main Hospital Road, City Central | Tel: +93 70 123 4567
-            </p>
+            <div className="flex items-center gap-1.5 sm:gap-2">
+              {/* Printer Hardware & Config Settings */}
+              <button
+                type="button"
+                onClick={() => setShowPrinterSettings(true)}
+                className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-colors cursor-pointer"
+                title="Printer Setup & Hardware Connection"
+              >
+                <Settings2 className="w-4 h-4" />
+              </button>
+
+              {/* Download PDF */}
+              <button
+                type="button"
+                onClick={handleExportPDF}
+                disabled={isPdfGenerating}
+                className="px-3 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+                title="Download PDF Receipt"
+              >
+                {downloaded ? <Check className="w-3.5 h-3.5" /> : <FileDown className="w-3.5 h-3.5" />}
+                <span>{downloaded ? 'Saved!' : 'PDF'}</span>
+              </button>
+
+              {/* Direct Print Button */}
+              <button
+                type="button"
+                onClick={handlePrint}
+                disabled={isPrinting}
+                className="px-3.5 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-emerald-400 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
+              >
+                {printSuccess ? <Check className="w-3.5 h-3.5 text-white" /> : <Printer className="w-3.5 h-3.5" />}
+                <span>{printSuccess ? 'Printed!' : isPrinting ? 'Printing...' : t.rcptPrint || 'Print'}</span>
+              </button>
+
+              {/* Close Button */}
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1.5 text-slate-400 hover:text-white rounded-xl transition-colors cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
           </div>
+
+          {/* PRINT SUCCESS BANNER */}
+          {printSuccess && (
+            <div className="bg-emerald-600 text-white px-4 py-2 text-xs font-bold flex items-center justify-between shadow-xs animate-in fade-in">
+              <div className="flex items-center gap-2">
+                <Check className="w-4 h-4" />
+                <span>Receipt sent to thermal/system printer successfully!</span>
+              </div>
+            </div>
+          )}
+
+          {/* PRINTABLE RECEIPT CONTENT */}
+          <div id="printable-receipt-content" className="p-4 sm:p-6 text-slate-900 text-xs font-mono space-y-4 overflow-y-auto">
+            {/* Pharmacy Header */}
+            <div className="text-center border-b border-dashed border-slate-300 pb-4">
+              <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-600 text-white mb-1.5">
+                <Pill className="w-5 h-5" />
+              </div>
+              <h2 className="text-base font-bold tracking-tight font-sans text-slate-900">
+                {printerConfig.shopName || t.rcptPharmacyName || 'RAYAN MEDISTORE'}
+              </h2>
+              <p className="text-[11px] text-slate-500 font-sans">
+                {printerConfig.shopAddress || t.rcptPharmacySubtitle || 'Licensed Pharmacy & Prescription Dispensary'}
+              </p>
+              <p className="text-[10px] text-slate-400 font-sans">
+                Tel: {printerConfig.shopPhone || '+93 70 123 4567'}
+              </p>
+            </div>
 
           {/* Invoice & Customer Info */}
           <div className="grid grid-cols-2 gap-2 text-[11px] pb-3 border-b border-dashed border-slate-300">
@@ -158,12 +234,18 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
         <div className="p-4 bg-slate-50 border-t border-slate-200 text-right print:hidden">
           <button
             onClick={onClose}
-            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-colors"
+            className="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer"
           >
             {t.rcptClose || 'Close Receipt'}
           </button>
         </div>
       </div>
     </div>
+
+    <PrinterSettingsModal
+      isOpen={showPrinterSettings}
+      onClose={() => setShowPrinterSettings(false)}
+    />
+  </>
   );
 };

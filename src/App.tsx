@@ -28,9 +28,11 @@ import { ReceiptModal } from './components/ReceiptModal';
 import { Product, SaleTransaction } from './types';
 
 const MainLayout: React.FC = () => {
-  const { currentPage, setCurrentPage, currentUser, toggleMobileMenu, t } = usePharmacy();
+  const { currentPage, setCurrentPage, currentUser, toggleMobileMenu, t, products } = usePharmacy();
   const [activeReceiptSale, setActiveReceiptSale] = useState<SaleTransaction | null>(null);
   const [restockProduct, setRestockProduct] = useState<Product | null>(null);
+
+  const lowStockCount = products.filter((p) => p.quantity <= p.lowStockThreshold).length;
 
   if (!currentUser) {
     return <LoginView />;
@@ -72,7 +74,7 @@ const MainLayout: React.FC = () => {
   };
 
   return (
-    <div id="app-root-layout" className="flex min-h-screen bg-slate-50 font-sans antialiased text-slate-800">
+    <div id="app-root-layout" className="flex min-h-screen bg-slate-50 dark:bg-slate-950 font-sans antialiased text-slate-800 dark:text-slate-100 transition-colors">
       {/* Navigation Sidebar (Desktop Static + Mobile Drawer) */}
       <Sidebar />
 
@@ -88,15 +90,16 @@ const MainLayout: React.FC = () => {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         id="mobile-bottom-nav"
-        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 px-2 py-1.5 flex items-center justify-around shadow-lg"
+        className="md:hidden fixed bottom-0 left-0 right-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-t border-slate-200 dark:border-slate-800 px-2 py-1.5 flex items-center justify-around shadow-lg transition-colors"
       >
         <button
           type="button"
+          id="mobile-nav-dashboard-btn"
           onClick={() => setCurrentPage('dashboard')}
           className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
             currentPage === 'dashboard'
-              ? 'text-rose-600 font-bold scale-105'
-              : 'text-slate-500 hover:text-slate-900'
+              ? 'text-rose-600 dark:text-rose-400 font-bold scale-105'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <LayoutDashboard className="w-5 h-5" />
@@ -105,11 +108,12 @@ const MainLayout: React.FC = () => {
 
         <button
           type="button"
+          id="mobile-nav-pos-btn"
           onClick={() => setCurrentPage('make-sale')}
           className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
             currentPage === 'make-sale'
-              ? 'text-emerald-600 font-bold scale-105'
-              : 'text-slate-500 hover:text-slate-900'
+              ? 'text-emerald-600 dark:text-emerald-400 font-bold scale-105'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <ShoppingCart className="w-5 h-5" />
@@ -118,24 +122,37 @@ const MainLayout: React.FC = () => {
 
         <button
           type="button"
+          id="mobile-nav-inventory-btn"
           onClick={() => setCurrentPage('inventory')}
-          className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
+          className={`relative flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
             currentPage === 'inventory'
-              ? 'text-rose-600 font-bold scale-105'
-              : 'text-slate-500 hover:text-slate-900'
+              ? 'text-rose-600 dark:text-rose-400 font-bold scale-105'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
-          <Boxes className="w-5 h-5" />
+          <div className="relative">
+            <Boxes className="w-5 h-5" />
+            {lowStockCount > 0 && (
+              <span
+                id="mobile-inventory-low-stock-badge"
+                className="absolute -top-1.5 -right-2 bg-rose-600 text-white text-[9px] font-extrabold w-4 h-4 rounded-full flex items-center justify-center border-2 border-white dark:border-slate-900 shadow-xs animate-pulse"
+                title={`${lowStockCount} items below minimum stock`}
+              >
+                {lowStockCount > 9 ? '9+' : lowStockCount}
+              </span>
+            )}
+          </div>
           <span className="text-[10px] mt-0.5">{t.navInventory || 'Stock'}</span>
         </button>
 
         <button
           type="button"
+          id="mobile-nav-customers-btn"
           onClick={() => setCurrentPage('customers')}
           className={`flex flex-col items-center justify-center py-1 px-2.5 rounded-xl transition-all cursor-pointer ${
             currentPage === 'customers'
-              ? 'text-rose-600 font-bold scale-105'
-              : 'text-slate-500 hover:text-slate-900'
+              ? 'text-rose-600 dark:text-rose-400 font-bold scale-105'
+              : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
           }`}
         >
           <Users className="w-5 h-5" />
@@ -144,8 +161,9 @@ const MainLayout: React.FC = () => {
 
         <button
           type="button"
+          id="mobile-nav-menu-toggle-btn"
           onClick={toggleMobileMenu}
-          className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500 hover:text-slate-900 transition-all cursor-pointer"
+          className="flex flex-col items-center justify-center py-1 px-2.5 rounded-xl text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white transition-all cursor-pointer"
         >
           <Menu className="w-5 h-5" />
           <span className="text-[10px] mt-0.5">Menu</span>

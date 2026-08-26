@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
 import {
   ShoppingCart,
   Search,
@@ -15,10 +15,15 @@ import {
   Receipt,
   FileText,
   Boxes,
+  Printer,
+  Sparkles,
+  Settings2,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { CartItem, Product, SaleTransaction } from '../types';
 import { ReceiptModal } from './ReceiptModal';
+import { PrinterSettingsModal } from './PrinterSettingsModal';
+import { printReceiptUniversal, getStoredPrinterConfig } from '../utils/printerService';
 
 export const MakeSaleView: React.FC = () => {
   const {
@@ -52,6 +57,14 @@ export const MakeSaleView: React.FC = () => {
   const [completedSale, setCompletedSale] = useState<SaleTransaction | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotification, setSuccessNotification] = useState<string | null>(null);
+  const [showPrinterSettings, setShowPrinterSettings] = useState(false);
+  const [autoPrintEnabled, setAutoPrintEnabled] = useState(true);
+
+  // Sync printer config
+  useEffect(() => {
+    const config = getStoredPrinterConfig();
+    setAutoPrintEnabled(config.autoPrintOnSale);
+  }, [showPrinterSettings]);
 
   // Mobile Active Tab State ('catalog' | 'checkout')
   const [mobileTab, setMobileTab] = useState<'catalog' | 'checkout'>('catalog');
@@ -208,9 +221,19 @@ export const MakeSaleView: React.FC = () => {
     });
 
     setCompletedSale(recorded);
-    setSuccessNotification(
-      `Sale ${recorded.invoiceNumber} completed! Customer "${recorded.customerName}" added/updated in Customers ledger.`
-    );
+
+    // Auto-Print Receipt if enabled
+    const config = getStoredPrinterConfig();
+    if (config.autoPrintOnSale) {
+      printReceiptUniversal(recorded, currency).catch((e) => console.error('Auto-print error:', e));
+      setSuccessNotification(
+        `Sale ${recorded.invoiceNumber} completed! Receipt automatically sent to printer.`
+      );
+    } else {
+      setSuccessNotification(
+        `Sale ${recorded.invoiceNumber} completed! Customer "${recorded.customerName}" recorded.`
+      );
+    }
 
     // Reset Form
     setCart([]);
@@ -231,6 +254,40 @@ export const MakeSaleView: React.FC = () => {
 
   return (
     <div id="make-sale-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
+      {/* POS Top Utility Toolbar with Printer Status */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
+        <div className="flex items-center gap-2">
+          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
+            <ShoppingCart className="w-4 h-4" />
+          </div>
+          <div>
+            <h2 className="text-xs font-bold text-slate-900">Point of Sale (POS)</h2>
+            <p className="text-[10px] text-slate-500">Fast medicine checkout with automated receipt printing</p>
+          </div>
+        </div>
+
+        {/* Printer & Auto-Print Quick Control */}
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPrinterSettings(true)}
+            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs ${
+              autoPrintEnabled
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+            }`}
+            title="Printer Connection & Auto-Print Settings"
+          >
+            <Printer className="w-3.5 h-3.5 text-emerald-600" />
+            <span>Printer:</span>
+            <span className={`text-[11px] font-bold ${autoPrintEnabled ? 'text-emerald-700' : 'text-slate-500'}`}>
+              {autoPrintEnabled ? 'Auto-Print ON' : 'Manual Print'}
+            </span>
+            <Settings2 className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
+          </button>
+        </div>
+      </div>
+
       {/* Alert Messages */}
       {successNotification && (
         <div
@@ -740,6 +797,12 @@ export const MakeSaleView: React.FC = () => {
           onClose={() => setCompletedSale(null)}
         />
       )}
+
+      {/* Printer Configuration & Connection Modal */}
+      <PrinterSettingsModal
+        isOpen={showPrinterSettings}
+        onClose={() => setShowPrinterSettings(false)}
+      />
     </div>
   );
 };

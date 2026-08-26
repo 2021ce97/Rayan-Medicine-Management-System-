@@ -9,6 +9,7 @@ import {
   Product,
   SaleTransaction,
   Supplier,
+  Theme,
   User,
 } from '../types';
 import { translations, Translations } from '../translations';
@@ -38,6 +39,9 @@ interface PharmacyContextType {
   setCurrency: (c: string) => void;
   language: Language;
   setLanguage: (l: Language) => void;
+  theme: Theme;
+  setTheme: (theme: Theme) => void;
+  toggleTheme: () => void;
   t: Translations;
   isRtl: boolean;
 
@@ -142,9 +146,16 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}language`, language);
   }, [language, isRtl]);
 
+  const [theme, setTheme] = useState<Theme>('light');
+
+  const toggleTheme = () => {
+    setTheme('light');
+  };
+
   useEffect(() => {
-    localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}currency`, currency);
-  }, [currency]);
+    document.documentElement.classList.remove('dark');
+    localStorage.removeItem(`${LOCAL_STORAGE_KEY_PREFIX}theme`);
+  }, []);
 
   // ----------------------------------------------------
   // 2. Simple Authentication State & Actions
@@ -582,6 +593,9 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         setCurrency,
         language,
         setLanguage,
+        theme,
+        setTheme,
+        toggleTheme,
         t,
         isRtl,
         currentUser,

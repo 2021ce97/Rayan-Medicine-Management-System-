@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { Customer, Supplier } from '../types';
+import { StatementExportModal } from './StatementExportModal';
 
 export const AccountsView: React.FC = () => {
   const {
@@ -41,6 +42,10 @@ export const AccountsView: React.FC = () => {
   const [selectedSupplier, setSelectedSupplier] = useState<Supplier | null>(null);
   const [suppAmount, setSuppAmount] = useState<number | ''>('');
   const [suppNotes, setSuppNotes] = useState('');
+
+  // Statement Export Modal
+  const [exportCustomer, setExportCustomer] = useState<Customer | null>(null);
+  const [exportSupplier, setExportSupplier] = useState<Supplier | null>(null);
 
   // Computations
   const totalReceivables = customers.reduce((sum, c) => sum + (c.pendingMoney || 0), 0);
@@ -247,15 +252,25 @@ export const AccountsView: React.FC = () => {
                           {formatMoney(c.pendingMoney)}
                         </td>
                         <td className="px-3 py-3 text-right">
-                          <button
-                            onClick={() => {
-                              setSelectedCustomer(c);
-                              setCustAmount(c.pendingMoney);
-                            }}
-                            className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-bold transition-colors shadow-xs"
-                          >
-                            {t.custCollectPaymentBtn || 'Collect'}
-                          </button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => setExportCustomer(c)}
+                              className="px-2 py-1 bg-amber-50 hover:bg-amber-100 text-amber-700 border border-amber-200 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                              title="Export Customer PDF Statement"
+                            >
+                              <FileText className="w-3 h-3" />
+                              <span>PDF</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedCustomer(c);
+                                setCustAmount(c.pendingMoney);
+                              }}
+                              className="px-2.5 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded text-[11px] font-bold transition-colors shadow-xs cursor-pointer"
+                            >
+                              {t.custCollectPaymentBtn || 'Collect'}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -320,15 +335,25 @@ export const AccountsView: React.FC = () => {
                           {formatMoney(s.balanceOwed)}
                         </td>
                         <td className="px-3 py-3 text-right">
-                          <button
-                            onClick={() => {
-                              setSelectedSupplier(s);
-                              setSuppAmount(s.balanceOwed);
-                            }}
-                            className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold transition-colors shadow-xs"
-                          >
-                            {t.supPayDueBtn || 'Pay Due'}
-                          </button>
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => setExportSupplier(s)}
+                              className="px-2 py-1 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                              title="Export Supplier PDF Statement"
+                            >
+                              <FileText className="w-3 h-3" />
+                              <span>PDF</span>
+                            </button>
+                            <button
+                              onClick={() => {
+                                setSelectedSupplier(s);
+                                setSuppAmount(s.balanceOwed);
+                              }}
+                              className="px-2.5 py-1 bg-rose-600 hover:bg-rose-700 text-white rounded text-[11px] font-bold transition-colors shadow-xs cursor-pointer"
+                            >
+                              {t.supPayDueBtn || 'Pay Due'}
+                            </button>
+                          </div>
                         </td>
                       </tr>
                     ))
@@ -470,6 +495,24 @@ export const AccountsView: React.FC = () => {
             </form>
           </div>
         </div>
+      )}
+
+      {/* CUSTOMER STATEMENT EXPORT MODAL */}
+      {exportCustomer && (
+        <StatementExportModal
+          type="customer"
+          customer={exportCustomer}
+          onClose={() => setExportCustomer(null)}
+        />
+      )}
+
+      {/* SUPPLIER STATEMENT EXPORT MODAL */}
+      {exportSupplier && (
+        <StatementExportModal
+          type="supplier"
+          supplier={exportSupplier}
+          onClose={() => setExportSupplier(null)}
+        />
       )}
     </div>
   );

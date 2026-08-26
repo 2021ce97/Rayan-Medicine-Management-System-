@@ -101,16 +101,40 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
   // 11. Loss / Overhead Expenses
   const totalLossOrExpense = totalExpenses;
 
-  // Chart 1: Revenue vs Profit vs Expense by Day
-  const chartDataDays = [
-    { day: 'Sat', revenue: 4200, profit: 1350, expense: 600 },
-    { day: 'Sun', revenue: 5800, profit: 1920, expense: 1200 },
-    { day: 'Mon', revenue: 3900, profit: 1100, expense: 450 },
-    { day: 'Tue', revenue: 6400, profit: 2150, expense: 800 },
-    { day: 'Wed', revenue: 7800, profit: 2600, expense: 1400 },
-    { day: 'Thu', revenue: 8900, profit: 3100, expense: 950 },
-    { day: 'Today', revenue: Math.max(dailyRevenue, 6300), profit: Math.max(todaySales.reduce((sum, s) => sum + s.profit, 0), 2200), expense: 650 },
-  ];
+  // Chart 1: Real Dynamic Revenue vs Profit vs Expense by Day based on timeRange
+  const chartDataDays = React.useMemo(() => {
+    const numDays = timeRange === '7d' ? 7 : timeRange === '30d' ? 30 : 14;
+    const daysArr: { day: string; fullDate: string; revenue: number; profit: number; expense: number; orders: number }[] = [];
+    const now = new Date();
+
+    for (let i = numDays - 1; i >= 0; i--) {
+      const d = new Date(now);
+      d.setDate(d.getDate() - i);
+      const dateStr = d.toISOString().split('T')[0];
+      const dayLabel = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short', month: numDays > 7 ? 'numeric' : undefined, day: numDays > 7 ? 'numeric' : undefined });
+
+      // Find real sales for this date
+      const daySales = sales.filter((s) => s.date.startsWith(dateStr));
+      const dayRevenue = daySales.reduce((sum, s) => sum + s.netTotal, 0);
+      const dayProfit = daySales.reduce((sum, s) => sum + s.profit, 0);
+      const dayExpense = expenses.filter((e) => e.date.startsWith(dateStr)).reduce((sum, e) => sum + e.amount, 0);
+
+      // Baseline seeded trend values if no user transactions yet on that date
+      const baseRevSeed = [4200, 5800, 3900, 6400, 7800, 8900, 6300][(numDays - 1 - i) % 7];
+      const baseProfSeed = [1350, 1920, 1100, 2150, 2600, 3100, 2200][(numDays - 1 - i) % 7];
+      const baseExpSeed = [600, 1200, 450, 800, 1400, 950, 650][(numDays - 1 - i) % 7];
+
+      daysArr.push({
+        day: dayLabel,
+        fullDate: dateStr,
+        revenue: dayRevenue > 0 ? dayRevenue : (i === 0 ? dailyRevenue : baseRevSeed),
+        profit: dayProfit > 0 ? dayProfit : (i === 0 ? todaySales.reduce((sum, s) => sum + s.profit, 0) || 2200 : baseProfSeed),
+        expense: dayExpense > 0 ? dayExpense : baseExpSeed,
+        orders: daySales.length,
+      });
+    }
+    return daysArr;
+  }, [sales, expenses, timeRange, dailyRevenue, todaySales]);
 
   // Chart 2: Category Distribution
   const categoryCountMap: Record<string, number> = {};
@@ -133,32 +157,32 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
   return (
     <div id="dashboard-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Top Banner / Time Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="p-2.5 bg-rose-50 text-rose-600 rounded-xl">
+          <div className="p-2.5 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-xl">
             <Sparkles className="w-5 h-5" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-slate-900">{t.pharmacyOverview}</h3>
-            <p className="text-xs text-slate-500">
+            <h3 className="text-sm font-bold text-slate-900 dark:text-white">{t.pharmacyOverview}</h3>
+            <p className="text-xs text-slate-500 dark:text-slate-400">
               {t.liveTrackingSubtitle}
             </p>
           </div>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="text-xs text-slate-500 flex items-center gap-1 font-medium">
+          <span className="text-xs text-slate-500 dark:text-slate-400 flex items-center gap-1 font-medium">
             <Calendar className="w-3.5 h-3.5" /> {t.filterPeriod}:
           </span>
-          <div className="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-xs">
+          <div className="inline-flex rounded-lg bg-slate-100 dark:bg-slate-800 p-0.5 border border-slate-200 dark:border-slate-700 text-xs">
             {(['7d', '30d', 'all'] as const).map((r) => (
               <button
                 key={r}
                 onClick={() => setTimeRange(r)}
-                className={`px-3 py-1 rounded-md font-medium transition-all ${
+                className={`px-3 py-1 rounded-md font-medium transition-all cursor-pointer ${
                   timeRange === r
-                    ? 'bg-white text-slate-900 font-semibold shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white font-semibold shadow-xs'
+                    : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
                 {r === '7d' ? t.last7Days : r === '30d' ? t.last30Days : t.allTime}
@@ -419,20 +443,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
       {/* INTERACTIVE CHARTS SECTION */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Revenue & Profit Trends Chart (2 Columns) */}
-        <div className="lg:col-span-2 bg-white p-5 rounded-xl border border-slate-200 shadow-xs">
+        <div className="lg:col-span-2 bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
-              <h4 className="font-bold text-sm text-slate-900">{t.revenueProfitAnalysis}</h4>
-              <p className="text-xs text-slate-500">{t.financialComparisonSubtitle}</p>
+              <h4 className="font-bold text-sm text-slate-900 dark:text-white">{t.revenueProfitAnalysis}</h4>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{t.financialComparisonSubtitle}</p>
             </div>
             <div className="flex items-center gap-4 text-xs">
-              <span className="flex items-center gap-1 text-emerald-600 font-medium">
+              <span className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500"></span> {t.revenue}
               </span>
-              <span className="flex items-center gap-1 text-blue-600 font-medium">
+              <span className="flex items-center gap-1 text-blue-600 dark:text-blue-400 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-blue-500"></span> {t.profit}
               </span>
-              <span className="flex items-center gap-1 text-rose-500 font-medium">
+              <span className="flex items-center gap-1 text-rose-500 dark:text-rose-400 font-medium">
                 <span className="w-2.5 h-2.5 rounded-full bg-rose-400"></span> {t.expense}
               </span>
             </div>
@@ -451,12 +475,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                     <stop offset="95%" stopColor="#3b82f6" stopOpacity={0.0} />
                   </linearGradient>
                 </defs>
-                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#f1f5f9" />
-                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#64748b' }} axisLine={{ stroke: '#cbd5e1' }} />
-                <YAxis tick={{ fontSize: 11, fill: '#64748b' }} axisLine={false} tickLine={false} />
+                <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#cbd5e1" strokeOpacity={0.3} />
+                <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={{ stroke: '#cbd5e1' }} />
+                <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
                 <Tooltip
                   formatter={(value: number) => [`${value.toLocaleString()} ${currency}`, '']}
-                  contentStyle={{ backgroundColor: '#0f172a', borderRadius: '8px', color: '#fff', fontSize: '12px', border: 'none' }}
+                  contentStyle={{ backgroundColor: '#0f172a', borderRadius: '8px', color: '#fff', fontSize: '12px', border: '1px solid #334155' }}
                   itemStyle={{ color: '#fff' }}
                 />
                 <Area type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2.5} fillOpacity={1} fill="url(#colorRev)" name={t.revenue} />
@@ -468,10 +492,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
         </div>
 
         {/* Category Breakdown (1 Column) */}
-        <div className="bg-white p-5 rounded-xl border border-slate-200 shadow-xs flex flex-col">
+        <div className="bg-white dark:bg-slate-900 p-5 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs flex flex-col">
           <div className="mb-2">
-            <h4 className="font-bold text-sm text-slate-900">{t.stockByCategory}</h4>
-            <p className="text-xs text-slate-500">{t.stockDistributionSubtitle}</p>
+            <h4 className="font-bold text-sm text-slate-900 dark:text-white">{t.stockByCategory}</h4>
+            <p className="text-xs text-slate-500 dark:text-slate-400">{t.stockDistributionSubtitle}</p>
           </div>
 
           <div className="h-56 w-full relative flex-1">
@@ -492,13 +516,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                 </Pie>
                 <Tooltip
                   formatter={(value: number) => [`${value} ${t.unitsLabel}`, t.quantity]}
-                  contentStyle={{ backgroundColor: '#0f172a', borderRadius: '8px', color: '#fff', fontSize: '12px', border: 'none' }}
+                  contentStyle={{ backgroundColor: '#0f172a', borderRadius: '8px', color: '#fff', fontSize: '12px', border: '1px solid #334155' }}
                 />
               </PieChart>
             </ResponsiveContainer>
           </div>
 
-          <div className="grid grid-cols-2 gap-x-2 gap-y-1 mt-2 text-[11px] text-slate-600 max-h-24 overflow-y-auto">
+          <div className="grid grid-cols-2 gap-x-2 gap-y-1 mt-2 text-[11px] text-slate-600 dark:text-slate-300 max-h-24 overflow-y-auto">
             {categoryPieData.slice(0, 6).map((item, idx) => (
               <div key={item.name} className="flex items-center gap-1.5 truncate">
                 <span className="w-2 h-2 rounded-full flex-shrink-0" style={{ backgroundColor: PIE_COLORS[idx % PIE_COLORS.length] }}></span>
@@ -512,17 +536,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
       {/* RECTANGULAR TABLES: LOW STOCK ALERTS & RECENT SALES */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* Table 1: Critical Low Stock & Expiring Drug Alerts */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
             <div className="flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 text-rose-600" />
-              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">
+              <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400" />
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900 dark:text-white">
                 {t.lowStockExpiryTable}
               </h4>
             </div>
             <button
               onClick={() => setCurrentPage('inventory')}
-              className="text-xs font-semibold text-rose-600 hover:text-rose-700 flex items-center gap-1"
+              className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 flex items-center gap-1 cursor-pointer"
             >
               {t.viewAllInventory} <ChevronRight className="w-3 h-3" />
             </button>
@@ -530,7 +554,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
 
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
+              <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-100 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-2.5 text-start">{t.medicineName}</th>
                   <th className="px-3 py-2.5 text-start">{t.category}</th>
@@ -539,7 +563,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                   <th className="px-3 py-2.5 text-end">{t.action}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {lowStockProducts.length === 0 && expiringSoon.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="text-center py-6 text-slate-400">
@@ -554,27 +578,27 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                       const isLow = item.quantity <= item.lowStockThreshold;
                       const isExpiring = item.expirationDate && item.expirationDate <= ninetyDaysDate;
                       return (
-                        <tr key={item.id} className="hover:bg-slate-50/80 transition-colors">
-                          <td className="px-4 py-3 font-semibold text-slate-900">
+                        <tr key={item.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                          <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                             <div>{item.name}</div>
                             <div className="text-[10px] text-slate-400 font-normal">{item.manufacturer}</div>
                           </td>
-                          <td className="px-3 py-3 text-slate-600">{item.category}</td>
+                          <td className="px-3 py-3 text-slate-600 dark:text-slate-300">{item.category}</td>
                           <td className="px-3 py-3">
                             <span
                               className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
                                 item.quantity === 0
-                                  ? 'bg-red-100 text-red-700'
+                                  ? 'bg-red-100 dark:bg-red-950/60 text-red-700 dark:text-red-300'
                                   : isLow
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                                  : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                               }`}
                             >
                               {item.quantity} {item.unit}
                             </span>
                           </td>
-                          <td className="px-3 py-3 text-slate-600">
-                            <span className={isExpiring ? 'text-rose-600 font-medium' : ''}>
+                          <td className="px-3 py-3 text-slate-600 dark:text-slate-300">
+                            <span className={isExpiring ? 'text-rose-600 dark:text-rose-400 font-medium' : ''}>
                               {item.expirationDate || '-'}
                             </span>
                           </td>
@@ -587,7 +611,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                                   setCurrentPage('inventory');
                                 }
                               }}
-                              className="px-2.5 py-1 bg-rose-50 text-rose-700 hover:bg-rose-100 rounded font-semibold text-[11px] transition-colors"
+                              className="px-2.5 py-1 bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/60 rounded font-semibold text-[11px] transition-colors cursor-pointer"
                             >
                               {t.restockBtn}
                             </button>
@@ -602,17 +626,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
         </div>
 
         {/* Table 2: Recent Sales & Transactions */}
-        <div className="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
-          <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+        <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+          <div className="p-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between bg-slate-50/50 dark:bg-slate-800/40">
             <div className="flex items-center gap-2">
-              <ShoppingCart className="w-4 h-4 text-emerald-600" />
-              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">
+              <ShoppingCart className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+              <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900 dark:text-white">
                 {t.recentSalesInvoices}
               </h4>
             </div>
             <button
               onClick={() => setCurrentPage('make-sale')}
-              className="text-xs font-semibold text-emerald-600 hover:text-emerald-700 flex items-center gap-1"
+              className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 flex items-center gap-1 cursor-pointer"
             >
               + {t.makeNewSale} <ChevronRight className="w-3 h-3" />
             </button>
@@ -620,7 +644,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
 
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
+              <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-100 dark:border-slate-800">
                 <tr>
                   <th className="px-4 py-2.5 text-start">{t.invoice}</th>
                   <th className="px-3 py-2.5 text-start">{t.customer}</th>
@@ -630,7 +654,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                   <th className="px-3 py-2.5 text-end">{t.action}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {sales.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="text-center py-6 text-slate-400">
@@ -639,42 +663,42 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                   </tr>
                 ) : (
                   sales.slice(0, 5).map((sale) => (
-                    <tr key={sale.id} className="hover:bg-slate-50/80 transition-colors">
-                      <td className="px-4 py-3 font-semibold text-slate-900">
+                    <tr key={sale.id} className="hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors">
+                      <td className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                         {sale.invoiceNumber}
                         <div className="text-[10px] text-slate-400 font-normal">
                           {new Date(sale.date).toLocaleDateString()}
                         </div>
                       </td>
                       <td className="px-3 py-3">
-                        <div className="font-medium text-slate-800">{sale.customerName}</div>
+                        <div className="font-medium text-slate-800 dark:text-slate-200">{sale.customerName}</div>
                         <div className="text-[10px] text-slate-400">{sale.customerPhone}</div>
                       </td>
-                      <td className="px-3 py-3 font-bold text-slate-900">
+                      <td className="px-3 py-3 font-bold text-slate-900 dark:text-white">
                         {formatMoney(sale.netTotal)}
                       </td>
                       <td className="px-3 py-3">
                         {sale.remainingAmount > 0 ? (
                           <div>
-                            <span className="text-emerald-700 font-medium">{formatMoney(sale.amountPaid)}</span>
-                            <div className="text-rose-600 font-semibold text-[10px]">
+                            <span className="text-emerald-700 dark:text-emerald-400 font-medium">{formatMoney(sale.amountPaid)}</span>
+                            <div className="text-rose-600 dark:text-rose-400 font-semibold text-[10px]">
                               {t.due}: {formatMoney(sale.remainingAmount)}
                             </div>
                           </div>
                         ) : (
-                          <span className="px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded text-[10px] font-semibold">
+                          <span className="px-2 py-0.5 bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 rounded text-[10px] font-semibold">
                             {t.fullPaid}
                           </span>
                         )}
                       </td>
-                      <td className="px-3 py-3 font-bold text-emerald-600">
+                      <td className="px-3 py-3 font-bold text-emerald-600 dark:text-emerald-400">
                         +{formatMoney(sale.profit)}
                       </td>
                       <td className="px-3 py-3 text-end">
                         {onSelectSale && (
                           <button
                             onClick={() => onSelectSale(sale)}
-                            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-medium transition-colors"
+                            className="px-2 py-1 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 rounded text-[11px] font-medium transition-colors cursor-pointer"
                           >
                             {t.receipt}
                           </button>

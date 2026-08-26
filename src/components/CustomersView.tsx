@@ -12,10 +12,13 @@ import {
   History,
   X,
   FileText,
+  Printer,
+  Download,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { Customer, SaleTransaction } from '../types';
 import { ReceiptModal } from './ReceiptModal';
+import { StatementExportModal } from './StatementExportModal';
 
 export const CustomersView: React.FC = () => {
   const {
@@ -39,6 +42,9 @@ export const CustomersView: React.FC = () => {
   // Customer Ledger Modal
   const [selectedCustomerForLedger, setSelectedCustomerForLedger] = useState<Customer | null>(null);
   const [selectedReceiptSale, setSelectedReceiptSale] = useState<SaleTransaction | null>(null);
+
+  // Customer Account Export Modal
+  const [exportCustomerStatement, setExportCustomerStatement] = useState<Customer | null>(null);
 
   // Search filtered customers
   const filteredCustomers = useMemo(() => {
@@ -315,8 +321,16 @@ export const CustomersView: React.FC = () => {
                             </button>
                           )}
                           <button
+                            onClick={() => setExportCustomerStatement(c)}
+                            className="px-2 py-1 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer"
+                            title="Export PDF Account Statement"
+                          >
+                            <FileText className="w-3 h-3" />
+                            <span>PDF</span>
+                          </button>
+                          <button
                             onClick={() => setSelectedCustomerForLedger(c)}
-                            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-semibold transition-colors"
+                            className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-[11px] font-semibold transition-colors cursor-pointer"
                             title="View Customer Order Ledger"
                           >
                             {t.custViewLedger || 'Ledger'}
@@ -419,60 +433,79 @@ export const CustomersView: React.FC = () => {
                   <p className="text-[11px] text-slate-500">{t.custColPhone || 'Contact'}: {selectedCustomerForLedger.phone}</p>
                 </div>
               </div>
-              <button
-                onClick={() => setSelectedCustomerForLedger(null)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setExportCustomerStatement(selectedCustomerForLedger)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 dark:bg-slate-700 hover:bg-slate-800 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
+                  title="Print / Export Official Account Statement"
+                >
+                  <Printer className="w-3.5 h-3.5" />
+                  <span>{t.posPrintReceipt || 'Export Statement'}</span>
+                </button>
+                <button
+                  onClick={() => setSelectedCustomerForLedger(null)}
+                  className="p-1.5 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Financial Summary */}
-            <div className="grid grid-cols-3 gap-3 p-3 bg-slate-50 rounded-xl text-xs">
+            <div className="grid grid-cols-3 gap-3 p-3 bg-slate-50 dark:bg-slate-800/60 rounded-xl text-xs">
               <div>
-                <span className="text-slate-500">{t.custTotalPurchases || 'Total Purchases'}:</span>
-                <div className="font-bold text-slate-900">{formatMoney(selectedCustomerForLedger.totalSpent)}</div>
+                <span className="text-slate-500 dark:text-slate-400">{t.custTotalPurchases || 'Total Purchases'}:</span>
+                <div className="font-bold text-slate-900 dark:text-white">{formatMoney(selectedCustomerForLedger.totalSpent)}</div>
               </div>
               <div>
-                <span className="text-slate-500">{t.custTotalPaid || 'Total Paid'}:</span>
-                <div className="font-bold text-emerald-700">{formatMoney(selectedCustomerForLedger.receivedMoney)}</div>
+                <span className="text-slate-500 dark:text-slate-400">{t.custTotalPaid || 'Total Paid'}:</span>
+                <div className="font-bold text-emerald-700 dark:text-emerald-400">{formatMoney(selectedCustomerForLedger.receivedMoney)}</div>
               </div>
               <div>
-                <span className="text-slate-500">{t.custPendingDue || 'Pending Due'}:</span>
-                <div className="font-bold text-rose-600">{formatMoney(selectedCustomerForLedger.pendingMoney)}</div>
+                <span className="text-slate-500 dark:text-slate-400">{t.custPendingDue || 'Pending Due'}:</span>
+                <div className="font-bold text-rose-600 dark:text-rose-400">{formatMoney(selectedCustomerForLedger.pendingMoney)}</div>
               </div>
             </div>
 
             {/* Transaction Invoices List */}
             <div className="space-y-2">
-              <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                {t.custPurchaseHistory || 'Purchase History'} ({customerSales.length} {t.custColOrders || 'Orders'})
-              </h4>
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
+                  {t.custPurchaseHistory || 'Purchase History'} ({customerSales.length} {t.custColOrders || 'Orders'})
+                </h4>
+                <button
+                  onClick={() => setExportCustomerStatement(selectedCustomerForLedger)}
+                  className="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline flex items-center gap-1 cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Download / Print</span>
+                </button>
+              </div>
 
               {customerSales.length === 0 ? (
                 <p className="text-xs text-slate-400 py-4 text-center">{t.custNoHistoryRecorded || 'No transaction history recorded yet.'}</p>
               ) : (
-                <div className="divide-y divide-slate-100 border border-slate-200 rounded-xl overflow-hidden">
+                <div className="divide-y divide-slate-100 dark:divide-slate-800 border border-slate-200 dark:border-slate-800 rounded-xl overflow-hidden max-h-60 overflow-y-auto">
                   {customerSales.map((s) => (
-                    <div key={s.id} className="p-3 text-xs flex items-center justify-between hover:bg-slate-50">
+                    <div key={s.id} className="p-3 text-xs flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800/50">
                       <div>
-                        <div className="font-bold text-slate-900">{s.invoiceNumber}</div>
+                        <div className="font-bold text-slate-900 dark:text-white">{s.invoiceNumber}</div>
                         <div className="text-[10px] text-slate-400">
                           {new Date(s.date).toLocaleString()} • {s.items.length} {t.posItem || 'items'}
                         </div>
-                        <div className="text-[11px] text-slate-600 mt-0.5">
+                        <div className="text-[11px] text-slate-600 dark:text-slate-300 mt-0.5">
                           {s.items.map((it) => `${it.productName} (x${it.quantity})`).join(', ')}
                         </div>
                       </div>
 
                       <div className="text-right">
-                        <div className="font-bold text-slate-900">{formatMoney(s.netTotal)}</div>
-                        <div className="text-[10px] text-slate-500">
+                        <div className="font-bold text-slate-900 dark:text-white">{formatMoney(s.netTotal)}</div>
+                        <div className="text-[10px] text-slate-500 dark:text-slate-400">
                           {t.posPaid || 'Paid'}: {formatMoney(s.amountPaid)} | {t.posRemainingBalance || 'Due'}: {formatMoney(s.remainingAmount)}
                         </div>
                         <button
                           onClick={() => setSelectedReceiptSale(s)}
-                          className="mt-1 text-[11px] text-emerald-700 font-semibold underline"
+                          className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold underline cursor-pointer"
                         >
                           {t.posPrintReceipt || 'View Receipt'}
                         </button>
@@ -483,10 +516,17 @@ export const CustomersView: React.FC = () => {
               )}
             </div>
 
-            <div className="pt-2 text-right border-t border-slate-100">
+            <div className="pt-2 flex items-center justify-between border-t border-slate-100 dark:border-slate-800">
+              <button
+                onClick={() => setExportCustomerStatement(selectedCustomerForLedger)}
+                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                <span>Full Account Statement</span>
+              </button>
               <button
                 onClick={() => setSelectedCustomerForLedger(null)}
-                className="px-4 py-2 bg-slate-900 text-white rounded-xl text-xs font-semibold"
+                className="px-4 py-2 bg-slate-900 dark:bg-slate-700 text-white rounded-xl text-xs font-semibold cursor-pointer"
               >
                 {t.custCloseLedger || 'Close Ledger'}
               </button>
@@ -500,6 +540,15 @@ export const CustomersView: React.FC = () => {
         <ReceiptModal
           sale={selectedReceiptSale}
           onClose={() => setSelectedReceiptSale(null)}
+        />
+      )}
+
+      {/* Full Customer Account Statement Export Modal */}
+      {exportCustomerStatement && (
+        <StatementExportModal
+          type="customer"
+          customer={exportCustomerStatement}
+          onClose={() => setExportCustomerStatement(null)}
         />
       )}
     </div>
