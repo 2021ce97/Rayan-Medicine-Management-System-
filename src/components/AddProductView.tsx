@@ -8,6 +8,7 @@ import {
   Tag,
   Building2,
   Sparkles,
+  Calculator, Truck, RotateCcw, Pill,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 
@@ -25,6 +26,7 @@ export const AddProductView: React.FC = () => {
     currency,
     setCurrentPage,
     t,
+    language,
   } = usePharmacy();
 
   // Form State
@@ -131,8 +133,8 @@ export const AddProductView: React.FC = () => {
       batchNumber: batchNumber.trim() || undefined,
     });
 
-    setSuccessMessage(`Medicine "${newProd.name}" (${newProd.quantity} ${newProd.unit}) added successfully to inventory!`);
     handleClear();
+    setSuccessMessage(`Medicine "${newProd.name}" (${newProd.quantity} ${newProd.unit}) added successfully to inventory!`);
   };
 
   const handleAddBrand = (e: React.FormEvent) => {
@@ -151,12 +153,18 @@ export const AddProductView: React.FC = () => {
     setNewCategoryInput('');
   };
 
+  const sectionTitles = {
+    en: { details: 'Medicine details', pricing: 'Pricing and stock', batch: 'Supplier and batch' },
+    da: { details: 'جزئیات دوا', pricing: 'قیمت و موجودی', batch: 'تأمین‌کننده و شماره بچ' },
+    ps: { details: 'د درملو جزئیات', pricing: 'بیه او موجودي', batch: 'عرضه کوونکی او د بچ شمېره' },
+  }[language];
+
   return (
     <div id="add-product-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Alert Messages */}
       {successMessage && (
         <div
-          id="add-product-success-alert"
+          id="add-product-success-alert" role="status"
           className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in"
         >
           <div className="flex items-center gap-2.5">
@@ -174,7 +182,7 @@ export const AddProductView: React.FC = () => {
 
       {errorMessage && (
         <div
-          id="add-product-error-alert"
+          id="add-product-error-alert" role="alert"
           className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-center gap-2.5 shadow-xs animate-in fade-in"
         >
           <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
@@ -185,10 +193,10 @@ export const AddProductView: React.FC = () => {
       {/* Main Grid: Left Side Form, Right Side Categories & Brands Panel */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Add Product Form (8 cols on lg) */}
-        <div className="lg:col-span-8 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs">
-          <div className="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+        <div className="module-panel lg:col-span-8 bg-white p-4 sm:p-6 rounded-2xl border border-slate-200 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-slate-100">
             <div className="flex items-center gap-2.5">
-              <div className="p-2 bg-rose-50 text-rose-600 rounded-xl">
+              <div className="module-section-icon">
                 <PackagePlus className="w-5 h-5" />
               </div>
               <div>
@@ -201,253 +209,252 @@ export const AddProductView: React.FC = () => {
             </div>
           </div>
 
-          <form onSubmit={handleAddProduct} className="space-y-4">
-            {/* Row 1: Product Name & Generic Formula */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.productName || 'Product Name'} <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="input-product-name"
-                  type="text"
-                  placeholder={t.addProdNamePlaceholder || 'e.g. Augmentin 625mg, Panadol Extra'}
-                  value={productName}
-                  onChange={(e) => setProductName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
-                  required
-                />
+          <form onSubmit={handleAddProduct} className="app-form space-y-4">
+            <fieldset className="product-fields">
+              <legend><span><Pill size={17} aria-hidden="true" />{sectionTitles.details}</span></legend>
+              {/* Row 1: Product Name & Generic Formula */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="input-product-name" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.productName || 'Product Name'} <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="input-product-name"
+                    type="text"
+                    placeholder={t.addProdNamePlaceholder || 'e.g. Augmentin 625mg, Panadol Extra'}
+                    value={productName}
+                    onChange={(e) => setProductName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="input-generic-name" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {t.addProdGeneric || 'Generic / Formula Name'}
+                  </label>
+                  <input
+                    id="input-generic-name"
+                    type="text"
+                    placeholder={t.addProdGenericPlaceholder || 'e.g. Amoxicillin + Clavulanate, Paracetamol'}
+                    value={genericName}
+                    onChange={(e) => setGenericName(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                  />
+                </div>
               </div>
+              {/* Row 2: Category & Unit */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="select-category" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.category || 'Category'} <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    id="select-category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                  >
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.name}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="select-unit" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.addProdPackagingUnit || 'Packaging Unit'} <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    id="select-unit"
+                    value={unit}
+                    onChange={(e) => setUnit(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                  >
+                    {UNIT_OPTIONS.map((u) => (
+                      <option key={u} value={u}>
+                        {u}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+            </fieldset>
 
+            <fieldset className="product-fields">
+              <legend><span><Calculator size={17} aria-hidden="true" />{sectionTitles.pricing}</span></legend>
+              {/* Row 3: Purchase Price & Selling Price (AFN) */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="input-purchase-price" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.addProdPurchasePrice || 'Purchase price'} ({currency}) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="input-purchase-price" inputMode="decimal"
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="0.00"
+                    value={purchasePrice}
+                    onChange={(e) => setPurchasePrice(e.target.value === '' ? '' : Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="input-selling-price" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.addProdSellingPrice || 'Selling price'} ({currency}) <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="input-selling-price" inputMode="decimal"
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="0.00"
+                    value={sellPrice}
+                    onChange={(e) => setSellPrice(e.target.value === '' ? '' : Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
+                    required
+                  />
+                </div>
+              </div>
+              {/* Row 4: Stock Quantity & Low Stock Threshold */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="input-stock-quantity" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.addProdStockQuantity || 'Stock quantity'} <span className="text-rose-500">*</span>
+                  </label>
+                  <input
+                    id="input-stock-quantity" inputMode="numeric"
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={quantity}
+                    onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
+                    required
+                  />
+                </div>
+                <div>
+                  <label htmlFor="input-low-stock" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {t.addProdLowStockAlert || 'Low stock alert level'}
+                  </label>
+                  <input
+                    id="input-low-stock" inputMode="numeric"
+                    type="number"
+                    min="0"
+                    placeholder="0"
+                    value={lowStockThreshold}
+                    onChange={(e) => setLowStockThreshold(e.target.value === '' ? '' : Number(e.target.value))}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                  />
+                </div>
+              </div>
+              {/* Row 5: Margin (automatic) */}
               <div>
                 <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {t.addProdGeneric || 'Generic / Formula Name'}
+                  {t.addProdMarginAuto || 'Margin (automatic)'}
                 </label>
-                <input
-                  id="input-generic-name"
-                  type="text"
-                  placeholder={t.addProdGenericPlaceholder || 'e.g. Amoxicillin + Clavulanate, Paracetamol'}
-                  value={genericName}
-                  onChange={(e) => setGenericName(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Row 2: Category & Unit */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.category || 'Category'} <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  id="select-category"
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                <div
+                  id="field-automatic-margin"
+                  className="w-full px-3.5 py-2.5 text-xs bg-slate-100 border border-slate-200 rounded-xl text-slate-700 font-medium flex items-center justify-between"
                 >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.addProdPackagingUnit || 'Packaging Unit'} <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  id="select-unit"
-                  value={unit}
-                  onChange={(e) => setUnit(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
-                >
-                  {UNIT_OPTIONS.map((u) => (
-                    <option key={u} value={u}>
-                      {u}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Row 3: Purchase Price & Selling Price (AFN) */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.addProdPurchasePrice || 'Purchase price'} ({currency}) <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="input-purchase-price"
-                  type="number"
-                  min="0"
-                  step="any"
-                  placeholder="0.00"
-                  value={purchasePrice}
-                  onChange={(e) => setPurchasePrice(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.addProdSellingPrice || 'Selling price'} ({currency}) <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="input-selling-price"
-                  type="number"
-                  min="0"
-                  step="any"
-                  placeholder="0.00"
-                  value={sellPrice}
-                  onChange={(e) => setSellPrice(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Row 4: Stock Quantity & Low Stock Threshold */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.addProdStockQuantity || 'Stock quantity'} <span className="text-rose-500">*</span>
-                </label>
-                <input
-                  id="input-stock-quantity"
-                  type="number"
-                  min="0"
-                  placeholder="0"
-                  value={quantity}
-                  onChange={(e) => setQuantity(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all font-semibold"
-                  required
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {t.addProdLowStockAlert || 'Low stock alert level'}
-                </label>
-                <input
-                  id="input-low-stock"
-                  type="number"
-                  min="0"
-                  placeholder="0"
-                  value={lowStockThreshold}
-                  onChange={(e) => setLowStockThreshold(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
-                />
-              </div>
-            </div>
-
-            {/* Row 5: Margin (automatic) */}
-            <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                {t.addProdMarginAuto || 'Margin (automatic)'}
-              </label>
-              <div
-                id="field-automatic-margin"
-                className="w-full px-3.5 py-2.5 text-xs bg-slate-100 border border-slate-200 rounded-xl text-slate-700 font-medium flex items-center justify-between"
-              >
-                <span>
-                  {marginPercentage !== null ? (
-                    <strong className="text-emerald-700 font-bold">
-                      {marginPercentage}% {t.addProdProfitMargin || 'Profit Margin'} ({markupProfit} {currency} {t.addProdProfitPer || 'profit per'} {unit})
-                    </strong>
-                  ) : (
-                    t.addProdEnterPriceToCalc || '— (Enter purchase and selling price to calculate)'
-                  )}
-                </span>
-                {marginPercentage !== null && (
-                  <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
-                    {t.addProdProfitable || 'Profitable'}
+                  <span>
+                    {marginPercentage !== null ? (
+                      <strong className="text-emerald-700 font-bold">
+                        {marginPercentage}% {t.addProdProfitMargin || 'Profit Margin'} ({markupProfit} {currency} {t.addProdProfitPer || 'profit per'} {unit})
+                      </strong>
+                    ) : (
+                      t.addProdEnterPriceToCalc || '— (Enter purchase and selling price to calculate)'
+                    )}
                   </span>
-                )}
+                  {marginPercentage !== null && (
+                    <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
+                      {t.addProdProfitable || 'Profitable'}
+                    </span>
+                  )}
+                </div>
               </div>
-            </div>
+            </fieldset>
 
-            {/* Row 6: Manufacturer & Supplier Details */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.addProdManufacturer || 'Manufacturer / Brand'} <span className="text-rose-500">*</span>
-                </label>
-                <select
-                  id="select-manufacturer"
-                  value={manufacturer}
-                  onChange={(e) => setManufacturer(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
-                >
-                  {brands.map((b) => (
-                    <option key={b.id} value={b.name}>
-                      {b.name}
-                    </option>
-                  ))}
-                </select>
+            <fieldset className="product-fields">
+              <legend><span><Truck size={17} aria-hidden="true" />{sectionTitles.batch}</span></legend>
+              {/* Row 6: Manufacturer & Supplier Details */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="select-manufacturer" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.addProdManufacturer || 'Manufacturer / Brand'} <span className="text-rose-500">*</span>
+                  </label>
+                  <select
+                    id="select-manufacturer"
+                    value={manufacturer}
+                    onChange={(e) => setManufacturer(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                  >
+                    {brands.map((b) => (
+                      <option key={b.id} value={b.name}>
+                        {b.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor="select-supplier" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.addProdSupplierDetails || 'Supplier Details'}
+                  </label>
+                  <select
+                    id="select-supplier"
+                    value={supplierId}
+                    onChange={(e) => setSupplierId(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
+                  >
+                    {suppliers.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.company} ({s.name})
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.addProdSupplierDetails || 'Supplier Details'}
-                </label>
-                <select
-                  id="select-supplier"
-                  value={supplierId}
-                  onChange={(e) => setSupplierId(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
-                >
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.company} ({s.name})
-                    </option>
-                  ))}
-                </select>
+              {/* Row 7: Expiration Date & Batch Number */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label htmlFor="input-expiration-date" className="block text-xs font-bold text-slate-700 mb-1.5">
+                    {t.addProdExpirationDate || 'Expiration date'}
+                  </label>
+                  <input
+                    id="input-expiration-date"
+                    type="date"
+                    value={expirationDate}
+                    onChange={(e) => setExpirationDate(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                  />
+                </div>
+                <div>
+                  <label htmlFor="input-batch-number" className="block text-xs font-semibold text-slate-700 mb-1.5">
+                    {t.addProdBatchNumber || 'Batch / Lot Number (Optional)'}
+                  </label>
+                  <input
+                    id="input-batch-number"
+                    type="text"
+                    placeholder={t.addProdBatchPlaceholder || 'e.g. LOT-2026-B9'}
+                    value={batchNumber}
+                    onChange={(e) => setBatchNumber(e.target.value)}
+                    className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
+                  />
+                </div>
               </div>
-            </div>
-
-            {/* Row 7: Expiration Date & Batch Number */}
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  {t.addProdExpirationDate || 'Expiration date'}
-                </label>
-                <input
-                  id="input-expiration-date"
-                  type="date"
-                  value={expirationDate}
-                  onChange={(e) => setExpirationDate(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 mb-1.5">
-                  {t.addProdBatchNumber || 'Batch / Lot Number (Optional)'}
-                </label>
-                <input
-                  id="input-batch-number"
-                  type="text"
-                  placeholder={t.addProdBatchPlaceholder || 'e.g. LOT-2026-B9'}
-                  value={batchNumber}
-                  onChange={(e) => setBatchNumber(e.target.value)}
-                  className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all"
-                />
-              </div>
-            </div>
+            </fieldset>
 
             {/* Form Actions: Clear & Add item (matching user screenshot styling) */}
-            <div className="pt-4 flex items-center justify-end gap-3 border-t border-slate-100">
+            <div className="app-form-actions">
               <button
                 type="button"
                 id="btn-clear-product-form"
                 onClick={handleClear}
-                className="px-6 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition-all shadow-xs"
+                className="form-secondary px-6 py-2.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-xs font-bold transition-all shadow-xs"
               >
-                {t.addProdClear || 'Clear'}
+                <RotateCcw size={16} aria-hidden="true" />{t.addProdClear || 'Clear'}
               </button>
 
               <button
@@ -465,14 +472,14 @@ export const AddProductView: React.FC = () => {
         {/* RIGHT COLUMN: Brands & Categories Management (4 cols on lg, matching screenshot) */}
         <div className="lg:col-span-4 space-y-6">
           {/* Section 1: Brands / Manufacturers Management */}
-          <div id="brands-management-card" className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div id="brands-management-card" className="module-panel bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center gap-2 mb-3">
               <Building2 className="w-4 h-4 text-slate-700" />
               <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">{t.addProdBrandsTitle || 'Brands'}</h4>
             </div>
 
             {/* Add Brand Form */}
-            <form onSubmit={handleAddBrand} className="flex gap-2 mb-4">
+            <form onSubmit={handleAddBrand} className="app-form flex gap-2 mb-4">
               <input
                 id="input-new-brand"
                 type="text"
@@ -512,14 +519,14 @@ export const AddProductView: React.FC = () => {
           </div>
 
           {/* Section 2: Categories Management (matching screenshot) */}
-          <div id="categories-management-card" className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
+          <div id="categories-management-card" className="module-panel bg-white p-5 rounded-2xl border border-slate-200 shadow-xs">
             <div className="flex items-center gap-2 mb-3">
               <Tag className="w-4 h-4 text-slate-700" />
               <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">{t.addProdCategoriesTitle || 'Categories'}</h4>
             </div>
 
             {/* Add Category Form */}
-            <form onSubmit={handleAddCategory} className="flex gap-2 mb-4">
+            <form onSubmit={handleAddCategory} className="app-form flex gap-2 mb-4">
               <input
                 id="input-new-category"
                 type="text"

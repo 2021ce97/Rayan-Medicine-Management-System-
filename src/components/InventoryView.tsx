@@ -1,3 +1,5 @@
+import { FormDialog } from './FormDialog';
+import { RecordHeading } from './ModuleHeading';
 import React, { useState, useMemo } from 'react';
 import {
   Boxes,
@@ -9,6 +11,7 @@ import {
   Trash2,
   Edit2,
   PackagePlus,
+  Truck,
   ArrowUpDown,
   Download,
   CheckCircle2,
@@ -45,8 +48,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
   // Restock Modal State
   const [restockModalProduct, setRestockModalProduct] = useState<Product | null>(initialRestockProduct || null);
-  const [restockAmount, setRestockAmount] = useState<number>(10);
-  const [restockSupplier, setRestockSupplier] = useState<string>('');
+  const [restockAmount, setRestockAmount] = useState<number | ''>(10);
 
   // Edit Modal State
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
@@ -94,7 +96,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
   const handleRestockSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!restockModalProduct || restockAmount <= 0) return;
+    if (!restockModalProduct || restockAmount === '' || restockAmount <= 0) return;
 
     adjustStock(restockModalProduct.id, restockAmount);
     setRestockModalProduct(null);
@@ -150,7 +152,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
   return (
     <div id="inventory-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Top Stat Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invTotalItems || 'Total Products'}</span>
           <div className="text-xl font-extrabold text-slate-900 mt-1">
@@ -185,19 +187,19 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
       </div>
 
       {/* SEARCH AND FILTERS BAR (At Top as requested) */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+      <div className="module-panel bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           {/* Main Search Input */}
-          <div className="relative flex-1 min-w-[260px]">
+          <div className="relative flex-1 min-w-[min(100%,260px)]">
             <input
               id="inventory-search-input"
               type="text"
               placeholder={t.posTypeDrugPlaceholder || 'Search items by drug name, generic formula, manufacturer, or batch #...'}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
+              className="w-full ps-9 pe-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
             />
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+            <Search className="w-4 h-4 text-slate-400 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2" />
           </div>
 
           {/* Category Dropdown Filter */}
@@ -223,7 +225,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
             <button
               id="inventory-top-add-btn"
               onClick={() => setCurrentPage('add-product')}
-              className="flex items-center gap-1.5 px-4 py-2.5 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold shadow-md shadow-[#c93b1d]/20 transition-all"
+              className="flex items-center gap-1.5 px-4 py-2.5 bg-[var(--rayan-teal)] hover:bg-[#104b3a] text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-900/15 transition-all"
             >
               <PlusCircle className="w-4 h-4" />
               <span>{t.addProdAddItem || 'Add New Item'}</span>
@@ -256,6 +258,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
             <button
               key={st.id}
               onClick={() => setStockStatusFilter(st.id)}
+              aria-pressed={stockStatusFilter === st.id}
               className={`px-3 py-1 rounded-full text-xs font-medium transition-all ${
                 stockStatusFilter === st.id
                   ? 'bg-slate-900 text-white font-bold'
@@ -269,9 +272,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
       </div>
 
       {/* INVENTORY TABLE & MOBILE CARDS */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <section className="module-panel module-records overflow-hidden">
+        <RecordHeading Icon={Boxes} title={t.navInventory} count={filteredProducts.length} />
         {/* Mobile View: Product Cards */}
-        <div className="sm:hidden divide-y divide-slate-100">
+        <div className="mobile-record-list md:hidden">
           {filteredProducts.length === 0 ? (
             <div className="text-center py-12 px-4 text-slate-400">
               <Boxes className="w-8 h-8 text-slate-300 mx-auto mb-2" />
@@ -285,7 +289,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
               const isExpired = p.expirationDate && p.expirationDate < todayStr;
 
               return (
-                <div key={p.id} className="p-4 space-y-2.5">
+                <div key={p.id} className="mobile-record p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="min-w-0">
                       <div className="font-bold text-slate-900 text-sm leading-snug">{p.name}</div>
@@ -362,8 +366,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
         </div>
 
         {/* Desktop / Tablet View: Table */}
-        <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <div tabIndex={0} role="region" aria-label={t.navInventory} className="records-scroll hidden md:block overflow-x-auto">
+          <table className="w-full text-start text-xs">
             <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
               <tr>
                 <th className="px-4 py-3">{t.invColProductName || 'Medicine & Generic Formula'}</th>
@@ -490,93 +494,53 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
-      {/* QUICK RESTOCK MODAL */}
       {restockModalProduct && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-              <div className="flex items-center gap-2">
-                <PackagePlus className="w-5 h-5 text-emerald-600" />
-                <h3 className="font-bold text-sm text-slate-900">{t.invRestockModalTitle || 'Restock Medicine (Stock IN)'}</h3>
-              </div>
-              <button
-                onClick={() => setRestockModalProduct(null)}
-                className="text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <div className="p-3 bg-slate-50 rounded-xl text-xs space-y-1">
-              <div className="font-bold text-slate-900">{restockModalProduct.name}</div>
-              <div className="text-slate-500">
-                {t.invColStock || 'Current Stock'}: <strong className="text-slate-800">{restockModalProduct.quantity} {restockModalProduct.unit}</strong>
-              </div>
-            </div>
-
-            <form onSubmit={handleRestockSubmit} className="space-y-4">
+        <FormDialog Icon={PackagePlus} title={t.invRestockModalTitle} closeLabel={t.invClose}
+          onClose={() => setRestockModalProduct(null)}>
+          <form onSubmit={handleRestockSubmit} className="app-form restock-form">
+            <div className="restock-summary">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {t.invRestockQtyLabel || 'Quantity to Add'} ({restockModalProduct.unit})
-                </label>
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min="1"
-                    value={restockAmount}
-                    onChange={(e) => setRestockAmount(Math.max(1, Number(e.target.value)))}
-                    className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none font-bold text-slate-900"
-                    required
-                  />
-                  <span className="text-xs font-semibold text-slate-500">
-                    New Total: {restockModalProduct.quantity + Number(restockAmount)} {restockModalProduct.unit}
-                  </span>
+                <strong>{restockModalProduct.name}</strong>
+                <span>{t.invColStock}</span>
+                <b>{restockModalProduct.quantity} {restockModalProduct.unit}</b>
+              </div>
+              <div>
+                <span>{t.invRestockProjected}</span>
+                <output htmlFor="restock-quantity">
+                  {restockModalProduct.quantity + Math.max(0, Number(restockAmount))} {restockModalProduct.unit}
+                </output>
+              </div>
+            </div>
+            <div className="restock-fields">
+              <div>
+                <label htmlFor="restock-quantity"><Boxes size={16} aria-hidden="true" />{t.invRestockQtyLabel} ({restockModalProduct.unit})</label>
+                <input id="restock-quantity" type="number" inputMode="numeric" min="1" value={restockAmount}
+                  onChange={(event) => setRestockAmount(event.target.value === '' ? '' : Number(event.target.value))} required />
+              </div>
+              {restockModalProduct.supplierName && (
+                <div className="restock-supplier">
+                  <Truck size={17} aria-hidden="true" />
+                  <span>{t.addProdSupplierDetails}</span>
+                  <strong>{restockModalProduct.supplierName}</strong>
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdSupplierDetails || 'Supplier'}</label>
-                <select
-                  value={restockSupplier}
-                  onChange={(e) => setRestockSupplier(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                >
-                  <option value="">{restockModalProduct.supplierName || 'Default Supplier'}</option>
-                  {suppliers.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.company} ({s.name})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => setRestockModalProduct(null)}
-                  className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
-                >
-                  {t.invClose || 'Cancel'}
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-all shadow-xs"
-                >
-                  {t.invRestockConfirmBtn || 'Confirm Stock IN'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+              )}
+            </div>
+            <div className="app-form-actions">
+              <button type="button" className="form-secondary" onClick={() => setRestockModalProduct(null)}>{t.invClose}</button>
+              <button type="submit" className="form-primary"><PackagePlus size={16} aria-hidden="true" />{t.invRestockConfirmBtn}</button>
+            </div>
+          </form>
+        </FormDialog>
       )}
+
 
       {/* EDIT PRODUCT MODAL */}
       {editingProduct && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4 animate-in fade-in max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="app-popup bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4 animate-in fade-in max-h-[90vh] overflow-y-auto">
+            <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-sm text-slate-900">{t.invEditModalTitle || 'Edit Product'}: {editingProduct.name}</h3>
               <button
                 onClick={() => setEditingProduct(null)}
@@ -586,7 +550,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditProduct} className="space-y-3">
+            <form onSubmit={handleSaveEditProduct} className="app-form space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">{t.productName || 'Product Name'}</label>
                 <input
@@ -683,7 +647,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                 </div>
               </div>
 
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+              <div className="app-form-actions pt-3 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setEditingProduct(null)}
@@ -693,7 +657,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 bg-[#c93b1d] hover:bg-[#b03217] text-white rounded-xl text-xs font-bold"
+                  className="px-5 py-2 bg-[var(--rayan-teal)] hover:bg-[#104b3a] text-white rounded-xl text-xs font-bold"
                 >
                   {t.invSaveEditBtn || 'Save Changes'}
                 </button>

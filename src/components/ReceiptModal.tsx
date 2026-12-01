@@ -58,14 +58,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
     <>
       <div
         id="receipt-modal-backdrop"
-        className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in"
+        className="app-overlay fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in"
       >
         <div
           id="receipt-modal-card"
-          className="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+          className="app-popup bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
         >
           {/* Modal Top Actions (Hidden in Print) */}
-          <div className="flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-900 text-white print:hidden shrink-0">
+          <div className="app-popup-header flex items-center justify-between px-4 sm:px-5 py-3.5 bg-slate-900 text-white print:hidden shrink-0">
             <div className="flex items-center gap-2">
               <CheckCircle2 className="w-4 h-4 text-emerald-400" />
               <span className="text-xs font-bold uppercase tracking-wider">{t.rcptSaleReceipt || 'Sale Receipt'}</span>
@@ -126,10 +126,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
           )}
 
           {/* PRINTABLE RECEIPT CONTENT */}
-          <div id="printable-receipt-content" className="p-4 sm:p-6 text-slate-900 text-xs font-mono space-y-4 overflow-y-auto">
+          <div id="printable-receipt-content" className="p-4 sm:p-6 text-slate-900 text-xs font-sans space-y-4 overflow-y-auto">
             {/* Pharmacy Header */}
-            <div className="text-center border-b border-dashed border-slate-300 pb-4">
-              <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-rose-600 text-white mb-1.5">
+            <div className="report-masthead text-center pb-4">
+              <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-teal-800 text-white mb-1.5">
                 <Pill className="w-5 h-5" />
               </div>
               <h2 className="text-base font-bold tracking-tight font-sans text-slate-900">
@@ -177,7 +177,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
               <tbody className="divide-y divide-slate-100">
                 {sale.items.map((it, idx) => (
                   <tr key={idx}>
-                    <td className="py-1.5 font-medium truncate max-w-[140px]">
+                    <td className="py-1.5 font-medium break-words">
                       {it.productName}
                       <span className="text-[10px] text-slate-400 block">{it.unit}</span>
                     </td>
@@ -202,7 +202,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
                 <span>-{formatMoney(sale.discountAmount)}</span>
               </div>
             )}
-            <div className="flex justify-between text-sm font-bold text-slate-900 border-t border-slate-200 pt-1">
+            <div className="receipt-net flex justify-between text-sm font-bold">
               <span>{t.posNetPayable || 'Net Total'}:</span>
               <span>{formatMoney(sale.netTotal)}</span>
             </div>

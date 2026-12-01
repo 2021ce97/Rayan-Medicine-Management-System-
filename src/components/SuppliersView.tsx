@@ -1,3 +1,4 @@
+import { RecordHeading } from './ModuleHeading';
 import React, { useState, useMemo } from 'react';
 import {
   Truck,
@@ -122,7 +123,7 @@ export const SuppliersView: React.FC = () => {
   return (
     <div id="suppliers-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Overall Supplier Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
             <span className="font-semibold uppercase tracking-wider">{t.supTotalSuppliers || 'Total Suppliers'}</span>
@@ -169,18 +170,18 @@ export const SuppliersView: React.FC = () => {
       </div>
 
       {/* TOP SEARCH ENGINE & ADD SUPPLIER (As requested) */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+      <div className="module-panel bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
         {/* Search Input: find by name, contact and company name */}
-        <div className="relative flex-1 min-w-[240px]">
+        <div className="relative flex-1 min-w-[min(100%,240px)]">
           <input
             id="supplier-search-engine-input"
             type="text"
             placeholder={t.supSearchPlaceholder || 'Search suppliers by Name, Contact Number, or Company Name...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
+            className="w-full ps-9 pe-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <Search className="w-4 h-4 text-slate-400 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2" />
         </div>
 
         <button
@@ -194,9 +195,10 @@ export const SuppliersView: React.FC = () => {
       </div>
 
       {/* SUPPLIERS TABLE & MOBILE CARDS */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <section className="module-panel module-records overflow-hidden">
+        <RecordHeading Icon={Truck} title={t.navSuppliers} count={filteredSuppliers.length} />
         {/* Mobile View: Cards */}
-        <div className="sm:hidden divide-y divide-slate-100">
+        <div className="mobile-record-list md:hidden">
           {filteredSuppliers.length === 0 ? (
             <div className="text-center py-12 px-4 text-slate-400">
               <Truck className="w-8 h-8 text-slate-300 mx-auto mb-2" />
@@ -206,7 +208,7 @@ export const SuppliersView: React.FC = () => {
             filteredSuppliers.map((s) => {
               const hasDue = s.balanceOwed > 0;
               return (
-                <div key={s.id} className="p-4 space-y-2.5">
+                <div key={s.id} className="mobile-record p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <div className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
@@ -230,11 +232,11 @@ export const SuppliersView: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl">
                     <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Total Purchased</span>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.supTotalPurchased}</span>
                       <strong className="text-slate-900 font-bold">{formatMoney(s.totalPurchased)}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Total Paid</span>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.supTotalPaid}</span>
                       <span className="text-emerald-700 font-medium">{formatMoney(s.totalPaid)}</span>
                     </div>
                   </div>
@@ -285,8 +287,8 @@ export const SuppliersView: React.FC = () => {
         </div>
 
         {/* Desktop / Tablet Table */}
-        <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <div tabIndex={0} role="region" aria-label={t.navSuppliers} className="records-scroll hidden md:block overflow-x-auto">
+          <table className="w-full text-start text-xs">
             <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-800">
               <tr>
                 <th className="px-4 py-3">{t.supColCompany || 'Supplier & Company'}</th>
@@ -407,13 +409,13 @@ export const SuppliersView: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* ADD NEW SUPPLIER MODAL */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="app-popup bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <PlusCircle className="w-5 h-5 text-[#c93b1d]" />
                 <h3 className="font-bold text-sm text-slate-900">{t.supAddNewSupplierBtn || 'Add New Supplier'}</h3>
@@ -426,7 +428,7 @@ export const SuppliersView: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleAddSupplierSubmit} className="space-y-3">
+            <form onSubmit={handleAddSupplierSubmit} className="app-form space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {t.supModalRepName || 'Representative Name'} <span className="text-rose-500">*</span>
@@ -496,7 +498,7 @@ export const SuppliersView: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
+              <div className="app-form-actions pt-3 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsAddModalOpen(false)}
@@ -518,9 +520,9 @@ export const SuppliersView: React.FC = () => {
 
       {/* PAY SUPPLIER DUE MODAL */}
       {payingSupplier && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="app-popup bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-indigo-600" />
                 <h3 className="font-bold text-sm text-slate-900">{t.supPayDueBtn || 'Pay Supplier Due'}</h3>
@@ -541,7 +543,7 @@ export const SuppliersView: React.FC = () => {
               </div>
             </div>
 
-            <form onSubmit={handlePaySupplierSubmit} className="space-y-4">
+            <form onSubmit={handlePaySupplierSubmit} className="app-form space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {t.supPayAmountLabel || 'Amount to Pay'} ({currency}) <span className="text-rose-500">*</span>
@@ -569,7 +571,7 @@ export const SuppliersView: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+              <div className="app-form-actions pt-2 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setPayingSupplier(null)}
@@ -591,9 +593,9 @@ export const SuppliersView: React.FC = () => {
 
       {/* EDIT SUPPLIER MODAL */}
       {editingSupplier && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="app-popup bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-sm text-slate-900">{t.supEditModalTitle || 'Edit Supplier Details'}</h3>
               <button
                 onClick={() => setEditingSupplier(null)}
@@ -603,7 +605,7 @@ export const SuppliersView: React.FC = () => {
               </button>
             </div>
 
-            <form onSubmit={handleSaveEditSupplier} className="space-y-3">
+            <form onSubmit={handleSaveEditSupplier} className="app-form space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">{t.supModalRepName || 'Representative Name'}</label>
                 <input
@@ -648,7 +650,7 @@ export const SuppliersView: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
+              <div className="app-form-actions pt-3 flex justify-end gap-2 border-t border-slate-100 dark:border-slate-800">
                 <button
                   type="button"
                   onClick={() => setEditingSupplier(null)}

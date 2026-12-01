@@ -18,6 +18,7 @@ import {
   Printer,
   Sparkles,
   Settings2,
+  ArrowLeft,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { CartItem, Product, SaleTransaction } from '../types';
@@ -32,6 +33,7 @@ export const MakeSaleView: React.FC = () => {
     recordSale,
     formatMoney,
     currency,
+    isRtl,
     t,
   } = usePharmacy();
 
@@ -252,20 +254,31 @@ export const MakeSaleView: React.FC = () => {
     if (c.email) setCustomerEmail(c.email);
   };
 
+  const renderQuantity = (item: CartItem) => (
+    <div className="cart-quantity">
+      <button type="button" aria-label={`${t.posQty} − · ${item.productName}`}
+        onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}>
+        <Minus size={16} aria-hidden="true" />
+      </button>
+      <span aria-live="polite">{item.quantity}</span>
+      <button type="button" aria-label={`${t.posQty} + · ${item.productName}`}
+        disabled={item.quantity >= item.availableStock}
+        onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}>
+        <Plus size={16} aria-hidden="true" />
+      </button>
+    </div>
+  );
+
+  const renderRemove = (item: CartItem) => (
+    <button type="button" className="cart-remove" onClick={() => handleRemoveFromCart(item.productId)}
+      aria-label={`${t.posRemoveFromCart} · ${item.productName}`} title={t.posRemoveFromCart}>
+      <Trash2 size={17} aria-hidden="true" />
+    </button>
+  );
+
   return (
     <div id="make-sale-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
-      {/* POS Top Utility Toolbar with Printer Status */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-slate-200 shadow-xs">
-        <div className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-700 flex items-center justify-center font-bold">
-            <ShoppingCart className="w-4 h-4" />
-          </div>
-          <div>
-            <h2 className="text-xs font-bold text-slate-900">Point of Sale (POS)</h2>
-            <p className="text-[10px] text-slate-500">Fast medicine checkout with automated receipt printing</p>
-          </div>
-        </div>
-
+      <div className="flex justify-end">
         {/* Printer & Auto-Print Quick Control */}
         <div className="flex items-center gap-2">
           <button
@@ -325,6 +338,7 @@ export const MakeSaleView: React.FC = () => {
         <button
           type="button"
           onClick={() => setMobileTab('catalog')}
+          aria-pressed={mobileTab === 'catalog'}
           className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             mobileTab === 'catalog'
               ? 'bg-white text-slate-900 shadow-sm'
@@ -343,6 +357,7 @@ export const MakeSaleView: React.FC = () => {
         <button
           type="button"
           onClick={() => setMobileTab('checkout')}
+          aria-pressed={mobileTab === 'checkout'}
           className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             mobileTab === 'checkout'
               ? 'bg-white text-slate-900 shadow-sm'
@@ -363,9 +378,9 @@ export const MakeSaleView: React.FC = () => {
         {/* LEFT COLUMN: Item Search & Cart Items Table (7 cols on lg) */}
         <div className={`lg:col-span-7 space-y-4 ${mobileTab === 'catalog' ? 'block' : 'hidden lg:block'}`}>
           {/* Medicine Selector & Search Card */}
-          <div className="bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <div className="module-panel bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
             <div className="flex items-center justify-between">
-              <label className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
+              <label htmlFor="pos-search-input" className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                 <Search className="w-4 h-4 text-emerald-600" />
                 <span>{t.posSearchMedicineItem || 'Search & Select Medicine Item'}</span>
               </label>
@@ -382,9 +397,9 @@ export const MakeSaleView: React.FC = () => {
                 placeholder={t.posTypeDrugPlaceholder || 'Type drug name (e.g. Augmentin, Panadol), category, or generic formula...'}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium"
+                className="w-full ps-9 pe-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium"
               />
-              <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+              <Search className="w-4 h-4 text-slate-400 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2" />
             </div>
 
             {/* Quick Dropdown Select */}
@@ -422,26 +437,28 @@ export const MakeSaleView: React.FC = () => {
                   </p>
                 ) : (
                   filteredProducts.map((p) => (
-                    <div
+                    <button
                       key={p.id}
+                      type="button"
+                      disabled={p.quantity <= 0}
                       onClick={() => handleAddItemToCart(p)}
-                      className={`p-2.5 rounded-xl border flex items-center justify-between cursor-pointer text-xs transition-all ${
+                      className={`w-full p-2.5 rounded-xl border flex items-center justify-between gap-2 text-start text-xs transition-all ${
                         p.quantity <= 0
                           ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
-                          : 'bg-slate-50/80 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300'
+                          : 'cursor-pointer bg-slate-50/80 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300'
                       }`}
                     >
-                      <div>
-                        <div className="font-bold text-slate-900">{p.name}</div>
-                        <div className="text-[10px] text-slate-500">
+                      <span>
+                        <span className="block font-bold text-slate-900">{p.name}</span>
+                        <span className="block text-[10px] text-slate-500">
                           {p.genericName ? `${p.genericName} • ` : ''}
                           {p.category} • {p.manufacturer}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <div className="font-bold text-emerald-700">
+                        </span>
+                      </span>
+                      <span className="text-end">
+                        <span className="block font-bold text-emerald-700">
                           {formatMoney(p.sellPrice)} / {p.unit}
-                        </div>
+                        </span>
                         <span
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
                             p.quantity <= 0
@@ -453,22 +470,22 @@ export const MakeSaleView: React.FC = () => {
                         >
                           {p.quantity <= 0 ? (t.posOutOfStock || 'Out of Stock') : `${p.quantity} ${p.unit} ${t.posAvailable || 'available'}`}
                         </span>
-                      </div>
-                    </div>
+                      </span>
+                    </button>
                   ))
                 )}
               </div>
             )}
           </div>
 
-          {/* Cart Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          {/* Cart */}
+          <div className="module-panel overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-4 h-4 text-slate-700" />
-                <h4 className="font-bold text-xs uppercase tracking-wider text-slate-900">
+                <h2 className="font-bold text-sm text-slate-900">
                   {(t.posCartCount || 'Sale Items Cart ({count})').replace('{count}', String(cart.length))}
-                </h4>
+                </h2>
               </div>
               {cart.length > 0 && (
                 <button
@@ -480,8 +497,36 @@ export const MakeSaleView: React.FC = () => {
               )}
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div className="cart-mobile md:hidden">
+              {cart.length === 0 ? (
+                <p className="cart-empty">
+                  <Boxes size={28} aria-hidden="true" />
+                  {t.posNoItemsCart}
+                  <small>{t.posSearchPickPrompt}</small>
+                </p>
+              ) : (
+                <ul className="mobile-record-list">
+                  {cart.map((item) => (
+                    <li key={item.productId} className="mobile-record cart-item">
+                      <div className="cart-item-heading">
+                        <div>
+                          <h3>{item.productName}</h3>
+                          <p>{formatMoney(item.unitSellPrice)} / {item.unit} · {t.inStock}: {item.availableStock}</p>
+                        </div>
+                        {renderRemove(item)}
+                      </div>
+                      <div className="cart-item-footer">
+                        {renderQuantity(item)}
+                        <div><small>{t.posLineTotal}</small><strong>{formatMoney(item.total)}</strong></div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div tabIndex={0} role="region" aria-label={t.navMakeSale} className="records-scroll hidden md:block overflow-x-auto">
+              <table className="w-full text-start text-xs">
                 <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
                   <tr>
                     <th className="px-4 py-2.5">{t.posItem || 'Item'}</th>
@@ -516,38 +561,13 @@ export const MakeSaleView: React.FC = () => {
                           {formatMoney(item.unitSellPrice)}
                         </td>
                         <td className="px-3 py-3 text-center">
-                          <div className="inline-flex items-center border border-slate-200 rounded-lg bg-slate-50 overflow-hidden">
-                            <button
-                              type="button"
-                              onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}
-                              className="px-2 py-1 hover:bg-slate-200 text-slate-600 transition-colors"
-                            >
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="px-2.5 py-1 text-xs font-bold text-slate-900 bg-white min-w-[28px] text-center">
-                              {item.quantity}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}
-                              className="px-2 py-1 hover:bg-slate-200 text-slate-600 transition-colors"
-                            >
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
+                          {renderQuantity(item)}
                         </td>
                         <td className="px-3 py-3 text-right font-bold text-slate-900">
                           {formatMoney(item.total)}
                         </td>
                         <td className="px-3 py-3 text-right">
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveFromCart(item.productId)}
-                            className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
-                            title={t.posRemoveFromCart || 'Remove from cart'}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          {renderRemove(item)}
                         </td>
                       </tr>
                     ))
@@ -577,10 +597,10 @@ export const MakeSaleView: React.FC = () => {
         </div>
 
         {/* RIGHT COLUMN: Customer Details & Financial Checkout Form (5 cols on lg) */}
-        <div className={`lg:col-span-5 bg-white p-5 sm:p-6 rounded-2xl border border-slate-200 shadow-xs space-y-5 ${mobileTab === 'checkout' ? 'block' : 'hidden lg:block'}`}>
-          <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+        <div className={`module-panel lg:col-span-5 p-4 sm:p-6 space-y-5 ${mobileTab === 'checkout' ? 'block' : 'hidden lg:block'}`}>
+          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
-              <CreditCard className="w-5 h-5 text-rose-600" />
+              <span className="module-section-icon"><CreditCard size={19} aria-hidden="true" /></span>
               <div>
                 <h3 className="font-bold text-sm text-slate-900">{t.posCheckoutHeader || 'Customer & Billing Checkout'}</h3>
                 <p className="text-[11px] text-slate-500">{t.posCheckoutSub || 'Auto-calculated dues, customer ledger sync & profit'}</p>
@@ -589,15 +609,15 @@ export const MakeSaleView: React.FC = () => {
             <button
               type="button"
               onClick={() => setMobileTab('catalog')}
-              className="lg:hidden text-xs text-slate-500 hover:text-slate-800 font-medium px-2 py-1 bg-slate-100 rounded-lg"
+              className="form-secondary lg:hidden"
             >
-              ← Edit Items
+              <ArrowLeft size={16} className={isRtl ? 'rotate-180' : undefined} aria-hidden="true" /> {t.posItem}
             </button>
           </div>
 
-          <form onSubmit={handleCompleteSale} className="space-y-4">
+          <form onSubmit={handleCompleteSale} className="app-form checkout-form space-y-4">
             {/* Customer Information (Auto syncs with Customers section) */}
-            <div className="space-y-3 p-4 bg-slate-50 rounded-xl border border-slate-100">
+            <div className="checkout-section space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-slate-500" /> {t.posCustomerInfo || 'Customer Information'}
@@ -607,11 +627,11 @@ export const MakeSaleView: React.FC = () => {
 
               {/* Customer Name */}
               <div className="relative">
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label htmlFor="sale-customer-name-input" className="block text-[11px] font-bold text-slate-700 mb-1">
                   {t.posCustomerName || 'Customer Name'} <span className="text-rose-500">*</span>
                 </label>
                 <input
-                  id="sale-customer-name-input"
+                  id="sale-customer-name-input" autoComplete="off"
                   type="text"
                   placeholder="e.g. Dr. Ahmad, Karimullah, Haji Gul"
                   value={customerName}
@@ -622,21 +642,21 @@ export const MakeSaleView: React.FC = () => {
 
                 {/* Suggested Existing Customers Popup */}
                 {matchingCustomers.length > 0 && customerName && (
-                  <div className="absolute left-0 right-0 top-full mt-1 bg-white border border-slate-200 rounded-lg shadow-lg z-20 py-1 divide-y divide-slate-100">
+                  <div className="checkout-customer-results">
                     <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">
                       {t.posExistingCustFound || 'Existing Customers Found'}
                     </div>
                     {matchingCustomers.map((c) => (
-                      <div
+                      <button type="button"
                         key={c.id}
                         onClick={() => handleSelectCustomer(c)}
-                        className="px-3 py-1.5 hover:bg-slate-100 cursor-pointer text-xs flex justify-between items-center"
+                        className="checkout-customer-option"
                       >
                         <span className="font-bold text-slate-800">{c.name}</span>
                         <span className="text-[10px] text-slate-500">
                           {c.phone} {c.pendingMoney > 0 && `(${t.due || 'Due'}: ${formatMoney(c.pendingMoney)})`}
                         </span>
-                      </div>
+                      </button>
                     ))}
                   </div>
                 )}
@@ -644,25 +664,25 @@ export const MakeSaleView: React.FC = () => {
 
               {/* Customer Contact / Phone */}
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label htmlFor="sale-customer-phone-input" className="block text-[11px] font-bold text-slate-700 mb-1">
                   {t.posContactPhone || 'Contact / Phone Number'}
                 </label>
                 <div className="relative">
                   <input
                     id="sale-customer-phone-input"
-                    type="text"
+                    type="tel" autoComplete="tel"
                     placeholder="e.g. +93 70 123 4567"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-rose-500 outline-none"
+                    className="w-full ps-8 pe-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-rose-500 outline-none"
                   />
-                  <Phone className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                  <Phone className="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
             </div>
 
             {/* Financial Calculations Box (Live Automatic Formulas) */}
-            <div className="space-y-3 border-t border-b border-slate-100 py-3">
+            <div className="checkout-section space-y-3">
               {/* 1. Sold Price Total (Automatic) */}
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-600 font-medium">{t.posSubtotalPrice || 'Amount Sold Price (Subtotal):'}</span>
@@ -673,11 +693,11 @@ export const MakeSaleView: React.FC = () => {
 
               {/* 2. Discount Amount */}
               <div className="grid grid-cols-2 gap-2 items-center">
-                <label className="text-xs text-slate-600 font-medium">
+                <label htmlFor="sale-discount-input" className="text-xs text-slate-600 font-medium">
                   {t.posDiscount || 'Discount'} ({currency}):
                 </label>
                 <input
-                  id="sale-discount-input"
+                  id="sale-discount-input" inputMode="decimal" step="any"
                   type="number"
                   min="0"
                   placeholder="0"
@@ -688,18 +708,18 @@ export const MakeSaleView: React.FC = () => {
               </div>
 
               {/* 3. Net Total */}
-              <div className="flex justify-between items-center text-xs font-bold text-slate-900 border-t border-slate-100 pt-2">
+              <div className="checkout-total flex justify-between items-center gap-2 text-sm font-bold">
                 <span>{t.posNetTotal || 'Net Total'}:</span>
-                <span className="text-base text-slate-900 font-extrabold">{formatMoney(netPayable)}</span>
+                <span className="text-base font-extrabold">{formatMoney(netPayable)}</span>
               </div>
 
               {/* 4. Amount Paid */}
               <div className="grid grid-cols-2 gap-2 items-center">
-                <label className="text-xs text-slate-700 font-bold">
-                  {t.posAmountPaid || 'Amount Paid'} ({currency}) <span className="text-rose-500">*</span>:
+                <label htmlFor="sale-amount-paid-input" className="text-xs text-slate-700 font-bold">
+                  {t.posAmountPaid || 'Amount Paid'} ({currency}):
                 </label>
                 <input
-                  id="sale-amount-paid-input"
+                  id="sale-amount-paid-input" inputMode="decimal"
                   type="number"
                   min="0"
                   step="any"
@@ -743,9 +763,9 @@ export const MakeSaleView: React.FC = () => {
             </div>
 
             {/* Payment Method & Prescription Notes */}
-            <div className="grid grid-cols-2 gap-3">
+            <div className="checkout-section grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label htmlFor="sale-payment-method" className="block text-[11px] font-bold text-slate-700 mb-1">
                   {t.posPaymentMethod || 'Payment Method'}
                 </label>
                 <select
@@ -762,7 +782,7 @@ export const MakeSaleView: React.FC = () => {
               </div>
 
               <div>
-                <label className="block text-[11px] font-bold text-slate-700 mb-1">
+                <label htmlFor="sale-notes-input" className="block text-[11px] font-bold text-slate-700 mb-1">
                   {t.posPrescriptionNotes || 'Prescription / Notes'}
                 </label>
                 <input
@@ -776,16 +796,17 @@ export const MakeSaleView: React.FC = () => {
               </div>
             </div>
 
-            {/* Submit Button */}
-            <button
-              type="submit"
-              id="btn-complete-sale"
-              disabled={cart.length === 0}
-              className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-extrabold uppercase tracking-wider shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2"
-            >
-              <CheckCircle2 className="w-4 h-4" />
-              <span>{t.posCompleteSaleBtn || 'Complete Sale & Generate Receipt'}</span>
-            </button>
+            <div className="app-form-actions checkout-actions">
+              <button
+                type="submit"
+                id="btn-complete-sale"
+                disabled={cart.length === 0}
+                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-extrabold uppercase tracking-wider shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2"
+              >
+                <CheckCircle2 className="w-4 h-4" />
+                <span>{t.posCompleteSaleBtn || 'Complete Sale & Generate Receipt'}</span>
+              </button>
+            </div>
           </form>
         </div>
       </div>

@@ -32,9 +32,6 @@ interface PharmacyContextType {
   // Navigation & Preferences
   currentPage: PageId;
   setCurrentPage: (page: PageId) => void;
-  isMobileMenuOpen: boolean;
-  setIsMobileMenuOpen: (open: boolean) => void;
-  toggleMobileMenu: () => void;
   currency: string;
   setCurrency: (c: string) => void;
   language: Language;
@@ -121,12 +118,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // ----------------------------------------------------
   // 1. Navigation, Currency & Localization
   // ----------------------------------------------------
-  const [currentPage, setCurrentPage] = useState<PageId>('dashboard');
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState<boolean>(false);
-
-  const toggleMobileMenu = () => {
-    setIsMobileMenuOpen((prev) => !prev);
-  };
+  const [currentPage, setCurrentPage] = useState<PageId>('home');
 
   const [currency, setCurrency] = useState<string>(() => {
     return localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}currency`) || 'AFN';
@@ -203,6 +195,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         ...INITIAL_USER,
         lastLogin: new Date().toLocaleString(),
       };
+      setCurrentPage('home');
       setCurrentUser(userSession);
       return { success: true };
     }
@@ -586,9 +579,6 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       value={{
         currentPage,
         setCurrentPage,
-        isMobileMenuOpen,
-        setIsMobileMenuOpen,
-        toggleMobileMenu,
         currency,
         setCurrency,
         language,

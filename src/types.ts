@@ -7,6 +7,7 @@ export type Language = 'en' | 'da' | 'ps';
 export type Theme = 'light' | 'dark';
 
 export type PageId =
+  | 'home'
   | 'dashboard'
   | 'add-product'
   | 'make-sale'

@@ -1,5 +1,5 @@
-import jsPDF from 'jspdf';
-import autoTable from 'jspdf-autotable';
+import { jsPDF } from 'jspdf';
+import { autoTable } from 'jspdf-autotable';
 import { Customer, Supplier, SaleTransaction } from '../types';
 
 /**
@@ -24,8 +24,10 @@ export const buildCustomerStatementPDFDoc = (
   });
 
   // Top Header Banner
-  doc.setFillColor(225, 29, 72); // Rose-600
+  doc.setFillColor(20, 53, 80);
   doc.rect(0, 0, pageWidth, 22, 'F');
+  doc.setFillColor(23, 99, 79);
+  doc.rect(0, 22, pageWidth, 1, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(16);
@@ -73,7 +75,7 @@ export const buildCustomerStatementPDFDoc = (
 
   doc.setFont('helvetica', 'normal');
   doc.setTextColor(71, 85, 105);
-  doc.text(`Total Orders: ${customer.totalOrders || sales.length}`, rightColX, 55);
+  doc.text(`Total Orders: ${customer.totalOrders ?? 0}`, rightColX, 55);
   doc.text(`Total Billed: ${customer.totalSpent.toLocaleString()} ${currency}`, rightColX, 60);
   
   doc.setTextColor(5, 150, 105); // Emerald-600
@@ -109,7 +111,7 @@ export const buildCustomerStatementPDFDoc = (
     body: tableData,
     theme: 'grid',
     headStyles: {
-      fillColor: [30, 41, 59], // Slate-800
+      fillColor: [20, 53, 80], // Slate-800
       textColor: [255, 255, 255],
       fontSize: 8.5,
       fontStyle: 'bold',
@@ -136,7 +138,8 @@ export const buildCustomerStatementPDFDoc = (
 
   // Footer & Signatures
   const finalY = (doc as any).lastAutoTable?.finalY || 160;
-  const signatureY = Math.min(finalY + 25, 260);
+  if (finalY + 25 > 260) doc.addPage();
+  const signatureY = finalY + 25 > 260 ? 32 : finalY + 25;
 
   doc.setDrawColor(203, 213, 225);
   doc.setLineDashPattern([2, 2], 0);
@@ -189,8 +192,10 @@ export const buildSupplierStatementPDFDoc = (
   });
 
   // Top Header Banner
-  doc.setFillColor(79, 70, 229); // Indigo-600
+  doc.setFillColor(20, 53, 80);
   doc.rect(0, 0, pageWidth, 22, 'F');
+  doc.setFillColor(23, 99, 79);
+  doc.rect(0, 22, pageWidth, 1, 'F');
 
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(16);
@@ -266,7 +271,7 @@ export const buildSupplierStatementPDFDoc = (
     body: tableData,
     theme: 'grid',
     headStyles: {
-      fillColor: [30, 41, 59],
+      fillColor: [20, 53, 80],
       textColor: [255, 255, 255],
       fontSize: 8.5,
       fontStyle: 'bold',
@@ -350,6 +355,9 @@ export const buildSaleReceiptPDFDoc = (
   const pageWidth = 80;
 
   // Header
+  doc.setFillColor(20, 53, 80);
+  doc.rect(0, 0, pageWidth, 18, 'F');
+  doc.setTextColor(255, 255, 255);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
   doc.text('RAYAN MEDISTORE', pageWidth / 2, 8, { align: 'center' });
@@ -363,6 +371,7 @@ export const buildSaleReceiptPDFDoc = (
   doc.setLineDashPattern([1, 1], 0);
   doc.line(4, 18, pageWidth - 4, 18);
 
+  doc.setTextColor(20, 53, 80);
   // Invoice Details
   doc.setFontSize(7);
   doc.text(`Invoice: ${sale.invoiceNumber}`, 4, 22);
@@ -389,18 +398,19 @@ export const buildSaleReceiptPDFDoc = (
     headStyles: {
       fontSize: 7,
       fontStyle: 'bold',
-      textColor: [0, 0, 0],
+      textColor: [20, 53, 80],
       cellPadding: 1,
     },
     bodyStyles: {
-      fontSize: 6.5,
-      textColor: [0, 0, 0],
+      fontSize: 8,
+      textColor: [20, 53, 80],
       cellPadding: 1,
     },
     columnStyles: {
       0: { cellWidth: 48 },
       1: { cellWidth: 24, halign: 'right', fontStyle: 'bold' },
     },
+    rowPageBreak: 'avoid',
     margin: { left: 4, right: 4 },
   });
 
@@ -411,6 +421,10 @@ export const buildSaleReceiptPDFDoc = (
 
   // Financial summary
   let curY = finalY + 5;
+  if (curY + 32 > doc.internal.pageSize.getHeight()) {
+    doc.addPage();
+    curY = 10;
+  }
   doc.setFontSize(7);
   doc.text('Subtotal:', 4, curY);
   doc.text(`${sale.totalSoldPrice.toLocaleString()} ${currency}`, pageWidth - 4, curY, { align: 'right' });

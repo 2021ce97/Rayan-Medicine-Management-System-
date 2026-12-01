@@ -1,0 +1,32 @@
+import type { LucideIcon } from 'lucide-react';
+import { usePharmacy } from '../context/PharmacyContext';
+import { moduleTiles } from './workspaceModules';
+
+export function ModuleHeading() {
+  const { currentPage, t } = usePharmacy();
+  const module = moduleTiles.find(({ page }) => page === currentPage);
+  if (!module) return null;
+  const { Icon, tone, title, subtitle } = module;
+
+  return (
+    <section className="module-hero" aria-labelledby="module-title">
+      <div className="module-hero-copy">
+        <span className="workspace-tile-icon" data-tone={tone}><Icon size={27} aria-hidden="true" /></span>
+        <div>
+          <h1 id="module-title">{t[title]}</h1>
+          <p>{t[subtitle]}</p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export function RecordHeading({ Icon, title, count }: { Icon: LucideIcon; title: string; count: number }) {
+  return (
+    <div className="module-record-heading">
+      <span className="module-section-icon"><Icon size={18} aria-hidden="true" /></span>
+      <h2>{title}</h2>
+      <span className="module-record-count">{count}</span>
+    </div>
+  );
+}

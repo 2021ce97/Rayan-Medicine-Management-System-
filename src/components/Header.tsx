@@ -1,18 +1,17 @@
 import React, { useState } from 'react';
 import {
   Bell,
-  ShoppingCart,
-  PlusCircle,
   AlertTriangle,
   Clock,
-  Languages,
+
   LogOut,
   ChevronDown,
-  Menu,
-  Pill,
+  House,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
-import { Language, PageId } from '../types';
+import { Language } from '../types';
+import { moduleTiles } from './workspaceModules';
+import { workspaceCopy } from './WorkspaceHome';
 
 interface HeaderProps {
   onSearchGlobal?: (query: string) => void;
@@ -22,18 +21,15 @@ export const Header: React.FC<HeaderProps> = () => {
   const {
     currentPage,
     setCurrentPage,
-    isMobileMenuOpen,
-    toggleMobileMenu,
     currency,
     setCurrency,
     language,
     setLanguage,
     t,
     products,
-    customers,
-    suppliers,
     currentUser,
     logout,
+    resetToSampleData,
     isRtl,
   } = usePharmacy();
   const [showAlerts, setShowAlerts] = useState(false);
@@ -49,52 +45,13 @@ export const Header: React.FC<HeaderProps> = () => {
   );
   const expiredItems = products.filter((p) => p.expirationDate && p.expirationDate < todayStr);
 
-  const pendingCustomerDues = customers.filter((c) => c.pendingMoney > 0).length;
-  const pendingSupplierDues = suppliers.filter((s) => s.balanceOwed > 0).length;
   const totalAlerts = lowStockItems.length + expiringSoonItems.length + expiredItems.length;
 
-  const pageTitles: Record<PageId, { title: string; subtitle: string }> = {
-    dashboard: {
-      title: t.dashTitle,
-      subtitle: t.dashSubtitle,
-    },
-    'add-product': {
-      title: t.addProductTitle,
-      subtitle: t.addProductSubtitle,
-    },
-    'make-sale': {
-      title: t.posTitle,
-      subtitle: t.posSubtitle,
-    },
-    inventory: {
-      title: t.inventoryTitle,
-      subtitle: t.inventorySubtitle,
-    },
-    customers: {
-      title: t.customersTitle,
-      subtitle: t.customersSubtitle,
-    },
-    suppliers: {
-      title: t.suppliersTitle,
-      subtitle: t.suppliersSubtitle,
-    },
-    accounts: {
-      title: t.accountsTitle,
-      subtitle: t.accountsSubtitle,
-    },
-    expenses: {
-      title: t.expensesTitle,
-      subtitle: t.expensesSubtitle,
-    },
-    'sarafi-bank': {
-      title: t.sarafiTitle,
-      subtitle: t.sarafiSubtitle,
-    },
-  };
-
-  const currentInfo = pageTitles[currentPage] || {
-    title: t.dashTitle,
-    subtitle: t.dashSubtitle,
+  const module = moduleTiles.find(({ page }) => page === currentPage);
+  const PageIcon = module?.Icon ?? House;
+  const currentInfo = {
+    title: module ? t[module.label] : t.appName,
+    subtitle: currentPage === 'home' ? t.appSubtitle : '',
   };
 
   const languagesList: { code: Language; label: string }[] = [
@@ -110,29 +67,23 @@ export const Header: React.FC<HeaderProps> = () => {
     >
       {/* Left: Mobile Menu Toggle + Title & Subtitle */}
       <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
-        {/* Mobile Hamburger Toggle */}
-        <button
-          id="mobile-menu-toggle-btn"
-          type="button"
-          onClick={toggleMobileMenu}
-          className="md:hidden p-2 rounded-xl text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 transition-colors relative shrink-0 cursor-pointer"
-          title="Toggle Navigation Menu"
-          aria-label="Toggle navigation menu"
-        >
-          <Menu className="w-5 h-5" />
-          {(lowStockItems.length > 0 || pendingCustomerDues > 0) && (
-            <span className="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" />
-          )}
-        </button>
 
-        {/* Brand/Page Title */}
+        {currentPage === 'home' ? (
+          <img className="workspace-brand-icon" src={new URL('../assets/rayan-icon.png', import.meta.url).href} alt="" />
+        ) : (
+          <button className="workspace-home-link" type="button" onClick={() => setCurrentPage('home')}
+            aria-label={workspaceCopy[language].home} title={workspaceCopy[language].home}>
+            <House size={19} aria-hidden="true" />
+          </button>
+        )}
+        {currentPage !== 'home' && <span className="workspace-page-icon"><PageIcon size={21} aria-hidden="true" /></span>}
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 id="page-heading-title" className="text-base sm:text-lg md:text-xl font-bold text-slate-900 dark:text-white tracking-tight truncate">
+            <div id="page-heading-title" className="text-base sm:text-lg lg:text-2xl font-bold text-slate-900 dark:text-white tracking-tight truncate">
               {currentInfo.title}
-            </h2>
+            </div>
           </div>
-          <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-normal mt-0.5 truncate hidden xs:block">
+          <p className="text-[10px] sm:text-xs text-slate-500 dark:text-slate-400 font-normal mt-0.5 truncate hidden xl:block">
             {currentInfo.subtitle}
           </p>
         </div>
@@ -159,7 +110,7 @@ export const Header: React.FC<HeaderProps> = () => {
         </div>
 
         {/* Currency Switcher (compact on mobile) */}
-        <div id="currency-switcher-group" className="hidden sm:flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1 border border-slate-200 dark:border-slate-700 text-xs">
+        <div id="currency-switcher-group" className="hidden xl:flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1 border border-slate-200 dark:border-slate-700 text-xs">
           {(['AFN', 'USD', 'PKR'] as const).map((curr) => (
             <button
               key={curr}
@@ -176,31 +127,10 @@ export const Header: React.FC<HeaderProps> = () => {
           ))}
         </div>
 
-        {/* Quick Action: New Sale */}
-        <button
-          id="header-quick-sale-btn"
-          onClick={() => setCurrentPage('make-sale')}
-          className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3.5 py-1.5 sm:py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-          title={t.quickSale}
-        >
-          <ShoppingCart className="w-4 h-4" />
-          <span className="hidden sm:inline">{t.quickSale}</span>
-        </button>
-
-        {/* Quick Action: Add Item (visible on larger screens) */}
-        <button
-          id="header-quick-add-btn"
-          onClick={() => setCurrentPage('add-product')}
-          className="hidden md:flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-        >
-          <PlusCircle className="w-4 h-4" />
-          <span>{t.addProduct}</span>
-        </button>
-
         {/* Alerts Dropdown Button */}
         <div className="relative">
           <button
-            id="header-alerts-toggle-btn"
+            id="header-alerts-toggle-btn" aria-expanded={showAlerts} aria-label={t.notifications}
             onClick={() => {
               setShowAlerts(!showAlerts);
               setShowUserMenu(false);
@@ -298,7 +228,7 @@ export const Header: React.FC<HeaderProps> = () => {
         {currentUser && (
           <div className="relative">
             <button
-              id="header-user-menu-btn"
+              id="header-user-menu-btn" aria-expanded={showUserMenu} aria-label={currentUser.name}
               onClick={() => {
                 setShowUserMenu(!showUserMenu);
                 setShowAlerts(false);
@@ -350,6 +280,27 @@ export const Header: React.FC<HeaderProps> = () => {
                       {currentUser.email}
                     </div>
                   </div>
+                </div>
+
+                <label className="workspace-profile-currency flex items-center justify-between gap-2 px-4 pt-3 text-xs font-semibold xl:hidden">
+                  {({ en: 'Currency', da: 'واحد پول', ps: 'اسعار' })[language]}
+                  <select value={currency} onChange={(event) => setCurrency(event.target.value as typeof currency)}
+                    className="rounded-lg border border-slate-200 bg-white px-2 py-2">
+                    {(['AFN', 'USD', 'PKR'] as const).map((option) => <option key={option}>{option}</option>)}
+                  </select>
+                </label>
+
+                <div className="px-2 pt-2">
+                  <button id="reset-sample-data-btn" type="button"
+                    className="w-full rounded-xl px-3 py-2 text-start text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                    onClick={() => {
+                      if (window.confirm(t.resetConfirm)) {
+                        resetToSampleData();
+                        setShowUserMenu(false);
+                      }
+                    }}>
+                    {t.resetData}
+                  </button>
                 </div>
 
                 {/* Logout Action */}

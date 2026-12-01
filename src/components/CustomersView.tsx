@@ -1,3 +1,4 @@
+import { RecordHeading } from './ModuleHeading';
 import React, { useState, useMemo } from 'react';
 import {
   Users,
@@ -91,7 +92,7 @@ export const CustomersView: React.FC = () => {
   return (
     <div id="customers-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Customer Stats Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
             <span className="font-semibold uppercase tracking-wider">{t.custTotalCustomers || 'Total Customers'}</span>
@@ -138,17 +139,17 @@ export const CustomersView: React.FC = () => {
       </div>
 
       {/* Top Search & Filter Bar */}
-      <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
-        <div className="relative flex-1 min-w-[240px]">
+      <div className="module-panel bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-3">
+        <div className="relative flex-1 min-w-[min(100%,240px)]">
           <input
             id="customer-search-input"
             type="text"
             placeholder={t.custSearchPlaceholder || 'Search customers by name or contact phone number...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className="w-full pl-9 pr-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
+            className="w-full ps-9 pe-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
           />
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <Search className="w-4 h-4 text-slate-400 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2" />
         </div>
 
         <div className="flex flex-wrap items-center gap-2 sm:gap-3 w-full sm:w-auto">
@@ -174,9 +175,10 @@ export const CustomersView: React.FC = () => {
       </div>
 
       {/* CUSTOMERS TABLE & MOBILE CARDS */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+      <section className="module-panel module-records overflow-hidden">
+        <RecordHeading Icon={Users} title={t.navCustomers} count={filteredCustomers.length} />
         {/* Mobile Cards */}
-        <div className="sm:hidden divide-y divide-slate-100">
+        <div className="mobile-record-list md:hidden">
           {filteredCustomers.length === 0 ? (
             <div className="text-center py-12 px-4 text-slate-400">
               <Users className="w-8 h-8 text-slate-300 mx-auto mb-2" />
@@ -186,7 +188,7 @@ export const CustomersView: React.FC = () => {
             filteredCustomers.map((c) => {
               const hasDue = c.pendingMoney > 0;
               return (
-                <div key={c.id} className="p-4 space-y-2.5">
+                <div key={c.id} className="mobile-record p-4 space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2.5">
                       <div className="w-8 h-8 rounded-full bg-rose-50 text-rose-700 flex items-center justify-center font-bold text-xs">
@@ -210,11 +212,11 @@ export const CustomersView: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl">
                     <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Total Spent</span>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.custTotalSpent}</span>
                       <strong className="text-slate-900 font-bold">{formatMoney(c.totalSpent)}</strong>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">Paid / Received</span>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.custReceivedPaid}</span>
                       <span className="text-emerald-700 font-medium">{formatMoney(c.receivedMoney)}</span>
                     </div>
                   </div>
@@ -245,8 +247,8 @@ export const CustomersView: React.FC = () => {
         </div>
 
         {/* Desktop / Tablet Table */}
-        <div className="hidden sm:block overflow-x-auto">
-          <table className="w-full text-left text-xs">
+        <div tabIndex={0} role="region" aria-label={t.navCustomers} className="records-scroll hidden md:block overflow-x-auto">
+          <table className="w-full text-start text-xs">
             <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
               <tr>
                 <th className="px-4 py-3">{t.custColName || 'Customer Name'}</th>
@@ -344,13 +346,13 @@ export const CustomersView: React.FC = () => {
             </tbody>
           </table>
         </div>
-      </div>
+      </section>
 
       {/* COLLECT PAYMENT MODAL */}
       {selectedCustomerForPayment && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="app-popup bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <CreditCard className="w-5 h-5 text-emerald-600" />
                 <h3 className="font-bold text-sm text-slate-900">{t.custCollectPaymentModalTitle || 'Collect Customer Due Payment'}</h3>
@@ -371,7 +373,7 @@ export const CustomersView: React.FC = () => {
               </div>
             </div>
 
-            <form onSubmit={handleCollectPaymentSubmit} className="space-y-4">
+            <form onSubmit={handleCollectPaymentSubmit} className="app-form space-y-4">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {t.custAmountReceivedLabel || 'Amount Received'} ({currency}) <span className="text-rose-500">*</span>
@@ -399,7 +401,7 @@ export const CustomersView: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+              <div className="app-form-actions pt-2 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setSelectedCustomerForPayment(null)}
@@ -421,9 +423,9 @@ export const CustomersView: React.FC = () => {
 
       {/* CUSTOMER LEDGER & ORDER HISTORY MODAL */}
       {selectedCustomerForLedger && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in max-h-[90vh] overflow-y-auto">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="app-popup bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in max-h-[90vh] overflow-y-auto">
+            <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
               <div className="flex items-center gap-2">
                 <History className="w-5 h-5 text-indigo-600" />
                 <div>

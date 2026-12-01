@@ -113,7 +113,7 @@ export const ExpensesView: React.FC = () => {
       )}
 
       {/* Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
             <span className="font-semibold uppercase tracking-wider text-[11px]">{t.expTodayExpenses || "Today's Expenses"}</span>
@@ -161,7 +161,7 @@ export const ExpensesView: React.FC = () => {
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* LEFT COLUMN: Record New Shop Expense Form (5 cols on lg) */}
-        <div className="lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+        <div className="module-panel lg:col-span-5 bg-white p-6 rounded-2xl border border-slate-200 shadow-xs space-y-4">
           <div className="flex items-center gap-2 pb-3 border-b border-slate-100">
             <div className="p-2 bg-rose-50 text-rose-600 rounded-xl">
               <Receipt className="w-5 h-5" />
@@ -172,7 +172,7 @@ export const ExpensesView: React.FC = () => {
             </div>
           </div>
 
-          <form onSubmit={handleAddExpenseSubmit} className="space-y-3.5">
+          <form onSubmit={handleAddExpenseSubmit} className="app-form space-y-3.5">
             {/* Purpose */}
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -221,10 +221,10 @@ export const ExpensesView: React.FC = () => {
                     placeholder="e.g. Nisar (Manager), Mustafa"
                     value={spentBy}
                     onChange={(e) => setSpentBy(e.target.value)}
-                    className="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
+                    className="w-full ps-8 pe-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
                     required
                   />
-                  <User className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+                  <User className="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2" />
                 </div>
               </div>
 
@@ -288,18 +288,18 @@ export const ExpensesView: React.FC = () => {
         </div>
 
         {/* RIGHT COLUMN: Expenses History Table (7 cols on lg) */}
-        <div className="lg:col-span-7 space-y-3">
+        <div className="lg:col-span-7 min-w-0 space-y-3">
           {/* Top Search & Filter Bar */}
-          <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
+          <div className="module-panel bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2">
             <div className="relative flex-1 min-w-[200px]">
               <input
                 type="text"
                 placeholder={t.expSearchPlaceholder || 'Search purpose, person, or memo...'}
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
+                className="w-full ps-8 pe-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none"
               />
-              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-2.5" />
+              <Search className="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2" />
             </div>
 
             <select
@@ -317,7 +317,7 @@ export const ExpensesView: React.FC = () => {
           </div>
 
           {/* Expenses Table */}
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+          <div className="module-panel bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
             <div className="p-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-800">
                 {t.expLogsHeader || 'Expense Logs'} ({filteredExpenses.length})
@@ -327,8 +327,8 @@ export const ExpensesView: React.FC = () => {
               </span>
             </div>
 
-            <div className="overflow-x-auto max-h-[500px] overflow-y-auto">
-              <table className="w-full text-left text-xs">
+            <div tabIndex={0} role="region" aria-label={t.navExpenses} className="records-scroll overflow-x-auto max-h-[500px] overflow-y-auto">
+              <table className="w-full text-start text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200 sticky top-0">
                   <tr>
                     <th className="px-4 py-2.5">{t.expColPurpose || 'Purpose & Category'}</th>

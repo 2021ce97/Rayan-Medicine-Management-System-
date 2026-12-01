@@ -142,14 +142,14 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
   return (
     <div
       id="printer-settings-backdrop"
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in"
+      className="app-overlay fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in"
     >
       <div
         id="printer-settings-card"
-        className="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
+        className="app-popup bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden my-auto max-h-[92vh] flex flex-col"
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-5 py-4 bg-slate-900 text-white shrink-0">
+        <div className="app-popup-header flex items-center justify-between px-5 py-4 bg-slate-900 text-white shrink-0">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-rose-600 flex items-center justify-center text-white">
               <Printer className="w-4 h-4" />

@@ -250,6 +250,7 @@ export const buildReceiptHtml = (
   config: PrinterConfig,
   currency: string
 ): string => {
+  const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const widthClass = config.paperWidth === '58mm' ? 'width: 58mm;' : 'width: 80mm;';
 
   return `
@@ -257,10 +258,10 @@ export const buildReceiptHtml = (
     <html>
       <head>
         <meta charset="utf-8" />
-        <title>Receipt - ${sale.invoiceNumber}</title>
+        <title>Receipt - ${escapeText(sale.invoiceNumber)}</title>
         <style>
           @page {
-            size: ${config.paperWidth === '58mm' ? '58mm' : '80mm'} auto;
+            size: auto;
             margin: 0mm;
           }
           @media print {
@@ -273,7 +274,8 @@ export const buildReceiptHtml = (
             }
           }
           body {
-            font-family: 'Courier New', Courier, monospace, sans-serif;
+            font-family: Arial, sans-serif;
+            font-variant-numeric: tabular-nums;
             font-size: 12px;
             line-height: 1.35;
             color: #000000;
@@ -287,7 +289,7 @@ export const buildReceiptHtml = (
           .text-right { text-align: right; }
           .text-left { text-align: left; }
           .font-bold { font-weight: bold; }
-          .title { font-size: 15px; font-weight: 900; margin-bottom: 2px; }
+          .title { color: #143550; border-bottom: 2px solid #17634f; padding-bottom: 4px; font-size: 15px; font-weight: 900; margin-bottom: 2px; }
           .subtitle { font-size: 11px; margin-bottom: 2px; color: #333; }
           .contact { font-size: 10px; margin-bottom: 6px; }
           .divider { border-top: 1px dashed #000; margin: 6px 0; }
@@ -300,6 +302,9 @@ export const buildReceiptHtml = (
             font-size: 11px;
             padding: 1.5px 0;
           }
+          .items-table tr { break-inside: avoid; }
+          td { overflow-wrap: anywhere; }
+          .totals-table { break-inside: avoid; }
           .items-table th {
             border-bottom: 1px dashed #000;
             font-size: 11px;
@@ -328,24 +333,24 @@ export const buildReceiptHtml = (
       </head>
       <body>
         <div class="text-center">
-          <div class="title">${config.shopName}</div>
-          <div class="subtitle">${config.shopAddress}</div>
-          <div class="contact">Tel: ${config.shopPhone}</div>
+          <div class="title">${escapeText(config.shopName)}</div>
+          <div class="subtitle">${escapeText(config.shopAddress)}</div>
+          <div class="contact">Tel: ${escapeText(config.shopPhone)}</div>
         </div>
 
         <div class="divider"></div>
 
         <table class="meta-table">
           <tr>
-            <td><strong>Invoice:</strong> ${sale.invoiceNumber}</td>
+            <td><strong>Invoice:</strong> ${escapeText(sale.invoiceNumber)}</td>
             <td class="text-right">${new Date(sale.date).toLocaleDateString()} ${new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
           </tr>
           <tr>
-            <td colspan="2"><strong>Customer:</strong> ${sale.customerName}</td>
+            <td colspan="2"><strong>Customer:</strong> ${escapeText(sale.customerName)}</td>
           </tr>
           ${
             sale.customerPhone && sale.customerPhone !== '-'
-              ? `<tr><td colspan="2"><strong>Phone:</strong> ${sale.customerPhone}</td></tr>`
+              ? `<tr><td colspan="2"><strong>Phone:</strong> ${escapeText(sale.customerPhone)}</td></tr>`
               : ''
           }
         </table>
@@ -367,8 +372,8 @@ export const buildReceiptHtml = (
                 (item) => `
               <tr>
                 <td class="text-left">
-                  <strong>${item.productName}</strong>
-                  <div style="font-size: 9.5px; color: #444;">${item.unit}</div>
+                  <strong>${escapeText(item.productName)}</strong>
+                  <div style="font-size: 9.5px; color: #444;">${escapeText(item.unit)}</div>
                 </td>
                 <td class="text-center">${item.quantity}</td>
                 <td class="text-right">${item.sellPrice.toLocaleString()}</td>
@@ -385,29 +390,29 @@ export const buildReceiptHtml = (
         <table class="totals-table">
           <tr>
             <td>Subtotal:</td>
-            <td class="text-right">${sale.totalSoldPrice.toLocaleString()} ${currency}</td>
+            <td class="text-right">${sale.totalSoldPrice.toLocaleString()} ${escapeText(currency)}</td>
           </tr>
           ${
             sale.discountAmount > 0
               ? `<tr>
                   <td>Discount:</td>
-                  <td class="text-right">-${sale.discountAmount.toLocaleString()} ${currency}</td>
+                  <td class="text-right">-${sale.discountAmount.toLocaleString()} ${escapeText(currency)}</td>
                 </tr>`
               : ''
           }
           <tr class="grand-total">
             <td style="padding-top: 4px;">NET TOTAL:</td>
-            <td class="text-right" style="padding-top: 4px;">${sale.netTotal.toLocaleString()} ${currency}</td>
+            <td class="text-right" style="padding-top: 4px;">${sale.netTotal.toLocaleString()} ${escapeText(currency)}</td>
           </tr>
           <tr>
-            <td style="padding-top: 3px;">Paid (${sale.paymentMethod}):</td>
-            <td class="text-right" style="padding-top: 3px;">${sale.amountPaid.toLocaleString()} ${currency}</td>
+            <td style="padding-top: 3px;">Paid (${escapeText(sale.paymentMethod)}):</td>
+            <td class="text-right" style="padding-top: 3px;">${sale.amountPaid.toLocaleString()} ${escapeText(currency)}</td>
           </tr>
           ${
             sale.remainingAmount > 0
               ? `<tr style="font-weight: bold; color: #000;">
                   <td>Remaining Due:</td>
-                  <td class="text-right">${sale.remainingAmount.toLocaleString()} ${currency}</td>
+                  <td class="text-right">${sale.remainingAmount.toLocaleString()} ${escapeText(currency)}</td>
                 </tr>`
               : `<tr>
                   <td>Status:</td>
@@ -419,7 +424,7 @@ export const buildReceiptHtml = (
         <div class="double-divider"></div>
 
         <div class="footer">
-          <div>${config.footerNote}</div>
+          <div>${escapeText(config.footerNote)}</div>
           <div style="margin-top: 4px; font-weight: bold;">THANK YOU FOR YOUR PATRONAGE!</div>
         </div>
       </body>

@@ -107,7 +107,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
           doc.open();
           doc.write(`
             <!DOCTYPE html>
-            <html>
+            <html dir="${isRtl ? 'rtl' : 'ltr'}">
               <head>
                 <meta charset="utf-8" />
                 <title>${isCustomer ? 'Customer Statement' : 'Supplier Statement'} - Rayan MediStore</title>
@@ -189,7 +189,15 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                   .dark\\:text-slate-400 { color: #64748b !important; }
                   .dark\\:border-slate-700 { border-color: #cbd5e1 !important; }
                   .shadow-md, .shadow-xs, .shadow-2xl { box-shadow: none !important; }
-                  svg { display: none !important; }
+                  svg { display: none; }
+                  .report-masthead { border-bottom: 3px solid #17634f; color: #143550; }
+                  h1, h4 { color: #143550; }
+                  thead { display: table-header-group; }
+                  tr, .report-summary, .grid { break-inside: avoid; }
+                  th { background: #e4edf4 !important; color: #143550; text-align: start; }
+                  td { overflow-wrap: anywhere; vertical-align: top; }
+                  tbody tr:nth-child(even) { background: #f6f9fb; }
+                  .report-masthead > div:first-child > div:first-child { display: none; }
                 </style>
               </head>
               <body>
@@ -260,7 +268,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
       csvContent += `Representative: ${supplier.name}\n`;
       csvContent += `Contact: ${supplier.contact || 'N/A'}\n`;
       csvContent += `Address: ${supplier.address || 'N/A'}\n`;
-      csvContent += `Total Purchases: ${supplier.totalPurchases || 0} ${currency}\n`;
+      csvContent += `Total Purchases: ${supplier.totalPurchased || 0} ${currency}\n`;
       csvContent += `Total Paid: ${supplier.totalPaid || 0} ${currency}\n`;
       csvContent += `Balance Owed: ${supplier.balanceOwed || 0} ${currency}\n\n`;
       csvContent += `Company,Representative,Contact Phone,Email,Address,Balance Owed (${currency})\n`;
@@ -294,7 +302,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
       summary = `*${t.appName || 'Rayan MediStore'} - ${t.suppliersTitle || 'Supplier Statement'}*\n` +
         `🏢 ${supplier.company} (${supplier.name})\n` +
         `📞 ${supplier.contact}\n` +
-        `💰 ${t.supTotalPurchases || 'Total Invoiced'}: ${formatMoney(supplier.totalPurchases || 0)}\n` +
+        `💰 ${t.supTotalPurchases || 'Total Invoiced'}: ${formatMoney(supplier.totalPurchased || 0)}\n` +
         `✅ ${t.supTotalPaid || 'Total Paid'}: ${formatMoney(supplier.totalPaid || 0)}\n` +
         `⚠️ ${t.supBalanceOwed || 'Balance Owed'}: ${formatMoney(supplier.balanceOwed || 0)}\n` +
         `🗓️ ${new Date().toLocaleDateString()}`;
@@ -308,30 +316,26 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
   return (
     <div
       id="statement-export-modal-backdrop"
-      className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
+      className="app-overlay fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-6 overflow-y-auto"
     >
-      <div className="bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95">
+      <div className="app-popup bg-white dark:bg-slate-900 rounded-2xl max-w-4xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 dark:border-slate-800 overflow-hidden animate-in fade-in zoom-in-95">
         {/* Modal Top Control Bar (Hidden in Print) */}
-        <div className="no-print p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60">
+        <div className="app-popup-header no-print p-4 sm:p-5 border-b border-slate-200 dark:border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-50 dark:bg-slate-800/60">
           <div className="flex items-center gap-2.5">
             <div className="p-2 rounded-xl bg-rose-600 text-white shadow-xs">
               <FileText className="w-5 h-5" />
             </div>
             <div>
               <h3 className="font-bold text-sm sm:text-base text-slate-900 dark:text-white leading-tight">
-                {isCustomer
-                  ? `${t.customersTitle || 'Customer'} ${t.accountsTitle || 'Statement'}: ${customer?.name}`
-                  : `${t.suppliersTitle || 'Supplier'} ${t.accountsTitle || 'Statement'}: ${supplier?.company}`}
+                {isCustomer ? t.customerStatement : t.supplierStatement}
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                {isCustomer
-                  ? (t.custSubtitle || 'Printable Account Ledger & Due Records')
-                  : (t.supSubtitle || 'Printable Vendor Invoices & Payment Ledger')}
+                {isCustomer ? customer?.name : supplier?.company}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center flex-wrap gap-2">
+          <div className="statement-actions flex items-center flex-wrap gap-2">
             {/* Generate & Download PDF (Direct file download) */}
             <button
               id="statement-download-pdf-btn"
@@ -342,7 +346,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               title="Generate and Download Official PDF"
             >
               <FileDown className="w-4 h-4" />
-              <span>{isPdfGenerating ? 'Generating...' : 'Export PDF'}</span>
+              <span>{isPdfGenerating ? '…' : 'PDF'}</span>
             </button>
 
             {/* Print Statement */}
@@ -359,7 +363,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               ) : (
                 <Printer className="w-4 h-4 text-emerald-400" />
               )}
-              <span>{isPrinting ? 'Printing...' : (t.posPrintReceipt || 'Print')}</span>
+              <span>{isPrinting ? 'Printing...' : t.printDocument}</span>
             </button>
 
             {/* Download CSV */}
@@ -388,6 +392,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
 
             <button
               id="statement-close-btn"
+              aria-label={t.closeDocument}
               type="button"
               onClick={onClose}
               className="p-2 text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 rounded-xl transition-colors cursor-pointer ml-1"
@@ -417,7 +422,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
           className="flex-1 overflow-y-auto p-6 sm:p-10 bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans space-y-6"
         >
           {/* Statement Pharmacy Header */}
-          <div className="flex flex-wrap items-start justify-between gap-6 pb-6 border-b-2 border-slate-900 dark:border-slate-700">
+          <div className="report-masthead flex flex-wrap items-start justify-between gap-6 pb-6 border-b-2 border-slate-900 dark:border-slate-700">
             <div className="flex items-center gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-md">
                 <Pill className="w-7 h-7" />
@@ -432,7 +437,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap gap-x-4">
                   <span>📍 Mandawi Market, Kabul, Afghanistan</span>
                   <span>📞 +93 799 000 111</span>
-                  <span>📜 License: AF-PHARM-88921</span>
+
                 </div>
               </div>
             </div>
@@ -540,7 +545,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
           </div>
 
           {/* 3 Bento Financial Summary Blocks */}
-          <div className="grid grid-cols-3 gap-3 sm:gap-4">
+          <div className="report-summary grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
             {isCustomer && customer && (
               <>
                 <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
@@ -579,7 +584,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                     {t.supTotalPurchases || 'Total Purchased'}
                   </span>
                   <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
-                    {formatMoney(supplier.totalPurchases || 0)}
+                    {formatMoney(supplier.totalPurchased || 0)}
                   </div>
                 </div>
 
@@ -607,12 +612,12 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
           {/* Itemized Transactions Table */}
           <div className="space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              {isCustomer ? 'Transaction & Invoice History' : 'Supply & Procurement Log'}
+              {isCustomer ? 'Transaction & Invoice History' : 'Supplier Balance Summary'}
             </h4>
 
             {isCustomer && (
               <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden">
-                <table className="w-full text-xs text-left">
+                <table className="statement-history w-full text-xs text-start">
                   <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
                     <tr>
                       <th className="px-3 py-2.5">Date</th>
@@ -633,22 +638,22 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                     ) : (
                       customerSales.map((sale) => (
                         <tr key={sale.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td className="px-3 py-2.5 whitespace-nowrap text-slate-500 dark:text-slate-400">
+                          <td data-label="Date" className="px-3 py-2.5 whitespace-nowrap text-slate-500 dark:text-slate-400">
                             {new Date(sale.date).toLocaleDateString()}
                           </td>
-                          <td className="px-3 py-2.5 font-bold text-slate-900 dark:text-white">
+                          <td data-label="Invoice" className="px-3 py-2.5 font-bold text-slate-900 dark:text-white">
                             {sale.invoiceNumber}
                           </td>
-                          <td className="px-3 py-2.5 text-slate-600 dark:text-slate-300 max-w-xs truncate">
+                          <td data-label="Items" className="px-3 py-2.5 text-slate-600 dark:text-slate-300 max-w-xs break-words">
                             {sale.items.map((i) => `${i.productName} (x${i.quantity})`).join(', ')}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-bold text-slate-900 dark:text-white">
+                          <td data-label="Total" className="px-3 py-2.5 text-right font-bold text-slate-900 dark:text-white">
                             {formatMoney(sale.netTotal)}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-semibold text-emerald-700 dark:text-emerald-400">
+                          <td data-label="Paid" className="px-3 py-2.5 text-right font-semibold text-emerald-700 dark:text-emerald-400">
                             {formatMoney(sale.amountPaid)}
                           </td>
-                          <td className="px-3 py-2.5 text-right font-bold text-rose-600 dark:text-rose-400">
+                          <td data-label="Remaining due" className="px-3 py-2.5 text-right font-bold text-rose-600 dark:text-rose-400">
                             {formatMoney(sale.remainingAmount)}
                           </td>
                         </tr>
@@ -666,8 +671,8 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                   <span className="font-bold text-slate-900 dark:text-white">{supplier.id}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300">Total Purchase Orders Fulfilled:</span>
-                  <span className="font-bold text-slate-900 dark:text-white">{formatMoney(supplier.totalPurchases || 0)}</span>
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">Total Purchase Value:</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{formatMoney(supplier.totalPurchased || 0)}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
                   <span className="font-semibold text-slate-600 dark:text-slate-300">Total Disbursed Payments:</span>

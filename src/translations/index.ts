@@ -44,6 +44,10 @@ export interface Translations {
   suppliersTitle: string;
   suppliersSubtitle: string;
   accountsTitle: string;
+  customerStatement: string;
+  supplierStatement: string;
+  printDocument: string;
+  closeDocument: string;
   accountsSubtitle: string;
   expensesTitle: string;
   expensesSubtitle: string;
@@ -405,6 +409,7 @@ export interface Translations {
   invDelete: string;
   invRestockModalTitle: string;
   invRestockQtyLabel: string;
+  invRestockProjected: string;
   invRestockConfirmBtn: string;
   invEditModalTitle: string;
   invSaveEditBtn: string;
@@ -586,6 +591,10 @@ export const translations: Record<Language, Translations> = {
     suppliersTitle: 'Pharmaceutical Suppliers',
     suppliersSubtitle: 'Manage medicine distributors, purchase orders, contacts, and payable balances',
     accountsTitle: 'Accounts & Dues Management',
+    customerStatement: 'Customer statement',
+    supplierStatement: 'Supplier statement',
+    printDocument: 'Print',
+    closeDocument: 'Close',
     accountsSubtitle: 'Track customer receivables, supplier payables, and overall shop ledger balance',
     expensesTitle: 'Shop Operating Expenses',
     expensesSubtitle: 'Log and monitor daily shop withdrawals, rent, utilities, and staff salaries',
@@ -935,6 +944,7 @@ export const translations: Record<Language, Translations> = {
     invDelete: 'Delete',
     invRestockModalTitle: 'Quick Restock Medicine',
     invRestockQtyLabel: 'Quantity to Add',
+    invRestockProjected: 'Stock after restock',
     invRestockConfirmBtn: 'Confirm & Add Stock',
     invEditModalTitle: 'Edit Medicine Information',
     invSaveEditBtn: 'Save Changes',
@@ -1115,6 +1125,10 @@ export const translations: Record<Language, Translations> = {
     suppliersTitle: 'شرکت‌های تورید کننده ادویه',
     suppliersSubtitle: 'مدیریت شرکت‌های ادویه‌جات، فاکتورهای وارده و تصفیه بدهی‌ها',
     accountsTitle: 'مدیریت حسابات، طلب و قرض',
+    customerStatement: 'صورت‌حساب مشتری',
+    supplierStatement: 'صورت‌حساب تأمین‌کننده',
+    printDocument: 'چاپ',
+    closeDocument: 'بستن',
     accountsSubtitle: 'کنترل طلبات از مشتریان، بدهی به شرکت‌ها و توازن مالی دواخانه',
     expensesTitle: 'مصارف و هزینه‌های روزانه دواخانه',
     expensesSubtitle: 'ثبت برداشت‌های روزانه، کرایه، برق، معاش پرسنل و مصارف متفرقه',
@@ -1464,6 +1478,7 @@ export const translations: Record<Language, Translations> = {
     invDelete: 'حذف',
     invRestockModalTitle: 'افزودن فوری موجودی دوا',
     invRestockQtyLabel: 'تعداد برای اضافه کردن',
+    invRestockProjected: 'موجودی پس از افزایش',
     invRestockConfirmBtn: 'تایید و افزودن به گدام',
     invEditModalTitle: 'ویرایش معلومات دوا',
     invSaveEditBtn: 'ذخیره تغییرات',
@@ -1644,6 +1659,10 @@ export const translations: Record<Language, Translations> = {
     suppliersTitle: 'د درملو واردوونکي شرکتونه',
     suppliersSubtitle: 'د درملو د شرکتونو مدیریت، وارداتي بلونه او د شرکتونو د پورونو تصفیه',
     accountsTitle: 'د حسابونو، پورونو او بقایاوو مدیریت',
+    customerStatement: 'د پېرودونکي حساب‌پاڼه',
+    supplierStatement: 'د عرضه کوونکي حساب‌پاڼه',
+    printDocument: 'چاپ',
+    closeDocument: 'تړل',
     accountsSubtitle: 'له پیرودونکو څخه د پیسو ترلاسه کول او شرکتونو ته د پورونو تادیه',
     expensesTitle: 'د درملتون ورځني لګښتونه او مصارف',
     expensesSubtitle: 'د کرایې، برېښنا، معاشونو، چای او نورو ورځنیو لګښتونو ثبتول',
@@ -1993,6 +2012,7 @@ export const translations: Record<Language, Translations> = {
     invDelete: 'حذف',
     invRestockModalTitle: 'د درملو چټکه زېرمه کول',
     invRestockQtyLabel: 'د اضافه کولو شمېر',
+    invRestockProjected: 'له زیاتولو وروسته موجودي',
     invRestockConfirmBtn: 'تایید او په ګودام کې اضافه کړئ',
     invEditModalTitle: 'د درملو معلومات سم کړئ',
     invSaveEditBtn: 'بدلونونه خوندي کړئ',

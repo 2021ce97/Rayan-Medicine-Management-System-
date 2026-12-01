@@ -157,7 +157,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
   return (
     <div id="dashboard-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* Top Banner / Time Filter */}
-      <div className="flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+      <div className="dashboard-overview flex flex-wrap items-center justify-between gap-4 bg-white dark:bg-slate-900 p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
         <div className="flex items-center gap-3">
           <div className="p-2.5 bg-rose-50 dark:bg-rose-950/50 text-rose-600 dark:text-rose-400 rounded-xl">
             <Sparkles className="w-5 h-5" />
@@ -199,7 +199,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
           {t.keyFinancialRectangles}
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
+        <div className="dashboard-metrics grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
           {/* 1. Daily Revenue (Light Emerald) */}
           <div
             id="metric-daily-revenue"
@@ -552,7 +552,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label={t.lowStockExpiryTable} className="records-scroll overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-100 dark:border-slate-800">
                 <tr>
@@ -642,7 +642,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
             </button>
           </div>
 
-          <div className="overflow-x-auto">
+          <div tabIndex={0} role="region" aria-label={t.recentSalesInvoices} className="records-scroll overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-slate-50 dark:bg-slate-800/80 text-slate-500 dark:text-slate-400 font-semibold border-b border-slate-100 dark:border-slate-800">
                 <tr>

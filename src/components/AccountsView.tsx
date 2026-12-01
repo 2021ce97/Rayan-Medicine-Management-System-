@@ -84,7 +84,7 @@ export const AccountsView: React.FC = () => {
   return (
     <div id="accounts-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
       {/* 4 Financial Standing Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <div className="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* 1. What Customers Owe Me (Receivables) */}
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <div className="flex items-center justify-between text-slate-500 text-xs mb-1">
@@ -164,10 +164,11 @@ export const AccountsView: React.FC = () => {
       </div>
 
       {/* Tabs Filter */}
-      <div className="flex items-center gap-2 border-b border-slate-200 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 pb-2">
         <button
           onClick={() => setActiveTab('all')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all ${
+          aria-pressed={activeTab === 'all'}
+          className={`min-h-10 px-3 py-2 rounded-xl text-xs font-bold transition-all ${
             activeTab === 'all'
               ? 'bg-slate-900 text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
@@ -177,7 +178,8 @@ export const AccountsView: React.FC = () => {
         </button>
         <button
           onClick={() => setActiveTab('customers')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+          aria-pressed={activeTab === 'customers'}
+          className={`min-h-10 px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
             activeTab === 'customers'
               ? 'bg-amber-600 text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
@@ -188,7 +190,8 @@ export const AccountsView: React.FC = () => {
         </button>
         <button
           onClick={() => setActiveTab('suppliers')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
+          aria-pressed={activeTab === 'suppliers'}
+          className={`min-h-10 px-3 py-2 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 ${
             activeTab === 'suppliers'
               ? 'bg-rose-600 text-white shadow-xs'
               : 'text-slate-600 hover:bg-slate-100'
@@ -203,8 +206,8 @@ export const AccountsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         {/* PANEL 1: CUSTOMERS WHO OWE ME */}
         {(activeTab === 'all' || activeTab === 'customers') && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-amber-50/50">
+          <div className="module-panel min-w-0 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-amber-50/50">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 bg-amber-100 text-amber-800 rounded-lg">
                   <ArrowDownLeft className="w-4 h-4" />
@@ -221,8 +224,8 @@ export const AccountsView: React.FC = () => {
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div tabIndex={0} role="region" aria-label={t.navCustomers} className="records-scroll overflow-x-auto">
+              <table className="w-full text-start text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
                   <tr>
                     <th className="px-4 py-2.5">{t.custColName || 'Customer'}</th>
@@ -283,8 +286,8 @@ export const AccountsView: React.FC = () => {
 
         {/* PANEL 2: SUPPLIERS I OWE MONEY TO */}
         {(activeTab === 'all' || activeTab === 'suppliers') && (
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-rose-50/50">
+          <div className="module-panel min-w-0 bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
+            <div className="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-rose-50/50">
               <div className="flex items-center gap-2">
                 <div className="p-1.5 bg-rose-100 text-rose-800 rounded-lg">
                   <ArrowUpRight className="w-4 h-4" />
@@ -301,8 +304,8 @@ export const AccountsView: React.FC = () => {
               </span>
             </div>
 
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
+            <div tabIndex={0} role="region" aria-label={t.navSuppliers} className="records-scroll overflow-x-auto">
+              <table className="w-full text-start text-xs">
                 <thead className="bg-slate-50 text-slate-600 font-semibold border-b border-slate-100">
                   <tr>
                     <th className="px-4 py-2.5">{t.supColCompany || 'Distributor & Name'}</th>
@@ -367,9 +370,9 @@ export const AccountsView: React.FC = () => {
 
       {/* COLLECT CUSTOMER PAYMENT MODAL */}
       {selectedCustomer && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="app-popup bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-sm text-slate-900">{t.custCollectDueTitle || 'Collect Customer Due'}</h3>
               <button onClick={() => setSelectedCustomer(null)} className="text-slate-400 hover:text-slate-700">
                 <X className="w-4 h-4" />
@@ -384,7 +387,7 @@ export const AccountsView: React.FC = () => {
               </div>
             </div>
 
-            <form onSubmit={handleCustomerCollect} className="space-y-3">
+            <form onSubmit={handleCustomerCollect} className="app-form space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {t.custAmountReceivedLabel || 'Amount Received'} ({currency})
@@ -411,7 +414,7 @@ export const AccountsView: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+              <div className="app-form-actions pt-2 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setSelectedCustomer(null)}
@@ -433,9 +436,9 @@ export const AccountsView: React.FC = () => {
 
       {/* PAY SUPPLIER DUE MODAL */}
       {selectedSupplier && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
-            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+        <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="app-popup bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 space-y-4 animate-in fade-in">
+            <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
               <h3 className="font-bold text-sm text-slate-900">{t.supPayDueBtn || 'Pay Supplier Due'}</h3>
               <button onClick={() => setSelectedSupplier(null)} className="text-slate-400 hover:text-slate-700">
                 <X className="w-4 h-4" />
@@ -450,7 +453,7 @@ export const AccountsView: React.FC = () => {
               </div>
             </div>
 
-            <form onSubmit={handleSupplierPay} className="space-y-3">
+            <form onSubmit={handleSupplierPay} className="app-form space-y-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {t.supPayAmountLabel || 'Amount to Pay'} ({currency})
@@ -477,7 +480,7 @@ export const AccountsView: React.FC = () => {
                 />
               </div>
 
-              <div className="pt-2 flex justify-end gap-2 border-t border-slate-100">
+              <div className="app-form-actions pt-2 flex justify-end gap-2 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setSelectedSupplier(null)}
