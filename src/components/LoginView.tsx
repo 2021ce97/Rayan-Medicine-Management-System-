@@ -31,7 +31,7 @@ export const LoginView: React.FC = () => {
       const result = await login(email, password);
       if (!result.success) setErrorMessage(result.error || t.authInvalidCredentials);
     } catch {
-      setErrorMessage('Unable to reach Supabase. Check your connection and try again.');
+      setErrorMessage(t.authOffline);
     } finally {
       setSigningIn(false);
     }

@@ -1,3 +1,5 @@
+import { downloadCsv } from '../utils/csv';
+import { paymentLabel, localeFor } from '../translations/format';
 import React, { useRef, useState } from 'react';
 import {
   Printer,
@@ -22,10 +24,6 @@ import {
 } from 'lucide-react';
 import { Customer, Supplier, SaleTransaction } from '../types';
 import { usePharmacy } from '../context/PharmacyContext';
-import {
-  generateCustomerStatementPDF,
-  generateSupplierStatementPDF,
-} from '../utils/pdfGenerator';
 
 export interface StatementExportModalProps {
   type: 'customer' | 'supplier';
@@ -40,9 +38,8 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
   supplier,
   onClose,
 }) => {
-  const { currency, formatMoney, sales, t, isRtl } = usePharmacy();
+  const { currency, formatMoney, sales, t, isRtl, language } = usePharmacy();
   const [copied, setCopied] = useState(false);
-  const [isPdfGenerating, setIsPdfGenerating] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const [pdfSuccessMessage, setPdfSuccessMessage] = useState<string | null>(null);
   const printRef = useRef<HTMLDivElement>(null);
@@ -59,26 +56,9 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     : [];
 
-  const handleExportPDF = () => {
-    setIsPdfGenerating(true);
-    try {
-      if (isCustomer && customer) {
-        generateCustomerStatementPDF(customer, sales, currency);
-      } else if (isSupplier && supplier) {
-        generateSupplierStatementPDF(supplier, currency);
-      }
-      setPdfSuccessMessage('PDF downloaded successfully!');
-      setTimeout(() => setPdfSuccessMessage(null), 3500);
-    } catch (err) {
-      console.error('PDF Generation Error:', err);
-    } finally {
-      setIsPdfGenerating(false);
-    }
-  };
-
-  const handlePrint = () => {
+  const handlePrint = (asPdf = false) => {
     setIsPrinting(true);
-    setPdfSuccessMessage('Opening print dialog...');
+    setPdfSuccessMessage(t.printingStatus);
 
     // Print the rendered statement directly without downloading any PDF
     try {
@@ -107,10 +87,11 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
           doc.open();
           doc.write(`
             <!DOCTYPE html>
-            <html dir="${isRtl ? 'rtl' : 'ltr'}">
+            <html lang="${language}" dir="${isRtl ? 'rtl' : 'ltr'}">
               <head>
                 <meta charset="utf-8" />
-                <title>${isCustomer ? 'Customer Statement' : 'Supplier Statement'} - Rayan MediStore</title>
+                <title>${isCustomer ? t.customerStatement : t.supplierStatement} - ${t.appName}</title>
+                <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&amp;display=swap" rel="stylesheet" />
                 <style>
                   @page {
                     size: A4 portrait;
@@ -126,7 +107,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                     box-sizing: border-box;
                   }
                   body {
-                    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+                    font-family: Vazirmatn, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
                     color: #0f172a;
                     background: #ffffff;
                     margin: 0;
@@ -217,7 +198,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
             }
           }, 250);
 
-          setPdfSuccessMessage('Print dialog opened.');
+          setPdfSuccessMessage(asPdf ? t.pdfPrintHint : t.printOpened);
           setTimeout(() => {
             setPdfSuccessMessage(null);
             setIsPrinting(false);
@@ -243,74 +224,63 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
   };
 
   const handleDownloadCSV = () => {
-    let csvContent = '';
-    const nowStr = new Date().toLocaleDateString();
-
+    const rows: (string | number)[][] = [
+      [t.appName, isCustomer ? t.customerStatement : t.supplierStatement],
+      [t.expColDate, new Date().toLocaleDateString(localeFor(language))],
+    ];
     if (isCustomer && customer) {
-      csvContent += `RAYAN MEDISTORE - CUSTOMER ACCOUNT STATEMENT\n`;
-      csvContent += `Generated Date: ${nowStr}\n`;
-      csvContent += `Customer Name: ${customer.name}\n`;
-      csvContent += `Phone: ${customer.phone || 'N/A'}\n`;
-      csvContent += `Address: ${customer.address || 'N/A'}\n`;
-      csvContent += `Total Spent: ${customer.totalSpent} ${currency}\n`;
-      csvContent += `Total Paid: ${customer.receivedMoney} ${currency}\n`;
-      csvContent += `Outstanding Due: ${customer.pendingMoney} ${currency}\n\n`;
-      csvContent += `Date,Invoice No,Items Purchased,Payment Method,Total Amount (${currency}),Amount Paid (${currency}),Remaining Due (${currency})\n`;
-
-      customerSales.forEach((s) => {
-        const itemNames = s.items.map((i) => `${i.productName} (x${i.quantity})`).join(' | ');
-        csvContent += `"${new Date(s.date).toLocaleDateString()}","${s.invoiceNumber}","${itemNames.replace(/"/g, '""')}","${s.paymentMethod}","${s.netTotal}","${s.amountPaid}","${s.remainingAmount}"\n`;
-      });
-    } else if (isSupplier && supplier) {
-      csvContent += `RAYAN MEDISTORE - SUPPLIER / DISTRIBUTOR STATEMENT\n`;
-      csvContent += `Generated Date: ${nowStr}\n`;
-      csvContent += `Company Name: ${supplier.company}\n`;
-      csvContent += `Representative: ${supplier.name}\n`;
-      csvContent += `Contact: ${supplier.contact || 'N/A'}\n`;
-      csvContent += `Address: ${supplier.address || 'N/A'}\n`;
-      csvContent += `Total Purchases: ${supplier.totalPurchased || 0} ${currency}\n`;
-      csvContent += `Total Paid: ${supplier.totalPaid || 0} ${currency}\n`;
-      csvContent += `Balance Owed: ${supplier.balanceOwed || 0} ${currency}\n\n`;
-      csvContent += `Company,Representative,Contact Phone,Email,Address,Balance Owed (${currency})\n`;
-      csvContent += `"${supplier.company}","${supplier.name}","${supplier.contact}","${supplier.email || 'N/A'}","${supplier.address || 'N/A'}","${supplier.balanceOwed}"\n`;
+      rows.push(
+        [t.custColName, customer.name], [t.custColPhone, customer.phone],
+        [t.custTotalSpent, customer.totalSpent, currency],
+        [t.custReceivedPaid, customer.receivedMoney, currency],
+        [t.custPendingDebt, customer.pendingMoney, currency], [],
+        [t.expColDate, t.tableColInvoice, t.receiptItem, t.posPaymentMethod, t.receiptTotal, t.custColPaid, t.posRemainingDue, t.currency],
+        ...customerSales.map(sale => [
+          new Date(sale.date).toLocaleDateString(localeFor(language)), sale.invoiceNumber,
+          sale.items.map(item => item.productName + ' × ' + item.quantity).join(', '),
+          paymentLabel(sale.paymentMethod, language), sale.netTotal, sale.amountPaid, sale.remainingAmount, currency,
+        ]),
+      );
+    } else if (supplier) {
+      rows.push(
+        [t.supCompany, supplier.company], [t.supContactPerson, supplier.name],
+        [t.supColPhone, supplier.contact], [t.supFormEmail, supplier.email || ''], [t.supFormAddress, supplier.address || ''],
+        [t.supTotalPurchased, supplier.totalPurchased, currency],
+        [t.supTotalPaid, supplier.totalPaid, currency], [t.supBalanceOwed, supplier.balanceOwed, currency],
+      );
     }
-
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute(
-      'download',
-      `${isCustomer ? `Customer_Statement_${customer?.name.replace(/\s+/g, '_')}` : `Supplier_Statement_${supplier?.company.replace(/\s+/g, '_')}`}_${new Date().toISOString().slice(0, 10)}.csv`
-    );
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    const title = isCustomer ? t.customerStatement : t.supplierStatement;
+    const name = (customer?.name || supplier?.company || '').replace(/\s+/g, '_');
+    downloadCsv(`${title}_${name}_${new Date().toISOString().slice(0, 10)}.csv`, rows);
   };
 
   const handleCopySummary = () => {
     let summary = '';
     if (isCustomer && customer) {
-      summary = `*${t.appName || 'Rayan MediStore'} - ${t.customersTitle || 'Customer Statement'}*\n` +
-        `👤 ${customer.name} (${customer.phone || 'N/A'})\n` +
-        `📦 ${t.custColOrders || 'Total Orders'}: ${customer.totalOrders || customerSales.length}\n` +
-        `💰 ${t.custTotalPurchases || 'Total Purchases'}: ${formatMoney(customer.totalSpent)}\n` +
-        `✅ ${t.custTotalPaid || 'Total Paid'}: ${formatMoney(customer.receivedMoney)}\n` +
-        `⚠️ ${t.custPendingDue || 'Outstanding Balance'}: ${formatMoney(customer.pendingMoney)}\n` +
-        `🗓️ ${new Date().toLocaleDateString()}`;
+      summary = `*${t.appName} - ${t.customersTitle}*\n` +
+        `👤 ${customer.name} (${customer.phone || t.noPhoneLabel})\n` +
+        `📦 ${t.custColOrders}: ${customer.totalOrders || customerSales.length}\n` +
+        `💰 ${t.custTotalSpent}: ${formatMoney(customer.totalSpent)}\n` +
+        `✅ ${t.custReceivedPaid}: ${formatMoney(customer.receivedMoney)}\n` +
+        `⚠️ ${t.custPendingDebt}: ${formatMoney(customer.pendingMoney)}\n` +
+        `🗓️ ${new Date().toLocaleDateString(localeFor(language))}`;
     } else if (isSupplier && supplier) {
-      summary = `*${t.appName || 'Rayan MediStore'} - ${t.suppliersTitle || 'Supplier Statement'}*\n` +
+      summary = `*${t.appName} - ${t.suppliersTitle}*\n` +
         `🏢 ${supplier.company} (${supplier.name})\n` +
         `📞 ${supplier.contact}\n` +
-        `💰 ${t.supTotalPurchases || 'Total Invoiced'}: ${formatMoney(supplier.totalPurchased || 0)}\n` +
-        `✅ ${t.supTotalPaid || 'Total Paid'}: ${formatMoney(supplier.totalPaid || 0)}\n` +
-        `⚠️ ${t.supBalanceOwed || 'Balance Owed'}: ${formatMoney(supplier.balanceOwed || 0)}\n` +
-        `🗓️ ${new Date().toLocaleDateString()}`;
+        `💰 ${t.supTotalPurchased}: ${formatMoney(supplier.totalPurchased || 0)}\n` +
+        `✅ ${t.supTotalPaid}: ${formatMoney(supplier.totalPaid || 0)}\n` +
+        `⚠️ ${t.supBalanceOwed}: ${formatMoney(supplier.balanceOwed || 0)}\n` +
+        `🗓️ ${new Date().toLocaleDateString(localeFor(language))}`;
     }
 
-    navigator.clipboard.writeText(summary);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2500);
+    navigator.clipboard.writeText(summary).then(() => {
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2500);
+    }).catch(() => {
+      setPdfSuccessMessage(t.copyFailed);
+      setTimeout(() => setPdfSuccessMessage(null), 2500);
+    });
   };
 
   return (
@@ -340,30 +310,30 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
             <button
               id="statement-download-pdf-btn"
               type="button"
-              onClick={handleExportPDF}
-              disabled={isPdfGenerating}
+              onClick={() => handlePrint(true)}
+              disabled={isPrinting}
               className="flex items-center gap-1.5 px-3.5 py-2 bg-rose-600 hover:bg-rose-700 disabled:bg-rose-400 text-white rounded-xl text-xs font-bold shadow-xs transition-colors cursor-pointer"
-              title="Generate and Download Official PDF"
+              title={t.statementExport} aria-label={t.statementExport}
             >
               <FileDown className="w-4 h-4" />
-              <span>{isPdfGenerating ? '…' : 'PDF'}</span>
+              <span>PDF</span>
             </button>
 
             {/* Print Statement */}
             <button
               id="statement-print-btn"
               type="button"
-              onClick={handlePrint}
+              onClick={() => handlePrint()}
               disabled={isPrinting}
               className="flex items-center gap-1.5 px-3.5 py-2 bg-slate-900 hover:bg-slate-800 active:bg-black disabled:bg-slate-700 text-white rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer ring-1 ring-slate-800"
-              title="Print Account Statement"
+              title={t.printDocument}
             >
               {isPrinting ? (
                 <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
               ) : (
                 <Printer className="w-4 h-4 text-emerald-400" />
               )}
-              <span>{isPrinting ? 'Printing...' : t.printDocument}</span>
+              <span>{isPrinting ? t.printingStatus : t.printDocument}</span>
             </button>
 
             {/* Download CSV */}
@@ -372,7 +342,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               type="button"
               onClick={handleDownloadCSV}
               className="flex items-center gap-1.5 px-3 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer"
-              title="Download CSV"
+              title={t.csvDownload} aria-label={t.csvDownload}
             >
               <Download className="w-4 h-4" />
               <span className="hidden sm:inline">CSV</span>
@@ -384,10 +354,10 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               type="button"
               onClick={handleCopySummary}
               className="flex items-center gap-1.5 px-3 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
-              title="Copy Summary"
+              title={t.copySummary} aria-label={t.copySummary}
             >
               {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-              <span className="hidden sm:inline">{copied ? 'Copied!' : 'Copy'}</span>
+              <span className="hidden sm:inline">{copied ? t.copiedStatus : t.copySummary}</span>
             </button>
 
             <button
@@ -429,13 +399,13 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               </div>
               <div>
                 <h1 className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                  {t.appName || 'Rayan MediStore Pharmacy'}
+                  {t.appName}
                 </h1>
                 <p className="text-xs text-slate-500 dark:text-slate-400 font-medium">
-                  {t.appSubtitle || 'Professional POS & Pharmacy Inventory System'}
+                  {t.appSubtitle}
                 </p>
                 <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-1 flex flex-wrap gap-x-4">
-                  <span>📍 Mandawi Market, Kabul, Afghanistan</span>
+                  <span>📍 {t.officeAddress}</span>
                   <span>📞 +93 799 000 111</span>
 
                 </div>
@@ -444,13 +414,13 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
 
             <div className="text-right">
               <div className="inline-block px-3 py-1 bg-slate-100 dark:bg-slate-800 rounded-lg text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-                {isCustomer ? 'Customer Account Statement' : 'Supplier Account Statement'}
+                {isCustomer ? t.customerStatement : t.supplierStatement}
               </div>
               <div className="text-xs text-slate-500 dark:text-slate-400 mt-2">
-                <strong>Date:</strong> {new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                <strong>{t.expColDate}</strong> {new Date().toLocaleDateString(localeFor(language), { year: 'numeric', month: 'long', day: 'numeric' })}
               </div>
               <div className="text-[11px] text-slate-400">
-                <strong>Time:</strong> {new Date().toLocaleTimeString()}
+                <strong>{t.timeLabel}</strong> {new Date().toLocaleTimeString(localeFor(language))}
               </div>
             </div>
           </div>
@@ -461,7 +431,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               <>
                 <div className="space-y-1.5">
                   <div className="text-slate-400 uppercase font-semibold text-[10px] tracking-wider">
-                    {t.custColName || 'Customer Details'}
+                    {t.custColName}
                   </div>
                   <div className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-1.5">
                     <User className="w-4 h-4 text-rose-600" />
@@ -469,7 +439,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                   </div>
                   <div className="text-slate-600 dark:text-slate-300 flex items-center gap-2">
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
-                    {customer.phone || 'No phone recorded'}
+                    {customer.phone || t.noPhoneLabel}
                   </div>
                   <div className="text-slate-600 dark:text-slate-300 flex items-center gap-2">
                     <MapPin className="w-3.5 h-3.5 text-slate-400" />
@@ -479,22 +449,22 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
 
                 <div className="space-y-1.5 md:border-l md:border-slate-200 dark:md:border-slate-700 md:pl-4">
                   <div className="text-slate-400 uppercase font-semibold text-[10px] tracking-wider">
-                    Account Status
+                    {t.accountStatus}
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-500 dark:text-slate-400">Member Since:</span>
+                    <span className="font-medium text-slate-500 dark:text-slate-400">{t.memberSince}</span>
                     <span className="font-semibold text-slate-800 dark:text-slate-200">
-                      {customer.createdAt ? new Date(customer.createdAt).toLocaleDateString() : 'Active'}
+                      {customer.createdAt ? new Date(customer.createdAt).toLocaleDateString(localeFor(language)) : t.activeStatus}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-500 dark:text-slate-400">Total Orders:</span>
+                    <span className="font-medium text-slate-500 dark:text-slate-400">{t.custColOrders}</span>
                     <span className="font-bold text-slate-900 dark:text-white">{customer.totalOrders || customerSales.length}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-500 dark:text-slate-400">Financial Standing:</span>
+                    <span className="font-medium text-slate-500 dark:text-slate-400">{t.accountStatus}</span>
                     <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${customer.pendingMoney > 0 ? 'bg-rose-100 dark:bg-rose-950 text-rose-700 dark:text-rose-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'}`}>
-                      {customer.pendingMoney > 0 ? 'Balance Pending (قرضدار)' : 'Settled / No Dues'}
+                      {customer.pendingMoney > 0 ? t.custPendingDebt : t.clearedLabel}
                     </span>
                   </div>
                 </div>
@@ -505,7 +475,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               <>
                 <div className="space-y-1.5">
                   <div className="text-slate-400 uppercase font-semibold text-[10px] tracking-wider">
-                    {t.supColCompany || 'Supplier Company'}
+                    {t.supColCompany}
                   </div>
                   <div className="font-bold text-base text-slate-900 dark:text-white flex items-center gap-1.5">
                     <Building2 className="w-4 h-4 text-indigo-600" />
@@ -513,7 +483,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                   </div>
                   <div className="text-slate-600 dark:text-slate-300 flex items-center gap-2">
                     <User className="w-3.5 h-3.5 text-slate-400" />
-                    {supplier.name} (Representative)
+                    {supplier.name} {t.supColContactPerson}
                   </div>
                   <div className="text-slate-600 dark:text-slate-300 flex items-center gap-2">
                     <Phone className="w-3.5 h-3.5 text-slate-400" />
@@ -523,7 +493,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
 
                 <div className="space-y-1.5 md:border-l md:border-slate-200 dark:md:border-slate-700 md:pl-4">
                   <div className="text-slate-400 uppercase font-semibold text-[10px] tracking-wider">
-                    Vendor Coordinates
+                    {t.supFormAddress}
                   </div>
                   <div className="flex items-center gap-2">
                     <Mail className="w-3.5 h-3.5 text-slate-400" />
@@ -534,9 +504,9 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                     <span className="text-slate-600 dark:text-slate-300">{supplier.address}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <span className="font-medium text-slate-500 dark:text-slate-400">Account Status:</span>
+                    <span className="font-medium text-slate-500 dark:text-slate-400">{t.accountStatus}</span>
                     <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${supplier.balanceOwed > 0 ? 'bg-amber-100 dark:bg-amber-950 text-amber-800 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950 text-emerald-700 dark:text-emerald-300'}`}>
-                      {supplier.balanceOwed > 0 ? 'Payable Due Pending' : 'Paid in Full'}
+                      {supplier.balanceOwed > 0 ? t.supBalanceOwed : t.clearedLabel}
                     </span>
                   </div>
                 </div>
@@ -550,7 +520,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               <>
                 <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                    {t.custTotalPurchases || 'Total Invoiced'}
+                    {t.custTotalSpent}
                   </span>
                   <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
                     {formatMoney(customer.totalSpent)}
@@ -559,7 +529,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
 
                 <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center">
                   <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block mb-1">
-                    {t.custTotalPaid || 'Total Paid'}
+                    {t.custReceivedPaid}
                   </span>
                   <div className="text-lg sm:text-xl font-black text-emerald-800 dark:text-emerald-300">
                     {formatMoney(customer.receivedMoney)}
@@ -568,7 +538,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
 
                 <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 text-center">
                   <span className="text-[11px] font-semibold text-rose-700 dark:text-rose-400 uppercase tracking-wider block mb-1">
-                    {t.custPendingDue || 'Outstanding Balance'}
+                    {t.custPendingDebt}
                   </span>
                   <div className="text-lg sm:text-xl font-black text-rose-800 dark:text-rose-300">
                     {formatMoney(customer.pendingMoney)}
@@ -581,7 +551,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
               <>
                 <div className="p-4 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-center">
                   <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider block mb-1">
-                    {t.supTotalPurchases || 'Total Purchased'}
+                    {t.supTotalPurchased}
                   </span>
                   <div className="text-lg sm:text-xl font-black text-slate-900 dark:text-white">
                     {formatMoney(supplier.totalPurchased || 0)}
@@ -590,7 +560,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
 
                 <div className="p-4 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-center">
                   <span className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 uppercase tracking-wider block mb-1">
-                    {t.supTotalPaid || 'Total Paid'}
+                    {t.supTotalPaid}
                   </span>
                   <div className="text-lg sm:text-xl font-black text-emerald-800 dark:text-emerald-300">
                     {formatMoney(supplier.totalPaid || 0)}
@@ -599,7 +569,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
 
                 <div className="p-4 rounded-xl bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-200 dark:border-indigo-800 text-center">
                   <span className="text-[11px] font-semibold text-indigo-700 dark:text-indigo-400 uppercase tracking-wider block mb-1">
-                    {t.supBalanceOwed || 'Payable Balance Owed'}
+                    {t.supBalanceOwed}
                   </span>
                   <div className="text-lg sm:text-xl font-black text-indigo-800 dark:text-indigo-300">
                     {formatMoney(supplier.balanceOwed || 0)}
@@ -612,7 +582,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
           {/* Itemized Transactions Table */}
           <div className="space-y-2">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
-              {isCustomer ? 'Transaction & Invoice History' : 'Supplier Balance Summary'}
+              {isCustomer ? t.statementTransactions : t.supplierSummary}
             </h4>
 
             {isCustomer && (
@@ -620,40 +590,40 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
                 <table className="statement-history w-full text-xs text-start">
                   <thead className="bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 font-bold border-b border-slate-200 dark:border-slate-700">
                     <tr>
-                      <th className="px-3 py-2.5">Date</th>
-                      <th className="px-3 py-2.5">Invoice #</th>
-                      <th className="px-3 py-2.5">Items Purchased</th>
-                      <th className="px-3 py-2.5 text-right">Total</th>
-                      <th className="px-3 py-2.5 text-right">Paid</th>
-                      <th className="px-3 py-2.5 text-right">Remaining Due</th>
+                      <th className="px-3 py-2.5">{t.expColDate}</th>
+                      <th className="px-3 py-2.5">{t.tableColInvoice}</th>
+                      <th className="px-3 py-2.5">{t.receiptItem}</th>
+                      <th className="px-3 py-2.5 text-right">{t.receiptTotal}</th>
+                      <th className="px-3 py-2.5 text-right">{t.custColPaid}</th>
+                      <th className="px-3 py-2.5 text-right">{t.posRemainingDue}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                     {customerSales.length === 0 ? (
                       <tr>
                         <td colSpan={6} className="text-center py-6 text-slate-400">
-                          No transaction history found.
+                          {t.custNoSalesHistory}
                         </td>
                       </tr>
                     ) : (
                       customerSales.map((sale) => (
                         <tr key={sale.id} className="hover:bg-slate-50 dark:hover:bg-slate-800/40">
-                          <td data-label="Date" className="px-3 py-2.5 whitespace-nowrap text-slate-500 dark:text-slate-400">
-                            {new Date(sale.date).toLocaleDateString()}
+                          <td data-label={t.expColDate} className="px-3 py-2.5 whitespace-nowrap text-slate-500 dark:text-slate-400">
+                            {new Date(sale.date).toLocaleDateString(localeFor(language))}
                           </td>
-                          <td data-label="Invoice" className="px-3 py-2.5 font-bold text-slate-900 dark:text-white">
+                          <td data-label={t.tableColInvoice} className="px-3 py-2.5 font-bold text-slate-900 dark:text-white">
                             {sale.invoiceNumber}
                           </td>
-                          <td data-label="Items" className="px-3 py-2.5 text-slate-600 dark:text-slate-300 max-w-xs break-words">
+                          <td data-label={t.receiptItem} className="px-3 py-2.5 text-slate-600 dark:text-slate-300 max-w-xs break-words">
                             {sale.items.map((i) => `${i.productName} (x${i.quantity})`).join(', ')}
                           </td>
-                          <td data-label="Total" className="px-3 py-2.5 text-right font-bold text-slate-900 dark:text-white">
+                          <td data-label={t.receiptTotal} className="px-3 py-2.5 text-right font-bold text-slate-900 dark:text-white">
                             {formatMoney(sale.netTotal)}
                           </td>
-                          <td data-label="Paid" className="px-3 py-2.5 text-right font-semibold text-emerald-700 dark:text-emerald-400">
+                          <td data-label={t.custColPaid} className="px-3 py-2.5 text-right font-semibold text-emerald-700 dark:text-emerald-400">
                             {formatMoney(sale.amountPaid)}
                           </td>
-                          <td data-label="Remaining due" className="px-3 py-2.5 text-right font-bold text-rose-600 dark:text-rose-400">
+                          <td data-label={t.posRemainingDue} className="px-3 py-2.5 text-right font-bold text-rose-600 dark:text-rose-400">
                             {formatMoney(sale.remainingAmount)}
                           </td>
                         </tr>
@@ -667,19 +637,19 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
             {isSupplier && supplier && (
               <div className="border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden p-4 bg-slate-50 dark:bg-slate-800/40 space-y-3 text-xs">
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300">Supplier Company ID:</span>
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">{t.referenceId}</span>
                   <span className="font-bold text-slate-900 dark:text-white">{supplier.id}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300">Total Purchase Value:</span>
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">{t.supTotalPurchased}</span>
                   <span className="font-bold text-slate-900 dark:text-white">{formatMoney(supplier.totalPurchased || 0)}</span>
                 </div>
                 <div className="flex items-center justify-between border-b border-slate-200 dark:border-slate-700 pb-2">
-                  <span className="font-semibold text-slate-600 dark:text-slate-300">Total Disbursed Payments:</span>
+                  <span className="font-semibold text-slate-600 dark:text-slate-300">{t.supTotalPaid}</span>
                   <span className="font-bold text-emerald-700 dark:text-emerald-400">{formatMoney(supplier.totalPaid || 0)}</span>
                 </div>
                 <div className="flex items-center justify-between pt-1">
-                  <span className="font-bold text-slate-900 dark:text-white">Current Closing Balance Payable:</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{t.supBalanceOwed}</span>
                   <span className="font-black text-indigo-700 dark:text-indigo-400 text-sm">{formatMoney(supplier.balanceOwed || 0)}</span>
                 </div>
               </div>
@@ -690,16 +660,16 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
           <div className="pt-8 border-t border-slate-200 dark:border-slate-700 grid grid-cols-2 gap-8 text-xs text-slate-600 dark:text-slate-400">
             <div className="space-y-8">
               <p className="text-[11px] leading-relaxed">
-                This account statement is an official certified financial record issued by <strong>Rayan MediStore Pharmacy</strong>. All medicine dispatches and cash receipts are recorded in accordance with local regulations.
+                {t.statementIntro.replace('{name}', t.appName)}
               </p>
               <div className="border-t border-dashed border-slate-400 pt-2 text-center font-bold text-slate-700 dark:text-slate-300">
-                Authorized Pharmacist / Manager Stamp & Signature
+                {t.managerSignature}
               </div>
             </div>
 
             <div className="space-y-8 flex flex-col justify-end">
               <div className="border-t border-dashed border-slate-400 pt-2 text-center font-bold text-slate-700 dark:text-slate-300">
-                {isCustomer ? 'Customer Signature' : 'Supplier / Vendor Authorized Signature'}
+                {isCustomer ? t.customerSignature : t.supplierSignature}
               </div>
             </div>
           </div>

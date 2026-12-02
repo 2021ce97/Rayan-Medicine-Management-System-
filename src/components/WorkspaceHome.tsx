@@ -1,6 +1,6 @@
 import { CalendarDays, ChevronRight } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
-import { moduleTiles } from './workspaceModules';
+import { moduleGroups } from './workspaceModules';
 
 export const workspaceCopy = {
   en: { home: 'Home', title: 'Pharmacy workspace', modules: 'Main menu', locale: 'en-AF' },
@@ -30,17 +30,22 @@ export function WorkspaceHome() {
 
       <nav className="workspace-modules" aria-labelledby="workspace-modules-title">
         <h2 id="workspace-modules-title">{copy.modules}</h2>
-        <ul className="workspace-module-grid">
-          {moduleTiles.map(({ page, label, Icon, tone }) => (
-            <li key={page}>
-              <button className="workspace-tile" data-page={page} type="button" onClick={() => setCurrentPage(page)}>
-                <span className="workspace-tile-icon" data-tone={tone}><Icon size={27} strokeWidth={1.7} aria-hidden="true" /></span>
-                <span className="workspace-tile-label">{t[label]}</span>
-                <ChevronRight className={isRtl ? 'rotate-180' : undefined} size={17} aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
+        {moduleGroups.map(group => (
+          <section className="workspace-module-group" key={group.title} aria-labelledby={group.title}>
+            <h3 id={group.title}>{t[group.title]}</h3>
+            <ul className="workspace-module-grid">
+              {group.tiles.map(({ page, label, Icon, tone }) => (
+                <li key={page}>
+                  <button className="workspace-tile" data-page={page} type="button" onClick={() => setCurrentPage(page)}>
+                    <span className="workspace-tile-icon" data-tone={tone}><Icon size={27} strokeWidth={1.7} aria-hidden="true" /></span>
+                    <span className="workspace-tile-label">{t[label]}</span>
+                    <ChevronRight className={isRtl ? 'rotate-180' : undefined} size={17} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
       </nav>
     </div>
   );

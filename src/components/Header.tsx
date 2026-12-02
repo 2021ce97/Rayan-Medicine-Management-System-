@@ -1,3 +1,4 @@
+import { catalogLabel, displayDate } from '../translations/format';
 import { FormDialog } from './FormDialog';
 import React, { useState } from 'react';
 import {
@@ -166,7 +167,7 @@ export const Header: React.FC<HeaderProps> = () => {
                         <div className="min-w-0 flex-1">
                           <div className="font-semibold text-slate-900 dark:text-white truncate">{item.name}</div>
                           <div className="text-slate-500 dark:text-slate-400 text-[11px] truncate">
-                            {t.lowStockAlertMsg} <strong className="text-amber-700 dark:text-amber-300 font-bold">{item.quantity} {item.unit}</strong> (Min: {item.lowStockThreshold})
+                            {t.lowStockAlertMsg} <strong className="text-amber-700 dark:text-amber-300 font-bold">{item.quantity} {catalogLabel(item.unit, language)}</strong> ({t.minimumLabel}: {item.lowStockThreshold})
                           </div>
                         </div>
                       </div>
@@ -185,7 +186,7 @@ export const Header: React.FC<HeaderProps> = () => {
                         <div className="min-w-0 flex-1">
                           <div className="font-semibold text-slate-900 dark:text-white truncate">{item.name}</div>
                           <div className="text-slate-500 dark:text-slate-400 text-[11px] truncate">
-                            {t.expiringSoonAlertMsg} <strong className="text-rose-700 dark:text-rose-300">{item.expirationDate}</strong> ({item.quantity} {item.unit})
+                            {t.expiringSoonAlertMsg} <strong className="text-rose-700 dark:text-rose-300">{displayDate(item.expirationDate, language)}</strong> ({item.quantity} {catalogLabel(item.unit, language)})
                           </div>
                         </div>
                       </div>

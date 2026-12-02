@@ -17,8 +17,7 @@ export type PageId =
   | 'customers'
   | 'suppliers'
   | 'accounts'
-  | 'expenses'
-  | 'sarafi-bank';
+  | 'expenses';
 
 // --- Authentication & User Session ---
 export interface User {
@@ -39,7 +38,6 @@ export interface Product {
   genericName?: string;
   category: string;
   purchasePrice: number;
-  sellPrice: number;
   quantity: number;
   unit: string; // Box, Strip, Tablet, Bottle, Vial, Ampoule, Tube, Pack, Sachet
   manufacturer: string;
@@ -71,11 +69,8 @@ export interface CartItem {
   unit: string;
   availableStock: number;
   purchasePrice: number;
-  unitSellPrice: number;
+  unitSellPrice: number | '';
   quantity: number;
-  discount: number;
-  total: number;
-  profit: number;
 }
 
 export interface SaleTransaction {

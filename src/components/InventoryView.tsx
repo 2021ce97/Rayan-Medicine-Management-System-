@@ -1,3 +1,5 @@
+import { downloadCsv } from '../utils/csv';
+import { catalogLabel, displayDate } from '../translations/format';
 import { PurchaseField } from './CurrencyField';
 import type { PurchasePosting } from '../types';
 import { currencies, currencyOf, money } from '../utils/money';
@@ -39,7 +41,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
     deleteProduct,
     adjustStock,
     setCurrentPage,
-    t,
+    t, language,
   } = usePharmacy();
 
   // Search & Filter State
@@ -95,8 +97,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
   const totalStockUnits = products.reduce((sum, p) => sum + p.quantity, 0);
   const valuations = currencies.map(code => {
     const stock = products.filter(p => currencyOf(p) === code);
-    return { code, count: stock.length, cost: stock.reduce((sum, p) => sum + p.quantity * p.purchasePrice, 0),
-      retail: stock.reduce((sum, p) => sum + p.quantity * p.sellPrice, 0) };
+    return { code, count: stock.length, cost: stock.reduce((sum, p) => sum + p.quantity * p.purchasePrice, 0) };
   }).filter(row => row.count);
   const lowStockCount = products.filter((p) => p.quantity <= p.lowStockThreshold).length;
 
@@ -118,7 +119,6 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
       genericName: editingProduct.genericName,
       category: editingProduct.category,
       purchasePrice: Number(editingProduct.purchasePrice),
-      sellPrice: Number(editingProduct.sellPrice),
       quantity: Number(editingProduct.quantity),
       unit: editingProduct.unit,
       manufacturer: editingProduct.manufacturer,
@@ -131,29 +131,21 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
   // Export CSV
   const handleExportCSV = () => {
-    const headers = ['Product Name', 'Generic Name', 'Category', 'Manufacturer', 'Stock', 'Unit', 'Purchase Price', 'Sell Price', 'Stock Value', 'Currency', 'Expiry Date'];
+    const headers = [t.prodName, t.prodGenericName, t.category, t.invColBrand, t.invColStock, t.posUnit, t.invColPurchase, t.invColTotalVal, t.currency, t.invColExpiry];
     const rows = products.map((p) => [
-      `"${p.name.replace(/"/g, '""')}"`,
-      `"${(p.genericName || '').replace(/"/g, '""')}"`,
-      `"${p.category}"`,
-      `"${p.manufacturer}"`,
+      p.name,
+      p.genericName || '',
+      catalogLabel(p.category, language),
+      catalogLabel(p.manufacturer, language),
       p.quantity,
-      p.unit,
+      catalogLabel(p.unit, language),
       p.purchasePrice,
-      p.sellPrice,
       p.quantity * p.purchasePrice,
       currencyOf(p),
       p.expirationDate || '',
     ]);
 
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `pharmacy_inventory_${todayStr}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadCsv(`${t.inventoryExportName}_${todayStr}.csv`, [headers, ...rows]);
   };
 
   return (
@@ -161,30 +153,29 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
       {/* Top Stat Summary Cards */}
       <div className="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invTotalItems || 'Total Products'}</span>
+          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invTotalItems}</span>
           <div className="text-xl font-extrabold text-slate-900 mt-1">
-            {totalItems} <span className="text-xs text-slate-500 font-normal">SKUs</span>
+            {totalItems} <span className="text-xs text-slate-500 font-normal">{t.skus}</span>
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">{totalStockUnits} {t.invUnitsOnShelf || 'total units in stock'}</div>
+          <div className="text-[11px] text-slate-500 mt-0.5">{totalStockUnits} {t.invUnitsOnShelf}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invTotalInventoryCost || 'Total Stock Value'}</span>
+          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invTotalInventoryCost}</span>
           <div className="text-xl font-extrabold text-emerald-700 mt-1">
             {valuations.map(row => <div key={row.code}>{money(row.cost, row.code)}</div>)}
           </div>
-          <div className="text-[11px] text-slate-500 mt-0.5">{t.invTotalRetailValue || 'Retail'}: {valuations.map(row => money(row.retail, row.code)).join(' · ')}</div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invFilterLowStockText || 'Low Stock Warnings'}</span>
+          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invFilterLowStockText}</span>
           <div className="text-xl font-extrabold text-amber-600 mt-1">
-            {lowStockCount} <span className="text-xs text-slate-500 font-normal">{t.posItem || 'items'}</span>
+            {lowStockCount} <span className="text-xs text-slate-500 font-normal">{t.posItem}</span>
           </div>
         </div>
 
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
-          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invFilterInStock || 'Stock Valuation Ratio'}</span>
+          <span className="text-xs text-slate-500 font-semibold uppercase tracking-wider">{t.invFilterInStock}</span>
           <div className="text-xl font-extrabold text-indigo-700 mt-1">
             {products.filter(product => product.quantity > product.lowStockThreshold).length}
           </div>
@@ -199,7 +190,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
             <input
               id="inventory-search-input" aria-label={t.navInventory}
               type="text"
-              placeholder={t.posTypeDrugPlaceholder || 'Search items by drug name, generic formula, manufacturer, or batch #...'}
+              placeholder={t.posTypeDrugPlaceholder}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full ps-9 pe-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
@@ -216,7 +207,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
               onChange={(e) => setSelectedCategory(e.target.value)}
               className="px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-semibold cursor-pointer"
             >
-              <option value="ALL">{t.expFilterAll || 'All Categories'} ({categories.length})</option>
+              <option value="ALL">{t.expFilterAll} ({categories.length})</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.name}>
                   {c.name}
@@ -229,11 +220,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
             onChange={event => setStockStatusFilter(event.target.value as typeof stockStatusFilter)}>
           {(
             [
-              { id: 'ALL', label: `${t.invFilterAllStatus || 'All Items'} (${products.length})` },
-              { id: 'IN_STOCK', label: t.invFilterInStock || 'In Stock' },
-              { id: 'LOW_STOCK', label: `${t.invFilterLowStockText || 'Low Stock'} (${lowStockCount})`, alert: lowStockCount > 0 },
-              { id: 'EXPIRING', label: t.invFilterExpiringText || 'Expiring Soon (<90d)' },
-              { id: 'OUT_OF_STOCK', label: t.invFilterOutOfStockText || 'Out of Stock' },
+              { id: 'ALL', label: `${t.invFilterAllStatus} (${products.length})` },
+              { id: 'IN_STOCK', label: t.invFilterInStock },
+              { id: 'LOW_STOCK', label: `${t.invFilterLowStockText} (${lowStockCount})`, alert: lowStockCount > 0 },
+              { id: 'EXPIRING', label: t.invFilterExpiringText },
+              { id: 'OUT_OF_STOCK', label: t.invFilterOutOfStockText },
             ] as const
           ).map((st) => (
             <option key={st.id} value={st.id}>{st.label}</option>
@@ -247,17 +238,17 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
               className="flex items-center gap-1.5 px-4 py-2.5 bg-[var(--rayan-teal)] hover:bg-[#104b3a] text-white rounded-xl text-xs font-bold shadow-md shadow-emerald-900/15 transition-all"
             >
               <PlusCircle className="w-4 h-4" />
-              <span>{t.addProdAddItem || 'Add New Item'}</span>
+              <span>{t.addProdAddItem}</span>
             </button>
 
             <button
               id="inventory-export-csv-btn"
               onClick={handleExportCSV}
               className="flex items-center gap-1.5 px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors"
-              title="Export to CSV Spreadsheet"
+              title={t.csvDownload}
             >
               <Download className="w-3.5 h-3.5" />
-              <span>{t.invExportCSV || 'Export'}</span>
+              <span>{t.invExportCSV}</span>
             </button>
           </div>
         </div>
@@ -273,7 +264,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
           {filteredProducts.length === 0 ? (
             <div className="text-center py-12 px-4 text-slate-400">
               <Boxes className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-              {t.invNoMatchingProducts || 'No medicine items matched your search filters.'}
+              {t.invNoMatchingProducts}
             </div>
           ) : (
             filteredProducts.map((p) => {
@@ -291,7 +282,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                         <div className="text-xs text-slate-500 font-normal">{p.genericName}</div>
                       )}
                       <div className="text-[11px] text-slate-400 mt-0.5">
-                        {p.category} • {p.manufacturer}
+                        {catalogLabel(p.category, language)} • {catalogLabel(p.manufacturer, language)}
                       </div>
                     </div>
                     <span
@@ -303,24 +294,24 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                           : 'bg-emerald-100 text-emerald-800'
                       }`}
                     >
-                      {p.quantity} {p.unit}
+                      {p.quantity} {catalogLabel(p.unit, language)}
                     </span>
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl">
                     <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.invColSell || 'Selling Price'}</span>
-                      <strong className="text-slate-900 font-bold">{money(p.sellPrice, currencyOf(p))}</strong>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.invColPurchase}</span>
+                      <span className="text-slate-600 font-medium">{money(p.purchasePrice, currencyOf(p))}</span>
                     </div>
                     <div>
-                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.invColPurchase || 'Purchase Price'}</span>
-                      <span className="text-slate-600 font-medium">{money(p.purchasePrice, currencyOf(p))}</span>
+                      <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.invColTotalVal}</span>
+                      <span className="text-slate-600 font-medium">{money(p.purchasePrice * p.quantity, currencyOf(p))}</span>
                     </div>
                     {p.expirationDate && (
                       <div className="col-span-2 pt-1 border-t border-slate-200/60 flex items-center justify-between">
-                        <span className="text-slate-400 text-[10px]">{t.invColExpiry || 'Expiry'}:</span>
+                        <span className="text-slate-400 text-[10px]">{t.invColExpiry}:</span>
                         <span className={`font-semibold ${isExpired ? 'text-rose-600' : isExpiring ? 'text-amber-600' : 'text-slate-700'}`}>
-                          {p.expirationDate} {isExpired ? '(Expired)' : isExpiring ? '(Exp Soon)' : ''}
+                          {displayDate(p.expirationDate, language)} {isExpired ? t.expiredLabel : isExpiring ? t.expiringLabel : ''}
                         </span>
                       </div>
                     )}
@@ -332,23 +323,23 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                       onClick={() => { setPosting('stock'); setRestockModalProduct(p); }}
                       className="flex-1 py-1.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold transition-colors text-center cursor-pointer"
                     >
-                      + {t.invRestock || 'Stock IN'}
+                      + {t.invRestock}
                     </button>
                     <button
                       onClick={() => setEditingProduct(p)}
                       className="p-2 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
-                      title="Edit Product"
+                      title={t.invEditProduct}
                     >
                       <Edit2 className="w-4 h-4" />
                     </button>
                     <button
                       onClick={() => {
-                        if (confirm(`Delete "${p.name}" from inventory?`)) {
+                        if (confirm(t.deleteNamed.replace('{name}', p.name))) {
                           deleteProduct(p.id);
                         }
                       }}
                       className="p-2 text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors cursor-pointer"
-                      title="Delete"
+                      title={t.deleteLabel}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -364,23 +355,22 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
           <table className="w-full text-start text-xs">
             <thead className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
               <tr>
-                <th className="px-4 py-3">{t.invColProductName || 'Medicine & Generic Formula'}</th>
-                <th className="px-3 py-3">{t.invColCategory || 'Category'}</th>
-                <th className="px-3 py-3">{t.invColBrand || 'Manufacturer'}</th>
-                <th className="px-3 py-3 text-center">{t.invColStock || 'In Stock'}</th>
-                <th className="px-3 py-3 text-right">{t.invColPurchase || 'Purchase Price'}</th>
-                <th className="px-3 py-3 text-right">{t.invColSell || 'Selling Price'}</th>
-                <th className="px-3 py-3 text-right">{t.invColTotalVal || 'Stock Value'}</th>
-                <th className="px-3 py-3">{t.invColExpiry || 'Expiry Date'}</th>
-                <th className="px-3 py-3 text-right">{t.invColActions || 'Actions'}</th>
+                <th className="px-4 py-3">{t.invColProductName}</th>
+                <th className="px-3 py-3">{t.invColCategory}</th>
+                <th className="px-3 py-3">{t.invColBrand}</th>
+                <th className="px-3 py-3 text-center">{t.invColStock}</th>
+                <th className="px-3 py-3 text-right">{t.invColPurchase}</th>
+                <th className="px-3 py-3 text-right">{t.invColTotalVal}</th>
+                <th className="px-3 py-3">{t.invColExpiry}</th>
+                <th className="px-3 py-3 text-right">{t.invColActions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {filteredProducts.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="text-center py-12 text-slate-400">
+                  <td colSpan={8} className="text-center py-12 text-slate-400">
                     <Boxes className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                    {t.invNoMatchingProducts || 'No medicine items matched your search filters.'}
+                    {t.invNoMatchingProducts}
                   </td>
                 </tr>
               ) : (
@@ -400,11 +390,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                           </div>
                         )}
                         {p.batchNumber && (
-                          <div className="text-[9px] text-slate-400">Batch: {p.batchNumber}</div>
+                          <div className="text-[9px] text-slate-400">{t.invColBatch} {p.batchNumber}</div>
                         )}
                       </td>
-                      <td className="px-3 py-3 text-slate-600 font-medium">{p.category}</td>
-                      <td className="px-3 py-3 text-slate-600">{p.manufacturer}</td>
+                      <td className="px-3 py-3 text-slate-600 font-medium">{catalogLabel(p.category, language)}</td>
+                      <td className="px-3 py-3 text-slate-600">{catalogLabel(p.manufacturer, language)}</td>
                       <td className="px-3 py-3 text-center">
                         <span
                           className={`px-2.5 py-1 rounded-full text-xs font-extrabold ${
@@ -415,15 +405,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                               : 'bg-emerald-100 text-emerald-800'
                           }`}
                         >
-                          {p.quantity} {p.unit}
+                          {p.quantity} {catalogLabel(p.unit, language)}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-right text-slate-600 font-medium">
                         {money(p.purchasePrice, currencyOf(p))}
                       </td>
-                      <td className="px-3 py-3 text-right font-bold text-slate-900">
-                        {money(p.sellPrice, currencyOf(p))}
-                      </td>
+
                       <td className="px-3 py-3 text-right font-bold text-emerald-700">
                         {money(p.quantity * p.purchasePrice, currencyOf(p))}
                       </td>
@@ -438,16 +426,16 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                                 : 'text-slate-600'
                             }`}
                           >
-                            {p.expirationDate || 'N/A'}
+                            {displayDate(p.expirationDate, language)}
                           </span>
                           {isExpired && (
                             <span className="text-[9px] bg-red-100 text-red-800 px-1.5 py-0.5 rounded font-bold">
-                              Expired
+                              {t.expiredLabel}
                             </span>
                           )}
                           {isExpiring && !isExpired && (
                             <span className="text-[9px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-bold">
-                              Exp Soon
+                              {t.expiringLabel}
                             </span>
                           )}
                         </div>
@@ -457,25 +445,25 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                           <button
                             onClick={() => { setPosting('stock'); setRestockModalProduct(p); }}
                             className="px-2.5 py-1 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded text-[11px] font-bold transition-colors"
-                            title="Restock / Add Stock"
+                            title={t.restockBtn}
                           >
-                            + {t.invRestock || 'Stock IN'}
+                            + {t.invRestock}
                           </button>
                           <button
                             onClick={() => setEditingProduct(p)}
                             className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded transition-colors"
-                            title="Edit Product"
+                            title={t.invEditProduct}
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             onClick={() => {
-                              if (confirm(`Delete "${p.name}" from inventory?`)) {
+                              if (confirm(t.deleteNamed.replace('{name}', p.name))) {
                                 deleteProduct(p.id);
                               }
                             }}
                             className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
-                            title="Delete"
+                            title={t.deleteLabel}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -498,18 +486,18 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
               <div>
                 <strong>{restockModalProduct.name}</strong>
                 <span>{t.invColStock}</span>
-                <b>{restockModalProduct.quantity} {restockModalProduct.unit}</b>
+                <b>{restockModalProduct.quantity} {catalogLabel(restockModalProduct.unit, language)}</b>
               </div>
               <div>
                 <span>{t.invRestockProjected}</span>
                 <output htmlFor="restock-quantity">
-                  {restockModalProduct.quantity + Math.max(0, Number(restockAmount))} {restockModalProduct.unit}
+                  {restockModalProduct.quantity + Math.max(0, Number(restockAmount))} {catalogLabel(restockModalProduct.unit, language)}
                 </output>
               </div>
             </div>
             <div className="restock-fields">
               <div>
-                <label htmlFor="restock-quantity"><Boxes size={16} aria-hidden="true" />{t.invRestockQtyLabel} ({restockModalProduct.unit})</label>
+                <label htmlFor="restock-quantity"><Boxes size={16} aria-hidden="true" />{t.invRestockQtyLabel} ({catalogLabel(restockModalProduct.unit, language)})</label>
                 <input id="restock-quantity" type="number" inputMode="numeric" min="1" value={restockAmount}
                   onChange={(event) => setRestockAmount(event.target.value === '' ? '' : Number(event.target.value))} required />
               </div>
@@ -517,7 +505,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                 <div className="restock-supplier">
                   <Truck size={17} aria-hidden="true" />
                   <span>{t.addProdSupplierDetails}</span>
-                  <strong>{restockModalProduct.supplierName}</strong>
+                  <strong>{catalogLabel(restockModalProduct.supplierName, language)}</strong>
                 </div>
               )}
             </div>
@@ -537,7 +525,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
         <div className="app-overlay fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="app-popup bg-white rounded-2xl max-w-lg w-full p-6 shadow-xl border border-slate-200 space-y-4 animate-in fade-in max-h-[90vh] overflow-y-auto">
             <div className="app-popup-header flex items-center justify-between border-b border-slate-100 pb-3">
-              <h3 className="font-bold text-sm text-slate-900">{t.invEditModalTitle || 'Edit Product'}: {editingProduct.name}</h3>
+              <h3 className="font-bold text-sm text-slate-900">{t.invEditModalTitle}: {editingProduct.name}</h3>
               <button
                 onClick={() => setEditingProduct(null)}
                 className="text-slate-400 hover:text-slate-700"
@@ -548,7 +536,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
             <form onSubmit={handleSaveEditProduct} className="app-form space-y-3">
               <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">{t.productName || 'Product Name'}</label>
+                <label className="block text-xs font-bold text-slate-700 mb-1">{t.prodName}</label>
                 <input
                   type="text"
                   value={editingProduct.name}
@@ -560,7 +548,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.category || 'Category'}</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.category}</label>
                   <select
                     value={editingProduct.category}
                     onChange={(e) => setEditingProduct({ ...editingProduct, category: e.target.value })}
@@ -574,7 +562,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdManufacturer || 'Manufacturer'}</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdManufacturer}</label>
                   <select
                     value={editingProduct.manufacturer}
                     onChange={(e) => setEditingProduct({ ...editingProduct, manufacturer: e.target.value })}
@@ -589,11 +577,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdPurchasePrice || 'Purchase'} ({currencyOf(editingProduct)})</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdPurchasePrice} ({currencyOf(editingProduct)})</label>
                   <input
                     type="number"
+                    min="0"
+                    step="any"
                     value={editingProduct.purchasePrice}
                     onChange={(e) => setEditingProduct({ ...editingProduct, purchasePrice: Number(e.target.value) })}
                     className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
@@ -601,17 +591,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdSellingPrice || 'Selling'} ({currencyOf(editingProduct)})</label>
-                  <input
-                    type="number"
-                    value={editingProduct.sellPrice}
-                    onChange={(e) => setEditingProduct({ ...editingProduct, sellPrice: Number(e.target.value) })}
-                    className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none"
-                    required
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdStockQuantity || 'Stock Qty'}</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdStockQuantity}</label>
                   <input
                     type="number"
                     value={editingProduct.quantity}
@@ -624,7 +604,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdExpirationDate || 'Expiry Date'}</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdExpirationDate}</label>
                   <input
                     type="date"
                     value={editingProduct.expirationDate}
@@ -633,7 +613,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdLowStockAlert || 'Low Stock Alert'}</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdLowStockAlert}</label>
                   <input
                     type="number"
                     value={editingProduct.lowStockThreshold}
@@ -649,13 +629,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                   onClick={() => setEditingProduct(null)}
                   className="px-4 py-2 bg-slate-100 text-slate-700 rounded-xl text-xs font-semibold"
                 >
-                  {t.invClose || 'Cancel'}
+                  {t.invClose}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 bg-[var(--rayan-teal)] hover:bg-[#104b3a] text-white rounded-xl text-xs font-bold"
                 >
-                  {t.invSaveEditBtn || 'Save Changes'}
+                  {t.invSaveEditBtn}
                 </button>
               </div>
             </form>

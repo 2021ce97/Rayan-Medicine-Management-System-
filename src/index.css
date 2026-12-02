@@ -246,8 +246,6 @@
   }
   .mobile-record + .mobile-record { margin-block-start: 8px; }
   .mobile-record button { min-height: 40px; }
-  #sarafi-bank-view-container > div { border-block-start: 4px solid var(--rayan-gold); }
-  #sarafi-bank-view-container svg { color: var(--rayan-blue); }
 
   @media (max-width: 767px) {
     .workspace-page-icon { display: none; }
@@ -536,7 +534,6 @@
   .product-fields { padding: 15px; background: #f6fafd; }
   .product-fields legend > span { display: inline-flex; align-items: center; gap: 7px; padding: 5px 8px; background: #e7f0f8; border-radius: 8px; }
   .product-fields legend svg { color: var(--rayan-blue); flex: none; }
-  #add-product-container #field-automatic-margin { background: #e7f3f0; }
   .checkout-section { padding: 12px; border: 1px solid var(--rayan-line); border-radius: 12px; background: #f6fafd; }
   .checkout-total { padding: 8px 11px; border-radius: 9px; background: #e5f0f8; color: var(--rayan-navy); }
   .checkout-customer-results { margin-block-start: 5px; max-height: 12rem; overflow: auto; background: white; border: 1px solid var(--rayan-line); border-radius: 9px; }
@@ -812,4 +809,14 @@
     .pos-tools > div > button .lucide-settings-2 { display: none; }
     #main-header .workspace-page-icon { display: none; }
   }
+}
+
+@media screen {
+  .workspace-module-group + .workspace-module-group { margin-block-start: 1.2rem; }
+  .workspace-module-group h3 { margin-block-end: .45rem; color: #526b81; font-size: .8rem; font-weight: 700; }
+  .sale-price-input { display: grid; gap: .25rem; margin-block-start: .5rem; color: #20445e; font-size: .75rem; font-weight: 700; }
+  .sale-price-input input { width: 100%; min-width: 0; min-height: 40px; padding-inline: .55rem; border: 1px solid #bdcfd9; border-radius: .5rem; background: #f5faf9; }
+  .records-scroll .sale-price-input { margin-block-start: 0; }
+  .records-scroll .sale-price-input > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .sale-purchase-cost { display: block; color: #536b7a; font-size: .72rem; font-weight: 500; }
 }

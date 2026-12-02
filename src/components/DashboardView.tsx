@@ -1,3 +1,4 @@
+import { localeFor, catalogLabel, displayDate, customerLabel } from '../translations/format';
 import { currencyOf } from '../utils/money';
 import { CurrencyField } from './CurrencyField';
 import React, { useState } from 'react';
@@ -83,7 +84,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
   // 7. Stock Value
   const pricedStock = products.filter(p => currencyOf(p) === currency);
   const totalStockPurchaseValue = pricedStock.reduce((sum, p) => sum + p.quantity * p.purchasePrice, 0);
-  const totalStockSellValue = pricedStock.reduce((sum, p) => sum + p.quantity * p.sellPrice, 0);
 
   // 8. Stock Out (Total sold items count & total sold value)
   const totalStockOutUnits = sales.reduce(
@@ -108,7 +108,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
       const dates = [...new Set([...sales, ...expenses].map(row => row.date.slice(0, 10)))].sort();
       return dates.map(date => {
         const invoices = sales.filter(s => s.date.startsWith(date));
-        return { day: date, fullDate: date, revenue: invoices.reduce((sum, s) => sum + s.netTotal, 0),
+        return { day: displayDate(date, language), fullDate: date, revenue: invoices.reduce((sum, s) => sum + s.netTotal, 0),
           profit: invoices.reduce((sum, s) => sum + s.profit, 0), orders: invoices.length,
           expense: expenses.filter(e => e.date.startsWith(date)).reduce((sum, e) => sum + e.amount, 0) };
       });
@@ -121,7 +121,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
       const d = new Date(now);
       d.setDate(d.getDate() - i);
       const dateStr = d.toISOString().split('T')[0];
-      const dayLabel = i === 0 ? 'Today' : d.toLocaleDateString('en-US', { weekday: 'short', month: numDays > 7 ? 'numeric' : undefined, day: numDays > 7 ? 'numeric' : undefined });
+      const dayLabel = i === 0 ? t.todayLabel : d.toLocaleDateString(localeFor(language), { weekday: 'short', month: numDays > 7 ? 'numeric' : undefined, day: numDays > 7 ? 'numeric' : undefined });
 
       // Find real sales for this date
       const daySales = sales.filter((s) => s.date.startsWith(dateStr));
@@ -139,7 +139,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
       });
     }
     return daysArr;
-  }, [sales, expenses, timeRange]);
+  }, [sales, expenses, timeRange, language, t.todayLabel]);
 
   // Chart 2: Category Distribution
   const categoryCountMap: Record<string, number> = {};
@@ -301,9 +301,6 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
             <div className="text-xl font-extrabold text-purple-950 mt-1">
               {formatMoney(totalStockPurchaseValue)}
             </div>
-            <div className="text-[11px] text-purple-700 font-medium mt-1">
-              {t.retailValuePotential}: {formatMoney(totalStockSellValue)}
-            </div>
           </div>
 
           {/* 8. Stock OUT (Light Peach/Orange) */}
@@ -450,12 +447,12 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                                   : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                               }`}
                             >
-                              {item.quantity} {item.unit}
+                              {item.quantity} {catalogLabel(item.unit, language)}
                             </span>
                           </td>
                           <td data-label={t.expiryDate} className="px-3 py-3 text-slate-600 dark:text-slate-300">
                             <span className={isExpiring ? 'text-rose-600 dark:text-rose-400 font-medium' : ''}>
-                              {item.expirationDate || '-'}
+                              {displayDate(item.expirationDate, language)}
                             </span>
                           </td>
                           <td data-label={t.action} className="px-3 py-3 text-end">
@@ -523,11 +520,11 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                       <td data-label={t.invoice} className="px-4 py-3 font-semibold text-slate-900 dark:text-white">
                         {sale.invoiceNumber}
                         <div className="text-[10px] text-slate-400 font-normal">
-                          {new Date(sale.date).toLocaleDateString()}
+                          {new Date(sale.date).toLocaleDateString(localeFor(language))}
                         </div>
                       </td>
                       <td data-label={t.customer} className="px-3 py-3">
-                        <div className="font-medium text-slate-800 dark:text-slate-200">{sale.customerName}</div>
+                        <div className="font-medium text-slate-800 dark:text-slate-200">{customerLabel(sale.customerName, language)}</div>
                         <div className="text-[10px] text-slate-400">{sale.customerPhone}</div>
                       </td>
                       <td data-label={t.total} className="px-3 py-3 font-bold text-slate-900 dark:text-white">
@@ -627,7 +624,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                 <XAxis dataKey="day" tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={{ stroke: '#cbd5e1' }} />
                 <YAxis tick={{ fontSize: 11, fill: '#94a3b8' }} axisLine={false} tickLine={false} />
                 <Tooltip
-                  formatter={(value: number) => [`${value.toLocaleString()} ${currency}`, '']}
+                  formatter={(value: number) => [`${value.toLocaleString(localeFor(language))} ${currency}`, '']}
                   contentStyle={{ backgroundColor: '#0f172a', borderRadius: '8px', color: '#fff', fontSize: '12px', border: '1px solid #334155' }}
                   itemStyle={{ color: '#fff' }}
                 />

@@ -1,10 +1,12 @@
+import { translations } from '../translations';
+import { customerLabel, localeFor, paymentLabel, catalogLabel } from '../translations/format';
 // Thermal POS Receipt Printer Service
 // Supports:
 // 1. Isolated High-Reliability IFrame / Popup Printing (Works in all browsers & iframes)
 // 2. Direct Hardware ESC/POS Printing via Web Serial (USB/COM) and Web Bluetooth
 // 3. Auto-Print on Sale Completion & Test Print
 
-import { SaleTransaction } from '../types';
+import { Language, SaleTransaction } from '../types';
 
 export interface PrinterConfig {
   autoPrintOnSale: boolean;
@@ -29,6 +31,16 @@ export const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
   openCashDrawer: false,
   numCopies: 1,
 };
+
+export function localizePrinterConfig(config: PrinterConfig, language: Language): PrinterConfig {
+  const t = translations[language];
+  return {
+    ...config,
+    shopName: config.shopName === DEFAULT_PRINTER_CONFIG.shopName ? t.appName : config.shopName,
+    shopAddress: config.shopAddress === DEFAULT_PRINTER_CONFIG.shopAddress ? t.officeAddress : config.shopAddress,
+    footerNote: config.footerNote === DEFAULT_PRINTER_CONFIG.footerNote ? t.receiptPolicy : config.footerNote,
+  };
+}
 
 const CONFIG_STORAGE_KEY = 'rayan_medistore_printer_config';
 
@@ -248,17 +260,21 @@ export const printToHardwarePrinter = async (
 export const buildReceiptHtml = (
   sale: SaleTransaction,
   config: PrinterConfig,
-  currency: string
+  currency: string,
+  language: Language = 'en'
 ): string => {
   const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const t = translations[language];
+  const localized = localizePrinterConfig(config, language);
   const widthClass = config.paperWidth === '58mm' ? 'width: 58mm;' : 'width: 80mm;';
 
   return `
     <!DOCTYPE html>
-    <html>
+    <html lang="${language}" dir="${language === 'en' ? 'ltr' : 'rtl'}">
       <head>
         <meta charset="utf-8" />
-        <title>Receipt - ${escapeText(sale.invoiceNumber)}</title>
+        <title>${t.receiptTitle} - ${escapeText(sale.invoiceNumber)}</title>
+        <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&amp;display=swap" rel="stylesheet" />
         <style>
           @page {
             size: auto;
@@ -274,7 +290,7 @@ export const buildReceiptHtml = (
             }
           }
           body {
-            font-family: Arial, sans-serif;
+            font-family: Vazirmatn, Arial, sans-serif;
             font-variant-numeric: tabular-nums;
             font-size: 12px;
             line-height: 1.35;
@@ -333,24 +349,24 @@ export const buildReceiptHtml = (
       </head>
       <body>
         <div class="text-center">
-          <div class="title">${escapeText(config.shopName)}</div>
-          <div class="subtitle">${escapeText(config.shopAddress)}</div>
-          <div class="contact">Tel: ${escapeText(config.shopPhone)}</div>
+          <div class="title">${escapeText(localized.shopName)}</div>
+          <div class="subtitle">${escapeText(localized.shopAddress)}</div>
+          <div class="contact">${t.receiptPhone} ${escapeText(localized.shopPhone)}</div>
         </div>
 
         <div class="divider"></div>
 
         <table class="meta-table">
           <tr>
-            <td><strong>Invoice:</strong> ${escapeText(sale.invoiceNumber)}</td>
-            <td class="text-right">${new Date(sale.date).toLocaleDateString()} ${new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</td>
+            <td><strong>${t.receiptInvoice}</strong> ${escapeText(sale.invoiceNumber)}</td>
+            <td class="text-right">${new Date(sale.date).toLocaleDateString(localeFor(language))} ${new Date(sale.date).toLocaleTimeString(localeFor(language), { hour: '2-digit', minute: '2-digit' })}</td>
           </tr>
           <tr>
-            <td colspan="2"><strong>Customer:</strong> ${escapeText(sale.customerName)}</td>
+            <td colspan="2"><strong>${t.receiptCustomer}</strong> ${escapeText(customerLabel(sale.customerName, language))}</td>
           </tr>
           ${
             sale.customerPhone && sale.customerPhone !== '-'
-              ? `<tr><td colspan="2"><strong>Phone:</strong> ${escapeText(sale.customerPhone)}</td></tr>`
+              ? `<tr><td colspan="2"><strong>${t.receiptPhone}</strong> ${escapeText(sale.customerPhone)}</td></tr>`
               : ''
           }
         </table>
@@ -360,10 +376,10 @@ export const buildReceiptHtml = (
         <table class="items-table">
           <thead>
             <tr>
-              <th class="text-left">Item</th>
-              <th class="text-center">Qty</th>
-              <th class="text-right">Price</th>
-              <th class="text-right">Total</th>
+              <th class="text-left">${t.receiptItem}</th>
+              <th class="text-center">${t.receiptQty}</th>
+              <th class="text-right">${t.receiptPrice}</th>
+              <th class="text-right">${t.receiptTotal}</th>
             </tr>
           </thead>
           <tbody>
@@ -373,7 +389,7 @@ export const buildReceiptHtml = (
               <tr>
                 <td class="text-left">
                   <strong>${escapeText(item.productName)}</strong>
-                  <div style="font-size: 9.5px; color: #444;">${escapeText(item.unit)}</div>
+                  <div style="font-size: 9.5px; color: #444;">${escapeText(catalogLabel(item.unit, language))}</div>
                 </td>
                 <td class="text-center">${item.quantity}</td>
                 <td class="text-right">${item.sellPrice.toLocaleString()}</td>
@@ -389,34 +405,34 @@ export const buildReceiptHtml = (
 
         <table class="totals-table">
           <tr>
-            <td>Subtotal:</td>
+            <td>${t.receiptSubtotal}</td>
             <td class="text-right">${sale.totalSoldPrice.toLocaleString()} ${escapeText(currency)}</td>
           </tr>
           ${
             sale.discountAmount > 0
               ? `<tr>
-                  <td>Discount:</td>
+                  <td>${t.receiptDiscount}</td>
                   <td class="text-right">-${sale.discountAmount.toLocaleString()} ${escapeText(currency)}</td>
                 </tr>`
               : ''
           }
           <tr class="grand-total">
-            <td style="padding-top: 4px;">NET TOTAL:</td>
+            <td style="padding-top: 4px;">${t.receiptNetTotal}</td>
             <td class="text-right" style="padding-top: 4px;">${sale.netTotal.toLocaleString()} ${escapeText(currency)}</td>
           </tr>
           <tr>
-            <td style="padding-top: 3px;">Paid (${escapeText(sale.paymentMethod)}):</td>
+            <td style="padding-top: 3px;">${t.posAmountPaid} (${escapeText(paymentLabel(sale.paymentMethod, language))}):</td>
             <td class="text-right" style="padding-top: 3px;">${sale.amountPaid.toLocaleString()} ${escapeText(currency)}</td>
           </tr>
           ${
             sale.remainingAmount > 0
               ? `<tr style="font-weight: bold; color: #000;">
-                  <td>Remaining Due:</td>
+                  <td>${t.receiptRemaining}</td>
                   <td class="text-right">${sale.remainingAmount.toLocaleString()} ${escapeText(currency)}</td>
                 </tr>`
               : `<tr>
-                  <td>Status:</td>
-                  <td class="text-right font-bold">PAID IN FULL</td>
+                  <td>${t.accountStatus}</td>
+                  <td class="text-right font-bold">${t.clearedLabel}</td>
                 </tr>`
           }
         </table>
@@ -424,8 +440,8 @@ export const buildReceiptHtml = (
         <div class="double-divider"></div>
 
         <div class="footer">
-          <div>${escapeText(config.footerNote)}</div>
-          <div style="margin-top: 4px; font-weight: bold;">THANK YOU FOR YOUR PATRONAGE!</div>
+          <div>${escapeText(localized.footerNote)}</div>
+          <div style="margin-top: 4px; font-weight: bold;">${t.receiptThankYou}</div>
         </div>
       </body>
     </html>
@@ -438,12 +454,13 @@ export const buildReceiptHtml = (
 export const printReceiptUniversal = async (
   sale: SaleTransaction,
   currency: string,
-  customConfig?: Partial<PrinterConfig>
+  customConfig?: Partial<PrinterConfig>,
+  language: Language = 'en'
 ): Promise<{ success: boolean; mode: string; error?: string }> => {
   const config: PrinterConfig = { ...getStoredPrinterConfig(), ...customConfig };
 
   // 1. If direct hardware mode is configured and connected, try direct thermal ESC/POS
-  if (config.printerMode === 'web_serial' || config.printerMode === 'web_bluetooth') {
+  if (language === 'en' && (config.printerMode === 'web_serial' || config.printerMode === 'web_bluetooth')) {
     const hwSuccess = await printToHardwarePrinter(sale, config, currency);
     if (hwSuccess) {
       return { success: true, mode: config.printerMode };
@@ -452,7 +469,7 @@ export const printReceiptUniversal = async (
 
   // 2. High-reliability isolated hidden iframe print
   try {
-    const htmlContent = buildReceiptHtml(sale, config, currency);
+    const htmlContent = buildReceiptHtml(sale, config, currency, language);
 
     // Remove any previously created print iframe
     const existingIframe = document.getElementById('rayan-pos-print-iframe');

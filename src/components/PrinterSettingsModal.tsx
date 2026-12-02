@@ -22,6 +22,7 @@ import {
   connectWebSerialPrinter,
   connectWebBluetoothPrinter,
   printReceiptUniversal,
+  localizePrinterConfig,
 } from '../utils/printerService';
 import { usePharmacy } from '../context/PharmacyContext';
 import { SaleTransaction } from '../types';
@@ -32,7 +33,7 @@ interface PrinterSettingsModalProps {
 }
 
 export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onClose }) => {
-  const { currency } = usePharmacy();
+  const { currency, t, language } = usePharmacy();
   const [config, setConfig] = useState<PrinterConfig>(getStoredPrinterConfig());
   const [hwStatus, setHwStatus] = useState<string | null>(null);
   const [hwError, setHwError] = useState<string | null>(null);
@@ -49,6 +50,8 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
 
   if (!isOpen) return null;
 
+  const displayConfig = localizePrinterConfig(config, language);
+
   const handleSave = () => {
     savePrinterConfig(config);
     setSaveSuccess(true);
@@ -64,28 +67,28 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
   };
 
   const handleConnectUsb = async () => {
-    setHwStatus('Searching for USB / COM thermal printer...');
+    setHwStatus(t.searchUsbPrinter);
     setHwError(null);
     const res = await connectWebSerialPrinter();
     if (res.success) {
-      setHwStatus(`Connected: ${res.portName}`);
+      setHwStatus(t.printerConnected.replace('{name}', res.portName ?? ''));
       setConfig((prev) => ({ ...prev, printerMode: 'web_serial' }));
     } else {
       setHwStatus(null);
-      setHwError(res.error || 'Connection failed');
+      setHwError(t.printerConnectionFailed);
     }
   };
 
   const handleConnectBluetooth = async () => {
-    setHwStatus('Searching for Bluetooth POS printer...');
+    setHwStatus(t.searchBluetoothPrinter);
     setHwError(null);
     const res = await connectWebBluetoothPrinter();
     if (res.success) {
-      setHwStatus(`Connected: ${res.deviceName}`);
+      setHwStatus(t.printerConnected.replace('{name}', res.deviceName ?? ''));
       setConfig((prev) => ({ ...prev, printerMode: 'web_bluetooth' }));
     } else {
       setHwStatus(null);
-      setHwError(res.error || 'Bluetooth connection failed');
+      setHwError(t.printerConnectionFailed);
     }
   };
 
@@ -96,7 +99,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
       id: 'TEST-001',
       invoiceNumber: 'INV-TEST-001',
       date: new Date().toISOString(),
-      customerName: 'Ahmad Wali (Test Customer)',
+      customerName: t.testCustomer,
       customerPhone: '+93 799 123 456',
       items: [
         {
@@ -131,7 +134,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
     };
 
     try {
-      await printReceiptUniversal(sampleSale, currency, config);
+      await printReceiptUniversal(sampleSale, currency, config, language);
     } catch (e) {
       console.error('Test print failed:', e);
     } finally {
@@ -155,8 +158,8 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
               <Printer className="w-4 h-4" />
             </div>
             <div>
-              <h2 className="text-sm font-bold">POS Thermal Printer & Auto-Print</h2>
-              <p className="text-[11px] text-slate-400">Configure receipt printer, auto-print & paper size</p>
+              <h2 className="text-sm font-bold">{t.printerTitle}</h2>
+              <p className="text-[11px] text-slate-400">{t.printerDescription}</p>
             </div>
           </div>
           <button
@@ -174,10 +177,10 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
             <div className="space-y-0.5">
               <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-rose-600" />
-                <span>Automatic Receipt Printing on Sale</span>
+                <span>{t.printerAuto}</span>
               </span>
               <p className="text-[11px] text-slate-600">
-                Immediately send receipt to connected printer when checkout completes.
+                {t.printerAutoHelp}
               </p>
             </div>
             <label className="relative inline-flex items-center cursor-pointer">
@@ -195,8 +198,9 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
           <div className="space-y-2">
             <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
               <Sliders className="w-3.5 h-3.5 text-slate-600" />
-              <span>Printer Connection Mode</span>
+              <span>{t.printerMode}</span>
             </label>
+            {language !== 'en' && <p className="text-xs text-slate-600">{t.printerHardwareHint}</p>}
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               <button
@@ -209,7 +213,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
                 }`}
               >
                 <Printer className="w-4 h-4 text-emerald-600 mb-1" />
-                <div className="font-bold text-[11px]">System Printer</div>
+                <div className="font-bold text-[11px]">{t.systemPrinter}</div>
                 <div className="text-[10px] text-slate-500">Browser / USB / WiFi</div>
               </button>
 
@@ -223,7 +227,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
                 }`}
               >
                 <Usb className="w-4 h-4 text-rose-600 mb-1" />
-                <div className="font-bold text-[11px]">USB Thermal</div>
+                <div className="font-bold text-[11px]">{t.thermalUsb}</div>
                 <div className="text-[10px] text-slate-500">Direct ESC/POS</div>
               </button>
 
@@ -238,7 +242,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
               >
                 <Bluetooth className="w-4 h-4 text-indigo-600 mb-1" />
                 <div className="font-bold text-[11px]">Bluetooth POS</div>
-                <div className="text-[10px] text-slate-500">Wireless Thermal</div>
+                <div className="text-[10px] text-slate-500">{t.wirelessThermal}</div>
               </button>
             </div>
 
@@ -251,7 +255,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
             {hwError && (
               <div className="p-2.5 bg-amber-50 text-amber-800 border border-amber-200 rounded-xl text-xs flex items-center gap-2">
                 <HelpCircle className="w-4 h-4 text-amber-600 shrink-0" />
-                <span>{hwError} (Falling back to high-reliability system printer)</span>
+                <span>{hwError} {t.printerFallback}</span>
               </div>
             )}
           </div>
@@ -259,26 +263,26 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
           {/* PAPER WIDTH & COPIES */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-800">Paper Width</label>
+              <label className="text-xs font-semibold text-slate-800">{t.printerWidth}</label>
               <select
                 value={config.paperWidth}
                 onChange={(e) => setConfig({ ...config, paperWidth: e.target.value as '80mm' | '58mm' })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               >
-                <option value="80mm">80mm (Standard POS Receipt)</option>
-                <option value="58mm">58mm (Small Mobile Thermal)</option>
+                <option value="80mm">{t.printerStandard}</option>
+                <option value="58mm">{t.printerSmall}</option>
               </select>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-800">Open Cash Drawer</label>
+              <label className="text-xs font-semibold text-slate-800">{t.cashDrawer}</label>
               <select
                 value={config.openCashDrawer ? 'yes' : 'no'}
                 onChange={(e) => setConfig({ ...config, openCashDrawer: e.target.value === 'yes' })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               >
-                <option value="no">Disabled</option>
-                <option value="yes">Pulse Drawer Kick On Print</option>
+                <option value="no">{t.disabledLabel}</option>
+                <option value="yes">{t.cashDrawerOn}</option>
               </select>
             </div>
           </div>
@@ -287,17 +291,17 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
           <div className="border-t border-slate-200 pt-4 space-y-3">
             <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
               <Store className="w-3.5 h-3.5 text-slate-600" />
-              <span>Pharmacy Receipt Header Info</span>
+              <span>{t.receiptHeader}</span>
             </label>
 
             <div className="space-y-2">
               <div>
                 <label className="text-[11px] text-slate-500 flex items-center gap-1 mb-1">
-                  <Store className="w-3 h-3" /> Shop / Pharmacy Name:
+                  <Store className="w-3 h-3" /> {t.shopNameLabel}
                 </label>
                 <input
                   type="text"
-                  value={config.shopName}
+                  value={displayConfig.shopName}
                   onChange={(e) => setConfig({ ...config, shopName: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
@@ -305,11 +309,11 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
 
               <div>
                 <label className="text-[11px] text-slate-500 flex items-center gap-1 mb-1">
-                  <MapPin className="w-3 h-3" /> Address:
+                  <MapPin className="w-3 h-3" /> {t.supFormAddress}
                 </label>
                 <input
                   type="text"
-                  value={config.shopAddress}
+                  value={displayConfig.shopAddress}
                   onChange={(e) => setConfig({ ...config, shopAddress: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
@@ -317,7 +321,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
 
               <div>
                 <label className="text-[11px] text-slate-500 flex items-center gap-1 mb-1">
-                  <Phone className="w-3 h-3" /> Phone Numbers:
+                  <Phone className="w-3 h-3" /> {t.phoneNumbers}
                 </label>
                 <input
                   type="text"
@@ -329,11 +333,11 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
 
               <div>
                 <label className="text-[11px] text-slate-500 flex items-center gap-1 mb-1">
-                  <FileText className="w-3 h-3" /> Return Policy / Receipt Footer:
+                  <FileText className="w-3 h-3" /> {t.receiptFooter}
                 </label>
                 <input
                   type="text"
-                  value={config.footerNote}
+                  value={displayConfig.footerNote}
                   onChange={(e) => setConfig({ ...config, footerNote: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
@@ -349,7 +353,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
               type="button"
               onClick={handleResetDefaults}
               className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
-              title="Reset to defaults"
+              title={t.resetDefaults}
             >
               <RotateCcw className="w-4 h-4" />
             </button>
@@ -360,7 +364,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
               className="px-3 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-xl text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer"
             >
               <Printer className="w-3.5 h-3.5 text-emerald-400" />
-              <span>{isTesting ? 'Sending...' : 'Test Print Receipt'}</span>
+              <span>{isTesting ? t.sendingStatus : t.testPrint}</span>
             </button>
           </div>
 
@@ -370,7 +374,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
               onClick={onClose}
               className="px-3.5 py-2 bg-white hover:bg-slate-100 border border-slate-200 text-slate-700 rounded-xl text-xs font-semibold transition-colors cursor-pointer"
             >
-              Cancel
+              {t.invCancel}
             </button>
             <button
               type="button"
@@ -378,7 +382,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
               className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs"
             >
               {saveSuccess ? <Check className="w-4 h-4" /> : null}
-              <span>{saveSuccess ? 'Saved!' : 'Save Settings'}</span>
+              <span>{saveSuccess ? t.savedStatus : t.saveSettings}</span>
             </button>
           </div>
         </div>

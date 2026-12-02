@@ -1,6 +1,10 @@
+import { copy } from './extra';
 import { Language } from '../types';
 
-export interface Translations {
+type Extra = Record<keyof typeof copy, string>;
+const extra = (index: 0 | 1 | 2) => Object.fromEntries(Object.entries(copy).map(([key, values]) => [key, values[index]])) as Extra;
+
+export interface Translations extends Extra {
   // App & Header
   appName: string;
   appSubtitle: string;
@@ -543,7 +547,6 @@ export interface Translations {
   authSignInBtn: string;
   authSigningIn: string;
   authRememberMe: string;
-  authDemoCredentials: string;
   authInvalidCredentials: string;
   authLogout: string;
   authCurrentUser: string;
@@ -551,6 +554,7 @@ export interface Translations {
 
 export const translations: Record<Language, Translations> = {
   en: {
+    ...extra(0),
     appName: 'Rayan MediStore',
     appSubtitle: 'Pharmacy & Inventory Management',
     systemOnline: 'System Online',
@@ -1078,13 +1082,13 @@ export const translations: Record<Language, Translations> = {
     authSignInBtn: 'Sign In',
     authSigningIn: 'Signing in...',
     authRememberMe: 'Keep me signed in',
-    authDemoCredentials: '',
     authInvalidCredentials: 'The email or password you entered is incorrect. Please try again.',
     authLogout: 'Sign Out',
     authCurrentUser: 'Logged in as',
   },
 
   da: {
+    ...extra(1),
     appName: 'سیستم مدیریت ادویه رایان',
     appSubtitle: 'سیستم مدیریت ادویه، فروشات و حسابداری دواخانه',
     systemOnline: 'سیستم آنلاین و فعال',
@@ -1612,13 +1616,13 @@ export const translations: Record<Language, Translations> = {
     authSignInBtn: 'ورود به سیستم',
     authSigningIn: 'در حال ورود...',
     authRememberMe: 'مرا به خاطر بسپار',
-    authDemoCredentials: '',
     authInvalidCredentials: 'ایمیل آدرس یا رمز عبور وارد شده نادرست است. لطفاً دوباره کوشش نمایید.',
     authLogout: 'خروج از حساب',
     authCurrentUser: 'کاربر فعال',
   },
 
   ps: {
+    ...extra(2),
     appName: 'د رایان میډي‌سټور درملتون',
     appSubtitle: 'د درملو، خرڅلاو او مالي حسابونو د مدیریت سیسټم',
     systemOnline: 'سیسټم فعال او آنلاین دی',
@@ -2146,7 +2150,6 @@ export const translations: Record<Language, Translations> = {
     authSignInBtn: 'سیسټم ته ننوتل',
     authSigningIn: 'د ننوتلو په حال کې...',
     authRememberMe: 'ما په یاد وساته',
-    authDemoCredentials: '',
     authInvalidCredentials: 'داخل شوی برېښنالیک یا رمز ناسم دی. مهرباني وکړئ بیا هڅه وکړئ.',
     authLogout: 'له حساب څخه وتل',
     authCurrentUser: 'فعال کارن',

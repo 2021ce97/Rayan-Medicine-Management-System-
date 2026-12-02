@@ -16,13 +16,12 @@ import { CustomersView } from './components/CustomersView';
 import { SuppliersView } from './components/SuppliersView';
 import { AccountsView } from './components/AccountsView';
 import { ExpensesView } from './components/ExpensesView';
-import { SarafiBankView } from './components/SarafiBankView';
 import { LoginView } from './components/LoginView';
 import { ReceiptModal } from './components/ReceiptModal';
 import { Product, SaleTransaction } from './types';
 
 const MainLayout: React.FC = () => {
-  const { currentPage, setCurrentPage, currentUser, sync } = usePharmacy();
+  const { currentPage, setCurrentPage, currentUser, sync, t } = usePharmacy();
   const [activeReceiptSale, setActiveReceiptSale] = useState<SaleTransaction | null>(null);
   const [restockProduct, setRestockProduct] = useState<Product | null>(null);
 
@@ -45,8 +44,8 @@ const MainLayout: React.FC = () => {
     return (
       <main className="mx-auto max-w-lg space-y-4 p-6">
         <Header />
-        <p role={sync.error ? 'alert' : 'status'}>{sync.error || 'Loading pharmacy records…'}</p>
-        {sync.error && <button className="form-secondary" onClick={sync.reload}>Try again</button>}
+        <p role={sync.error ? 'alert' : 'status'}>{sync.error ? t[sync.error] : t.loadingWorkspace}</p>
+        {sync.error && <button className="form-secondary" onClick={sync.reload}>{t.retry}</button>}
       </main>
     );
   }
@@ -81,8 +80,6 @@ const MainLayout: React.FC = () => {
         return <AccountsView />;
       case 'expenses':
         return <ExpensesView />;
-      case 'sarafi-bank':
-        return <SarafiBankView />;
       default:
         return <DashboardView />;
     }
@@ -98,16 +95,16 @@ const MainLayout: React.FC = () => {
         <main key={currentPage} ref={mainRef} id="main-content-scroll" className="flex-1 min-w-0 pb-12 px-3 sm:px-6 pt-4 sm:pt-6">
           {sync.canImport && currentPage === 'home' && (
             <section className="mx-auto mb-4 max-w-[68rem] rounded-xl border border-sky-200 bg-white p-4">
-              <p className="mb-2 text-sm">This browser has older pharmacy records. Import them into your empty workspace to sync them across devices.</p>
+              <p className="mb-2 text-sm">{t.importDescription}</p>
               <button type="button" className="form-secondary" onClick={() => {
-                if (window.confirm('Import this browser’s pharmacy records into your Supabase workspace?')) sync.importLegacy();
-              }}>Import browser records</button>
+                if (window.confirm(t.importConfirm)) sync.importLegacy();
+              }}>{t.importRecords}</button>
             </section>
           )}
           {sync.error && (
             <section role="alert" className="mx-auto mb-4 max-w-[68rem] rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900">
-              <p>{sync.error}</p>
-              <button type="button" className="mt-2 underline" onClick={sync.clearError}>Dismiss</button>
+              <p>{t[sync.error]}</p>
+              <button type="button" className="mt-2 underline" onClick={sync.clearError}>{t.dismissNotice}</button>
             </section>
           )}
           <ModuleHeading />
@@ -115,7 +112,7 @@ const MainLayout: React.FC = () => {
         </main>
       </div>
       {sync.saving && <div className="fixed inset-0 z-[100] grid place-items-center bg-slate-900/25">
-        <p role="status" className="rounded-xl bg-white px-5 py-3 font-semibold shadow">Saving pharmacy records…</p>
+        <p role="status" className="rounded-xl bg-white px-5 py-3 font-semibold shadow">{t.savingWorkspace}</p>
       </div>}
 
 

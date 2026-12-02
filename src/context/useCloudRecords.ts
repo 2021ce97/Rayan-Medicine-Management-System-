@@ -37,7 +37,7 @@ function legacyRecords(): Records | null {
 export function useCloudRecords(owner: string | undefined) {
   const [remote, setRemote] = useState<Workspace | null>(null);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<'workspaceReadFailed' | 'workspaceConflict' | 'workspaceSaveUnknown' | ''>('');
   const [reload, setReload] = useState(0);
   const [legacy] = useState(legacyRecords);
   const workspace = useRef<Workspace | null>(null);
@@ -77,7 +77,7 @@ export function useCloudRecords(owner: string | undefined) {
       } catch (failure) {
         if (active.current !== generation || queue.current || workspace.current !== starting) return;
         console.error('Workspace read failed', failure);
-        if (!workspace.current) setError('The pharmacy workspace could not be loaded. Check the Supabase setup and try again.');
+        if (!workspace.current) setError('workspaceReadFailed');
       }
     };
     void refresh(true);
@@ -129,14 +129,14 @@ export function useCloudRecords(owner: string | undefined) {
         setRemote(latest.data);
         if (latest.data.mutation_id !== mutation) {
           setError(result.error
-            ? 'The save could not be confirmed. Check the refreshed records before retrying.'
-            : 'Another device changed the workspace first. Your change was not saved. Review the refreshed records and try again.');
+            ? 'workspaceSaveUnknown'
+            : 'workspaceConflict');
         }
         return latest.data.mutation_id === mutation;
       } catch (failure) {
         if (active.current !== generation) return;
         console.error('Workspace save failed', failure);
-        setError('The save could not be confirmed. Reconnect and reload the workspace before retrying.');
+        setError('workspaceSaveUnknown');
         return false;
       } finally {
         if (active.current === generation) {

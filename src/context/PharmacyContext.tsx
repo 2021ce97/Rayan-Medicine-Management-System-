@@ -165,9 +165,9 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const login = async (email: string, password = '') => {
-    if (!supabase) return { success: false, error: 'Supabase configuration is missing for this deployment.' };
+    if (!supabase) return { success: false, error: t.authMissingConfig };
     const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (error) return { success: false, error: error.status && error.status >= 500 ? 'Sign-in is unavailable. Try again shortly.' : t.authInvalidCredentials };
+    if (error) return { success: false, error: error.status && error.status >= 500 ? t.authUnavailable : t.authInvalidCredentials };
     setCurrentPage('home');
     return { success: true };
   };
