@@ -1085,7 +1085,7 @@ export const translations: Record<Language, Translations> = {
   },
 
   da: {
-    appName: 'دواخانه رایان مدی‌استور',
+    appName: 'سیستم مدیریت ادویه رایان',
     appSubtitle: 'سیستم مدیریت ادویه، فروشات و حسابداری دواخانه',
     systemOnline: 'سیستم آنلاین و فعال',
     resetData: 'تنظیم مجدد معلومات',
@@ -1605,7 +1605,7 @@ export const translations: Record<Language, Translations> = {
     sarafiBadgeFull: 'سیستم ارتباطی صرافی و حسابات بانکی دواخانه',
 
     // Authentication & Login
-    authLoginTitle: 'دواخانه رایان مدی‌استور',
+    authLoginTitle: 'سیستم مدیریت ادویه رایان',
     authLoginSubtitle: 'جهت دسترسی به سیستم مدیریت ادویه، فروشات و حسابداری وارد شوید',
     authEmailLabel: 'ایمیل آدرس',
     authPasswordLabel: 'رمز عبور',

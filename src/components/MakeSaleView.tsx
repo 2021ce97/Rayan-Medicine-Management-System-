@@ -203,7 +203,7 @@ export const MakeSaleView: React.FC = () => {
   const automaticProfit = netPayable - totalCost;
 
   // Complete Sale and Checkout
-  const handleCompleteSale = (e: React.FormEvent) => {
+  const handleCompleteSale = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage(null);
     setSuccessNotification(null);
@@ -229,7 +229,7 @@ export const MakeSaleView: React.FC = () => {
       profit: item.profit,
     }));
 
-    const recorded = recordSale({
+    const recorded = await recordSale({
       priceCurrency, exchangeRate: rate,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim() || '-',
@@ -242,6 +242,10 @@ export const MakeSaleView: React.FC = () => {
       notes: notes.trim() || undefined,
     });
 
+    if (!recorded) {
+      setErrorMessage('The sale was not confirmed. Review current stock and the sales list before trying again.');
+      return;
+    }
     setCompletedSale(recorded);
 
     // Auto-Print Receipt if enabled

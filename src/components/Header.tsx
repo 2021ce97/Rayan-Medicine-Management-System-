@@ -27,7 +27,6 @@ export const Header: React.FC<HeaderProps> = () => {
     t,
     products,
     logout,
-    resetToSampleData,
     isRtl,
   } = usePharmacy();
   const [showAlerts, setShowAlerts] = useState(false);
@@ -220,9 +219,6 @@ export const Header: React.FC<HeaderProps> = () => {
           <div className="support-row"><strong className="studio-mark" aria-hidden="true">R</strong><div><small>{copy.by}</small><strong>Rayan Tech Solutions</strong></div></div>
           <a className="support-row website" href="https://rayan-tech-solution.tech" target="_blank" rel="noopener noreferrer"><Globe size={21} /><div><strong>{copy.web}</strong><bdi>rayan-tech-solution.tech</bdi></div></a>
           <a className="support-row whatsapp" href="https://wa.me/93772309782" target="_blank" rel="noopener noreferrer"><MessageCircle size={21} /><div><strong>{copy.chat}</strong><bdi dir="ltr">+93 77 230 9782</bdi></div></a>
-          <details className="support-settings"><summary>{copy.settings}</summary><button id="reset-sample-data-btn" type="button" onClick={() => {
-            if (window.confirm(t.resetConfirm)) { resetToSampleData(); setShowSupport(false); }
-          }}>{t.resetData}</button></details>
         </div>
       </FormDialog>}
     </header>

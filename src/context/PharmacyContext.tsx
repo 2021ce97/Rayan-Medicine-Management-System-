@@ -1,3 +1,5 @@
+import { supabase } from '../utils/supabase';
+import { useCloudRecords } from './useCloudRecords';
 import { currencyOf, customerBalance, emptyCustomerBalance, money, roundMoney, saveCustomerBalance, saveSupplierBalance, supplierBalance } from '../utils/money';
 import type { Currency, PurchasePosting } from '../types';
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -15,17 +17,6 @@ import {
   User,
 } from '../types';
 import { translations, Translations } from '../translations';
-import {
-  INITIAL_BRANDS,
-  INITIAL_CATEGORIES,
-  INITIAL_CUSTOMERS,
-  INITIAL_EXPENSES,
-  INITIAL_PRODUCTS,
-  INITIAL_SALES,
-  INITIAL_SUPPLIERS,
-  INITIAL_USER,
-  DEMO_CREDENTIALS,
-} from '../data/initialData';
 
 // ==========================================
 // Pharmacy Context State & Methods Interface
@@ -48,7 +39,7 @@ interface PharmacyContextType {
   // Authentication State & Actions (Single Role)
   currentUser: User | null;
   isAuthenticated: boolean;
-  login: (email: string, password?: string) => { success: boolean; error?: string };
+  login: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
 
   // Inventory & Products
@@ -90,7 +81,7 @@ interface PharmacyContextType {
     amountPaid: number;
     paymentMethod: 'Cash' | 'Bank' | 'Sarafi' | 'Credit';
     notes?: string;
-  }) => SaleTransaction;
+  }) => Promise<SaleTransaction | null>;
 
   // Customer Ledger & Balances
   customers: Customer[];
@@ -112,7 +103,7 @@ interface PharmacyContextType {
   deleteExpense: (id: string) => void;
 
   // Utility & Helper Methods
-  resetToSampleData: () => void;
+  sync: ReturnType<typeof useCloudRecords>;
   formatMoney: (amount: number, currency?: Currency) => string;
 }
 
@@ -141,8 +132,9 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   useEffect(() => {
     document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
     document.documentElement.lang = language;
+    document.title = t.appName;
     localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}language`, language);
-  }, [language, isRtl]);
+  }, [language, isRtl, t.appName]);
 
   const [theme, setTheme] = useState<Theme>('light');
 
@@ -158,100 +150,48 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // ----------------------------------------------------
   // 2. Simple Authentication State & Actions
   // ----------------------------------------------------
-  const [currentUser, setCurrentUser] = useState<User | null>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}currentUser`);
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        return null;
-      }
-    }
-    return null;
-  });
-
+  const [currentUser, setCurrentUser] = useState<User | null>(null);
+  const sync = useCloudRecords(currentUser?.id);
   const isAuthenticated = currentUser !== null;
-
   useEffect(() => {
-    if (currentUser) {
-      localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}currentUser`, JSON.stringify(currentUser));
-    } else {
-      localStorage.removeItem(`${LOCAL_STORAGE_KEY_PREFIX}currentUser`);
-    }
-  }, [currentUser]);
+    const listener = supabase?.auth.onAuthStateChange((_event, session) => {
+      const user = session?.user;
+      setCurrentUser(user ? {
+        id: user.id, email: user.email ?? '', name: user.user_metadata.full_name || user.email || 'Pharmacy',
+        createdAt: user.created_at,
+      } : null);
+    });
+    return () => listener?.data.subscription.unsubscribe();
+  }, []);
 
-  const login = (email: string, password?: string): { success: boolean; error?: string } => {
-    const cleanEmail = email.trim().toLowerCase();
-    const cleanPassword = password ? password.trim() : '';
-
-    if (!cleanEmail) {
-      return { success: false, error: 'Please enter your email address' };
-    }
-
-    if (!cleanPassword) {
-      return { success: false, error: 'Please enter your password' };
-    }
-
-    // Validate credentials (user1@gmail.com / Admin123)
-    if (
-      cleanEmail === DEMO_CREDENTIALS.email.toLowerCase() &&
-      cleanPassword === DEMO_CREDENTIALS.password
-    ) {
-      const userSession: User = {
-        ...INITIAL_USER,
-        lastLogin: new Date().toLocaleString(),
-      };
-      setCurrentPage('home');
-      setCurrentUser(userSession);
-      return { success: true };
-    }
-
-    return {
-      success: false,
-      error: t.authInvalidCredentials || 'Invalid email or password. Please try again.',
-    };
+  const login = async (email: string, password = '') => {
+    if (!supabase) return { success: false, error: 'Supabase configuration is missing for this deployment.' };
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) return { success: false, error: error.status && error.status >= 500 ? 'Sign-in is unavailable. Try again shortly.' : t.authInvalidCredentials };
+    setCurrentPage('home');
+    return { success: true };
   };
 
   const logout = () => {
+    if (sync.saving) return;
     setCurrentPage('home');
-    setCurrentUser(null);
+    void supabase?.auth.signOut({ scope: 'local' });
   };
 
-  // ----------------------------------------------------
-  // 3. Inventory & Drug Database State
-  // ----------------------------------------------------
-  const [products, setProducts] = useState<Product[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}products`);
-    return saved ? JSON.parse(saved) : INITIAL_PRODUCTS;
-  });
-
-  const [categories, setCategories] = useState<Category[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}categories`);
-    return saved ? JSON.parse(saved) : INITIAL_CATEGORIES;
-  });
-
-  const [brands, setBrands] = useState<Brand[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}brands`);
-    return saved ? JSON.parse(saved) : INITIAL_BRANDS;
-  });
-
-  useEffect(() => {
-    localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}products`, JSON.stringify(products));
-  }, [products]);
-
-  useEffect(() => {
-    localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}categories`, JSON.stringify(categories));
-  }, [categories]);
-
-  useEffect(() => {
-    localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}brands`, JSON.stringify(brands));
-  }, [brands]);
+  const { products, categories, brands, customers, suppliers, sales, expenses } = sync.records;
+  const setProducts = sync.set('products');
+  const setCategories = sync.set('categories');
+  const setBrands = sync.set('brands');
+  const setCustomers = sync.set('customers');
+  const setSuppliers = sync.set('suppliers');
+  const setSales = sync.set('sales');
+  const setExpenses = sync.set('expenses');
 
   // Inventory Actions
   const addProduct = (productData: Omit<Product, 'id' | 'createdAt'>, posting: PurchasePosting = 'stock'): Product => {
     const newProduct: Product = {
       ...productData,
-      id: `prod-${Date.now()}`,
+      id: `prod-${crypto.randomUUID()}`,
       createdAt: new Date().toISOString().split('T')[0],
       updatedAt: new Date().toISOString().split('T')[0],
     };
@@ -301,7 +241,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const exists = categories.some((c) => c.name.toLowerCase() === name.trim().toLowerCase());
     if (exists) return;
     const newCat: Category = {
-      id: `cat-${Date.now()}`,
+      id: `cat-${crypto.randomUUID()}`,
       name: name.trim(),
     };
     setCategories((prev) => [...prev, newCat]);
@@ -316,7 +256,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const exists = brands.some((b) => b.name.toLowerCase() === name.trim().toLowerCase());
     if (exists) return;
     const newBrand: Brand = {
-      id: `brand-${Date.now()}`,
+      id: `brand-${crypto.randomUUID()}`,
       name: name.trim(),
     };
     setBrands((prev) => [...prev, newBrand]);
@@ -329,19 +269,10 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // ----------------------------------------------------
   // 4. Customers State & Ledger
   // ----------------------------------------------------
-  const [customers, setCustomers] = useState<Customer[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}customers`);
-    return saved ? JSON.parse(saved) : INITIAL_CUSTOMERS;
-  });
-
-  useEffect(() => {
-    localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}customers`, JSON.stringify(customers));
-  }, [customers]);
-
   const addCustomer = (customerData: Omit<Customer, 'id' | 'totalOrders' | 'totalSpent' | 'receivedMoney' | 'pendingMoney' | 'lastPurchaseDate' | 'createdAt'>) => {
     const newCustomer: Customer = {
       ...customerData,
-      id: `cust-${Date.now()}`,
+      id: `cust-${crypto.randomUUID()}`,
       totalOrders: 0,
       totalSpent: 0,
       receivedMoney: 0,
@@ -374,19 +305,10 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // ----------------------------------------------------
   // 5. Suppliers State & Payables
   // ----------------------------------------------------
-  const [suppliers, setSuppliers] = useState<Supplier[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}suppliers`);
-    return saved ? JSON.parse(saved) : INITIAL_SUPPLIERS;
-  });
-
-  useEffect(() => {
-    localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}suppliers`, JSON.stringify(suppliers));
-  }, [suppliers]);
-
   const addSupplier = (supplierData: Omit<Supplier, 'id' | 'totalPurchased' | 'totalPaid' | 'balanceOwed' | 'createdAt'>): Supplier => {
     const newSupplier: Supplier = {
       ...supplierData,
-      id: `sup-${Date.now()}`,
+      id: `sup-${crypto.randomUUID()}`,
       totalPurchased: 0,
       totalPaid: 0,
       balanceOwed: 0,
@@ -433,16 +355,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // ----------------------------------------------------
   // 6. Point of Sale (POS) Sales Transactions
   // ----------------------------------------------------
-  const [sales, setSales] = useState<SaleTransaction[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}sales`);
-    return saved ? JSON.parse(saved) : INITIAL_SALES;
-  });
-
-  useEffect(() => {
-    localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}sales`, JSON.stringify(sales));
-  }, [sales]);
-
-  const recordSale = (saleData: {
+  const recordSale = async (saleData: {
     priceCurrency?: Currency;
     exchangeRate?: number;
     currency?: Currency;
@@ -464,7 +377,8 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     amountPaid: number;
     paymentMethod: 'Cash' | 'Bank' | 'Sarafi' | 'Credit';
     notes?: string;
-  }): SaleTransaction => {
+  }): Promise<SaleTransaction | null> => {
+    if (saleData.items.some(item => !products.some(product => product.id === item.productId && product.quantity >= item.quantity))) return null;
     const currency = currencyOf(saleData);
     const netTotal = Math.max(0, roundMoney(saleData.totalSoldPrice - saleData.discountAmount));
     const remainingAmount = Math.max(0, roundMoney(netTotal - saleData.amountPaid));
@@ -472,10 +386,10 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const profit = roundMoney(netTotal - totalCost);
 
     const newSale: SaleTransaction = {
-      id: `sale-${Date.now()}`,
+      id: `sale-${crypto.randomUUID()}`,
       currency,
       priceCurrency: saleData.priceCurrency, exchangeRate: saleData.exchangeRate,
-      invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
+      invoiceNumber: `INV-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
       date: new Date().toISOString(),
       customerName: saleData.customerName || 'Walk-in Patient',
       customerPhone: saleData.customerPhone || 'N/A',
@@ -516,7 +430,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
         const date = newSale.date.slice(0, 10);
         const customer: Customer = prevCustomers[existingIndex] ?? {
-          id: 'cust-' + Date.now(), name: saleData.customerName.trim(), phone: saleData.customerPhone || 'N/A',
+          id: 'cust-' + crypto.randomUUID(), name: saleData.customerName.trim(), phone: saleData.customerPhone || 'N/A',
           email: saleData.customerEmail, createdAt: date, lastPurchaseDate: date, ...emptyCustomerBalance,
         };
         const balance = customerBalance(customer, currency);
@@ -529,25 +443,16 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     setSales((prev) => [newSale, ...prev]);
-    return newSale;
+    return (await sync.committed()) ? newSale : null;
   };
 
   // ----------------------------------------------------
   // 7. Shop Expenses State & Actions
   // ----------------------------------------------------
-  const [expenses, setExpenses] = useState<Expense[]>(() => {
-    const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}expenses`);
-    return saved ? JSON.parse(saved) : INITIAL_EXPENSES;
-  });
-
-  useEffect(() => {
-    localStorage.setItem(`${LOCAL_STORAGE_KEY_PREFIX}expenses`, JSON.stringify(expenses));
-  }, [expenses]);
-
   const addExpense = (expenseData: Omit<Expense, 'id'>) => {
     const newExpense: Expense = {
       ...expenseData,
-      id: `exp-${Date.now()}`,
+      id: `exp-${crypto.randomUUID()}`,
     };
     setExpenses((prev) => [newExpense, ...prev]);
   };
@@ -559,17 +464,6 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // ----------------------------------------------------
   // 8. Utility & Reset Methods
   // ----------------------------------------------------
-  const resetToSampleData = () => {
-    setProducts(INITIAL_PRODUCTS);
-    setCategories(INITIAL_CATEGORIES);
-    setBrands(INITIAL_BRANDS);
-    setCustomers(INITIAL_CUSTOMERS);
-    setSuppliers(INITIAL_SUPPLIERS);
-    setSales(INITIAL_SALES);
-    setExpenses(INITIAL_EXPENSES);
-    setCurrentUser(INITIAL_USER);
-  };
-
   return (
     <PharmacyContext.Provider
       value={{
@@ -615,7 +509,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         paySupplierDue,
         addExpense,
         deleteExpense,
-        resetToSampleData,
+        sync,
         formatMoney: money,
       }}
     >

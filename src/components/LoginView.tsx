@@ -20,12 +20,21 @@ export const LoginView: React.FC = () => {
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string>();
+  const [signingIn, setSigningIn] = useState(false);
   const copy = signInCopy[language];
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const result = login(email, password);
-    setErrorMessage(result.success ? undefined : result.error || t.authInvalidCredentials);
+    setSigningIn(true);
+    setErrorMessage(undefined);
+    try {
+      const result = await login(email, password);
+      if (!result.success) setErrorMessage(result.error || t.authInvalidCredentials);
+    } catch {
+      setErrorMessage('Unable to reach Supabase. Check your connection and try again.');
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   return (
@@ -78,7 +87,7 @@ export const LoginView: React.FC = () => {
               </button>
             </div>
 
-            <button id="login-submit-btn" className="login-submit" type="submit">
+            <button id="login-submit-btn" className="login-submit" type="submit" disabled={signingIn} aria-busy={signingIn}>
               {t.authSignInBtn}
               <ArrowRight size={19} aria-hidden="true" className={isRtl ? 'rotate-180' : ''} />
             </button>
