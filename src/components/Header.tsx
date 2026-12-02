@@ -1,3 +1,4 @@
+import { FormDialog } from './FormDialog';
 import React, { useState } from 'react';
 import {
   Bell,
@@ -5,7 +6,7 @@ import {
   Clock,
 
   LogOut,
-  ChevronDown,
+  CircleHelp, Globe, MessageCircle,
   House,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
@@ -21,19 +22,22 @@ export const Header: React.FC<HeaderProps> = () => {
   const {
     currentPage,
     setCurrentPage,
-    currency,
-    setCurrency,
     language,
     setLanguage,
     t,
     products,
-    currentUser,
     logout,
     resetToSampleData,
     isRtl,
   } = usePharmacy();
   const [showAlerts, setShowAlerts] = useState(false);
-  const [showUserMenu, setShowUserMenu] = useState(false);
+  const [showSupport, setShowSupport] = useState(false);
+
+  const copy = {
+    en: { title: 'About & Support', by: 'Developed by', web: 'Company website', chat: 'Technical support on WhatsApp', settings: 'Data settings' },
+    da: { title: 'درباره و پشتیبانی', by: 'توسعه‌دهنده', web: 'وب‌سایت شرکت', chat: 'پشتیبانی تخنیکی در واتساپ', settings: 'تنظیمات داده‌ها' },
+    ps: { title: 'په اړه او ملاتړ', by: 'جوړوونکی', web: 'د شرکت وېبپاڼه', chat: 'په واټس‌اپ تخنیکي ملاتړ', settings: 'د معلوماتو امستنې' },
+  }[language];
 
   // Compute Alerts
   const lowStockItems = products.filter((p) => p.quantity <= p.lowStockThreshold);
@@ -109,31 +113,13 @@ export const Header: React.FC<HeaderProps> = () => {
           ))}
         </div>
 
-        {/* Currency Switcher (compact on mobile) */}
-        <div id="currency-switcher-group" className="hidden xl:flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-1 border border-slate-200 dark:border-slate-700 text-xs">
-          {(['AFN', 'USD', 'PKR'] as const).map((curr) => (
-            <button
-              key={curr}
-              id={`currency-btn-${curr}`}
-              onClick={() => setCurrency(curr)}
-              className={`px-2 py-1 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                currency === curr
-                  ? 'bg-white dark:bg-slate-700 text-slate-900 dark:text-white shadow-xs border border-slate-200 dark:border-slate-600 font-bold'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
-              }`}
-            >
-              {curr}
-            </button>
-          ))}
-        </div>
-
         {/* Alerts Dropdown Button */}
         <div className="relative">
           <button
             id="header-alerts-toggle-btn" aria-expanded={showAlerts} aria-label={t.notifications}
             onClick={() => {
               setShowAlerts(!showAlerts);
-              setShowUserMenu(false);
+              setShowSupport(false);
             }}
             className="p-1.5 sm:p-2 text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors relative border border-slate-200 dark:border-slate-700 cursor-pointer"
             title={t.notifications}
@@ -224,105 +210,21 @@ export const Header: React.FC<HeaderProps> = () => {
           )}
         </div>
 
-        {/* User Profile & Sign Out */}
-        {currentUser && (
-          <div className="relative">
-            <button
-              id="header-user-menu-btn" aria-expanded={showUserMenu} aria-label={currentUser.name}
-              onClick={() => {
-                setShowUserMenu(!showUserMenu);
-                setShowAlerts(false);
-              }}
-              className="flex items-center gap-1.5 sm:gap-2 p-1 sm:pl-2 sm:pr-2.5 sm:py-1.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-xl transition-all cursor-pointer"
-            >
-              <img
-                src={
-                  currentUser.avatarUrl ||
-                  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-                }
-                alt={currentUser.name}
-                className="w-7 h-7 rounded-lg object-cover ring-1 ring-slate-300 dark:ring-slate-700"
-              />
-              <div className="text-left hidden lg:block">
-                <div className="text-xs font-bold text-slate-800 dark:text-slate-200 leading-tight">
-                  {currentUser.name}
-                </div>
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-                  {currentUser.email}
-                </div>
-              </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-400 ml-0.5 hidden sm:block" />
-            </button>
-
-            {/* User Dropdown Menu */}
-            {showUserMenu && (
-              <div
-                id="user-profile-dropdown"
-                className={`absolute mt-2 w-64 max-w-[calc(100vw-24px)] bg-white dark:bg-slate-900 rounded-2xl shadow-2xl border border-slate-200 dark:border-slate-800 py-2 z-50 animate-in fade-in slide-in-from-top-2 ${
-                  isRtl ? 'left-0 sm:left-0' : 'right-0 sm:right-0'
-                }`}
-              >
-                {/* Active User Header */}
-                <div className="px-4 py-3 border-b border-slate-100 dark:border-slate-800 flex items-center gap-3 bg-slate-50/70 dark:bg-slate-800/70">
-                  <img
-                    src={
-                      currentUser.avatarUrl ||
-                      'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80'
-                    }
-                    alt={currentUser.name}
-                    className="w-10 h-10 rounded-xl object-cover ring-1 ring-slate-300 dark:ring-slate-700"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-xs font-bold text-slate-900 dark:text-white truncate">
-                      {currentUser.name}
-                    </div>
-                    <div className="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-                      {currentUser.email}
-                    </div>
-                  </div>
-                </div>
-
-                <label className="workspace-profile-currency flex items-center justify-between gap-2 px-4 pt-3 text-xs font-semibold xl:hidden">
-                  {({ en: 'Currency', da: 'واحد پول', ps: 'اسعار' })[language]}
-                  <select value={currency} onChange={(event) => setCurrency(event.target.value as typeof currency)}
-                    className="rounded-lg border border-slate-200 bg-white px-2 py-2">
-                    {(['AFN', 'USD', 'PKR'] as const).map((option) => <option key={option}>{option}</option>)}
-                  </select>
-                </label>
-
-                <div className="px-2 pt-2">
-                  <button id="reset-sample-data-btn" type="button"
-                    className="w-full rounded-xl px-3 py-2 text-start text-xs font-semibold text-slate-600 hover:bg-slate-100"
-                    onClick={() => {
-                      if (window.confirm(t.resetConfirm)) {
-                        resetToSampleData();
-                        setShowUserMenu(false);
-                      }
-                    }}>
-                    {t.resetData}
-                  </button>
-                </div>
-
-                {/* Logout Action */}
-                <div className="p-2">
-                  <button
-                    id="header-logout-btn"
-                    onClick={() => {
-                      setShowUserMenu(false);
-                      logout();
-                    }}
-                    className="w-full px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 rounded-xl flex items-center justify-center gap-2 transition-colors cursor-pointer"
-                  >
-                    <LogOut className="w-3.5 h-3.5" />
-                    <span>{t.authLogout || 'Sign Out'}</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+        <button type="button" id="header-support-btn" className="header-square" title={copy.title} aria-label={copy.title}
+          onClick={() => { setShowAlerts(false); setShowSupport(true); }}><CircleHelp size={18} /></button>
+        <button type="button" id="header-logout-btn" className="header-square" title={t.authLogout} aria-label={t.authLogout}
+          onClick={logout}><LogOut size={18} /></button>
       </div>
+      {showSupport && <FormDialog title={copy.title} Icon={CircleHelp} closeLabel={t.closeDocument} onClose={() => setShowSupport(false)}>
+        <div className="support-body">
+          <div className="support-row"><strong className="studio-mark" aria-hidden="true">R</strong><div><small>{copy.by}</small><strong>Rayan Tech Solutions</strong></div></div>
+          <a className="support-row website" href="https://rayan-tech-solution.tech" target="_blank" rel="noopener noreferrer"><Globe size={21} /><div><strong>{copy.web}</strong><bdi>rayan-tech-solution.tech</bdi></div></a>
+          <a className="support-row whatsapp" href="https://wa.me/93772309782" target="_blank" rel="noopener noreferrer"><MessageCircle size={21} /><div><strong>{copy.chat}</strong><bdi dir="ltr">+93 77 230 9782</bdi></div></a>
+          <details className="support-settings"><summary>{copy.settings}</summary><button id="reset-sample-data-btn" type="button" onClick={() => {
+            if (window.confirm(t.resetConfirm)) { resetToSampleData(); setShowSupport(false); }
+          }}>{t.resetData}</button></details>
+        </div>
+      </FormDialog>}
     </header>
   );
-
 };

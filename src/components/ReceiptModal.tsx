@@ -1,3 +1,4 @@
+import { currencyOf, money } from '../utils/money';
 import React, { useState } from 'react';
 import { X, Printer, CheckCircle2, Pill, FileDown, Check, Settings2 } from 'lucide-react';
 import { SaleTransaction } from '../types';
@@ -12,7 +13,9 @@ interface ReceiptModalProps {
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => {
-  const { formatMoney, currency, t } = usePharmacy();
+  const { t } = usePharmacy();
+  const currency = currencyOf(sale);
+  const formatMoney = (amount: number) => money(amount, currency);
   const [isPdfGenerating, setIsPdfGenerating] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);

@@ -1,3 +1,5 @@
+import type { Currency } from '../types';
+import { CurrencyField } from './CurrencyField';
 import React, { useState, useMemo } from 'react';
 import {
   Receipt,
@@ -20,9 +22,11 @@ export const ExpensesView: React.FC = () => {
     addExpense,
     deleteExpense,
     formatMoney,
-    currency,
+    setCurrency,
     t,
   } = usePharmacy();
+
+  const [expenseCurrency, setExpenseCurrency] = useState<Currency>('AFN');
 
   // Form State (Purpose, Who is taking, How much, Category, Date, Notes)
   const [purpose, setPurpose] = useState('');
@@ -85,6 +89,7 @@ export const ExpensesView: React.FC = () => {
     if (!purpose.trim() || !spentBy.trim() || amount === '' || Number(amount) <= 0) return;
 
     addExpense({
+      currency: expenseCurrency,
       purpose: purpose.trim(),
       category: category || 'Miscellaneous',
       spentBy: spentBy.trim(),
@@ -93,7 +98,8 @@ export const ExpensesView: React.FC = () => {
       notes: notes.trim() || undefined,
     });
 
-    setNotification(`Expense of ${formatMoney(Number(amount))} for "${purpose}" recorded.`);
+    setCurrency(expenseCurrency);
+    setNotification(`Expense of ${formatMoney(Number(amount), expenseCurrency)} for "${purpose}" recorded.`);
     setPurpose('');
     setSpentBy('');
     setAmount('');
@@ -104,6 +110,7 @@ export const ExpensesView: React.FC = () => {
 
   return (
     <div id="expenses-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
+      <CurrencyField />
       {/* Notifications */}
       {notification && (
         <div className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center gap-2.5 shadow-xs animate-in fade-in">
@@ -209,6 +216,7 @@ export const ExpensesView: React.FC = () => {
             </div>
 
             {/* Who is taking the money (Spent By) & Amount */}
+            <CurrencyField kind="expense" value={expenseCurrency} onChange={setExpenseCurrency} />
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
@@ -230,13 +238,13 @@ export const ExpensesView: React.FC = () => {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  {t.expAmountLabel || 'Amount'} ({currency}) <span className="text-rose-500">*</span>
+                  {t.expAmountLabel || 'Amount'} ({expenseCurrency}) <span className="text-rose-500">*</span>
                 </label>
                 <input
                   id="expense-amount-input"
                   type="number"
-                  min="1"
-                  step="any"
+                  min="0.01"
+                  step="0.01"
                   placeholder="0.00"
                   value={amount}
                   onChange={(e) => setAmount(e.target.value === '' ? '' : Number(e.target.value))}
@@ -349,7 +357,7 @@ export const ExpensesView: React.FC = () => {
                   ) : (
                     filteredExpenses.map((exp) => (
                       <tr key={exp.id} className="hover:bg-slate-50/80 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-slate-900">
+                        <td data-label={t.expColPurpose} className="px-4 py-3 font-semibold text-slate-900">
                           <div>{exp.purpose}</div>
                           <div className="flex items-center gap-1 text-[10px] text-slate-400 font-normal mt-0.5">
                             <Tag className="w-2.5 h-2.5" />
@@ -357,12 +365,12 @@ export const ExpensesView: React.FC = () => {
                             {exp.notes && <span>• {exp.notes}</span>}
                           </div>
                         </td>
-                        <td className="px-3 py-3 text-slate-700 font-medium">{exp.spentBy}</td>
-                        <td className="px-3 py-3 text-slate-500">{exp.date}</td>
-                        <td className="px-3 py-3 text-right font-extrabold text-rose-600">
+                        <td data-label={t.expColSpentBy} className="px-3 py-3 text-slate-700 font-medium">{exp.spentBy}</td>
+                        <td data-label={t.expColDate} className="px-3 py-3 text-slate-500">{exp.date}</td>
+                        <td data-label={t.expColAmount} className="px-3 py-3 text-right font-extrabold text-rose-600">
                           {formatMoney(exp.amount)}
                         </td>
-                        <td className="px-3 py-3 text-right">
+                        <td data-label={t.custColActions} className="px-3 py-3 text-right">
                           <button
                             onClick={() => {
                               if (confirm(`Delete expense "${exp.purpose}"?`)) {

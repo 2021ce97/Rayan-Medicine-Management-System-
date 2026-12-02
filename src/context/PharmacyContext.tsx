@@ -1,3 +1,5 @@
+import { currencyOf, customerBalance, emptyCustomerBalance, money, roundMoney, saveCustomerBalance, saveSupplierBalance, supplierBalance } from '../utils/money';
+import type { Currency, PurchasePosting } from '../types';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   Brand,
@@ -32,8 +34,9 @@ interface PharmacyContextType {
   // Navigation & Preferences
   currentPage: PageId;
   setCurrentPage: (page: PageId) => void;
-  currency: string;
-  setCurrency: (c: string) => void;
+  goBack: () => void;
+  currency: Currency;
+  setCurrency: (c: Currency) => void;
   language: Language;
   setLanguage: (l: Language) => void;
   theme: Theme;
@@ -52,10 +55,10 @@ interface PharmacyContextType {
   products: Product[];
   categories: Category[];
   brands: Brand[];
-  addProduct: (product: Omit<Product, 'id' | 'createdAt'>) => Product;
+  addProduct: (product: Omit<Product, 'id' | 'createdAt'>, posting?: PurchasePosting) => Product;
   updateProduct: (id: string, product: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
-  adjustStock: (id: string, delta: number, reason?: string) => void;
+  adjustStock: (id: string, delta: number, posting?: PurchasePosting) => void;
 
   // Medicine Taxonomy (Categories & Brands)
   addCategory: (name: string) => void;
@@ -66,6 +69,9 @@ interface PharmacyContextType {
   // Point of Sale (POS) Transactions
   sales: SaleTransaction[];
   recordSale: (saleData: {
+    priceCurrency?: Currency;
+    exchangeRate?: number;
+    currency?: Currency;
     customerName: string;
     customerPhone: string;
     customerEmail?: string;
@@ -91,14 +97,14 @@ interface PharmacyContextType {
   addCustomer: (customer: Omit<Customer, 'id' | 'totalOrders' | 'totalSpent' | 'receivedMoney' | 'pendingMoney' | 'lastPurchaseDate' | 'createdAt'>) => void;
   updateCustomer: (id: string, customer: Partial<Customer>) => void;
   deleteCustomer: (id: string) => void;
-  collectCustomerPayment: (customerId: string, amount: number, notes?: string) => void;
+  collectCustomerPayment: (customerId: string, amount: number, notes?: string, denomination?: Currency) => void;
 
   // Supplier Accounts & Payables
   suppliers: Supplier[];
   addSupplier: (supplier: Omit<Supplier, 'id' | 'totalPurchased' | 'totalPaid' | 'balanceOwed' | 'createdAt'>) => Supplier;
   updateSupplier: (id: string, supplier: Partial<Supplier>) => void;
   deleteSupplier: (id: string) => void;
-  paySupplierDue: (supplierId: string, amount: number, notes?: string) => void;
+  paySupplierDue: (supplierId: string, amount: number, notes?: string, denomination?: Currency) => void;
 
   // Shop Expenses
   expenses: Expense[];
@@ -107,7 +113,7 @@ interface PharmacyContextType {
 
   // Utility & Helper Methods
   resetToSampleData: () => void;
-  formatMoney: (amount: number) => string;
+  formatMoney: (amount: number, currency?: Currency) => string;
 }
 
 const PharmacyContext = createContext<PharmacyContextType | undefined>(undefined);
@@ -118,11 +124,11 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   // ----------------------------------------------------
   // 1. Navigation, Currency & Localization
   // ----------------------------------------------------
-  const [currentPage, setCurrentPage] = useState<PageId>('home');
-
-  const [currency, setCurrency] = useState<string>(() => {
-    return localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}currency`) || 'AFN';
-  });
+  const [pages, setPages] = useState<PageId[]>(['home']);
+  const currentPage = pages[pages.length - 1];
+  const setCurrentPage = (page: PageId) => setPages(history =>
+    page === 'home' ? ['home'] : history[history.length - 1] === page ? history : [...history, page]);
+  const goBack = () => setPages(history => history.length > 1 ? history.slice(0, -1) : ['home']);
 
   const [language, setLanguage] = useState<Language>(() => {
     const saved = localStorage.getItem(`${LOCAL_STORAGE_KEY_PREFIX}language`) as Language;
@@ -207,6 +213,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const logout = () => {
+    setCurrentPage('home');
     setCurrentUser(null);
   };
 
@@ -241,13 +248,14 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [brands]);
 
   // Inventory Actions
-  const addProduct = (productData: Omit<Product, 'id' | 'createdAt'>): Product => {
+  const addProduct = (productData: Omit<Product, 'id' | 'createdAt'>, posting: PurchasePosting = 'stock'): Product => {
     const newProduct: Product = {
       ...productData,
       id: `prod-${Date.now()}`,
       createdAt: new Date().toISOString().split('T')[0],
       updatedAt: new Date().toISOString().split('T')[0],
     };
+    postPurchase(newProduct, newProduct.quantity, posting);
     setProducts((prev) => [newProduct, ...prev]);
     return newProduct;
   };
@@ -270,7 +278,9 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setProducts((prev) => prev.filter((p) => p.id !== id));
   };
 
-  const adjustStock = (id: string, delta: number, _reason?: string) => {
+  const adjustStock = (id: string, delta: number, posting: PurchasePosting = 'stock') => {
+    const item = products.find(p => p.id === id);
+    if (item && delta > 0) postPurchase(item, delta, posting);
     setProducts((prev) =>
       prev.map((p) => {
         if (p.id === id) {
@@ -350,22 +360,15 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setCustomers((prev) => prev.filter((c) => c.id !== id));
   };
 
-  const collectCustomerPayment = (customerId: string, amount: number, _notes?: string) => {
-    if (amount <= 0) return;
-    setCustomers((prev) =>
-      prev.map((c) => {
-        if (c.id === customerId) {
-          const newReceived = c.receivedMoney + amount;
-          const newPending = Math.max(0, c.pendingMoney - amount);
-          return {
-            ...c,
-            receivedMoney: newReceived,
-            pendingMoney: newPending,
-          };
-        }
-        return c;
-      })
-    );
+  const collectCustomerPayment = (id: string, amount: number, _notes?: string, currency: Currency = 'AFN') => {
+    setCustomers(previous => previous.map(customer => {
+      if (customer.id !== id) return customer;
+      const balance = customerBalance(customer, currency);
+      if (!(amount > 0 && amount <= balance.pendingMoney)) return customer;
+      return saveCustomerBalance(customer, currency, {
+        ...balance, receivedMoney: roundMoney(balance.receivedMoney + amount), pendingMoney: roundMoney(balance.pendingMoney - amount),
+      });
+    }));
   };
 
   // ----------------------------------------------------
@@ -401,22 +404,30 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSuppliers((prev) => prev.filter((s) => s.id !== id));
   };
 
-  const paySupplierDue = (supplierId: string, amount: number, _notes?: string) => {
-    if (amount <= 0) return;
-    setSuppliers((prev) =>
-      prev.map((s) => {
-        if (s.id === supplierId) {
-          const newPaid = s.totalPaid + amount;
-          const newOwed = Math.max(0, s.balanceOwed - amount);
-          return {
-            ...s,
-            totalPaid: newPaid,
-            balanceOwed: newOwed,
-          };
-        }
-        return s;
-      })
-    );
+  function postPurchase(product: Product, quantity: number, posting: PurchasePosting) {
+    if (!product.supplierId || posting === 'stock' || quantity <= 0) return;
+    const code = currencyOf(product);
+    const amount = roundMoney(product.purchasePrice * quantity);
+    setSuppliers(previous => previous.map(supplier => {
+      if (supplier.id !== product.supplierId) return supplier;
+      const balance = supplierBalance(supplier, code);
+      return saveSupplierBalance(supplier, code, {
+        totalPurchased: roundMoney(balance.totalPurchased + amount),
+        totalPaid: roundMoney(balance.totalPaid + (posting === 'paid' ? amount : 0)),
+        balanceOwed: roundMoney(balance.balanceOwed + (posting === 'credit' ? amount : 0)),
+      });
+    }));
+  }
+
+  const paySupplierDue = (id: string, amount: number, _notes?: string, currency: Currency = 'AFN') => {
+    setSuppliers(previous => previous.map(supplier => {
+      if (supplier.id !== id) return supplier;
+      const balance = supplierBalance(supplier, currency);
+      if (!(amount > 0 && amount <= balance.balanceOwed)) return supplier;
+      return saveSupplierBalance(supplier, currency, {
+        ...balance, totalPaid: roundMoney(balance.totalPaid + amount), balanceOwed: roundMoney(balance.balanceOwed - amount),
+      });
+    }));
   };
 
   // ----------------------------------------------------
@@ -432,6 +443,9 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, [sales]);
 
   const recordSale = (saleData: {
+    priceCurrency?: Currency;
+    exchangeRate?: number;
+    currency?: Currency;
     customerName: string;
     customerPhone: string;
     customerEmail?: string;
@@ -451,13 +465,16 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     paymentMethod: 'Cash' | 'Bank' | 'Sarafi' | 'Credit';
     notes?: string;
   }): SaleTransaction => {
-    const netTotal = Math.max(0, saleData.totalSoldPrice - saleData.discountAmount);
-    const remainingAmount = Math.max(0, netTotal - saleData.amountPaid);
+    const currency = currencyOf(saleData);
+    const netTotal = Math.max(0, roundMoney(saleData.totalSoldPrice - saleData.discountAmount));
+    const remainingAmount = Math.max(0, roundMoney(netTotal - saleData.amountPaid));
     const totalCost = saleData.items.reduce((acc, item) => acc + item.purchasePrice * item.quantity, 0);
-    const profit = Math.max(0, netTotal - totalCost);
+    const profit = roundMoney(netTotal - totalCost);
 
     const newSale: SaleTransaction = {
       id: `sale-${Date.now()}`,
+      currency,
+      priceCurrency: saleData.priceCurrency, exchangeRate: saleData.exchangeRate,
       invoiceNumber: `INV-${Date.now().toString().slice(-6)}`,
       date: new Date().toISOString(),
       customerName: saleData.customerName || 'Walk-in Patient',
@@ -494,36 +511,20 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const existingIndex = prevCustomers.findIndex(
           (c) =>
             c.name.toLowerCase() === saleData.customerName.trim().toLowerCase() ||
-            (saleData.customerPhone && c.phone === saleData.customerPhone)
+            (!['', '-', 'N/A'].includes(saleData.customerPhone) && c.phone === saleData.customerPhone)
         );
 
-        if (existingIndex >= 0) {
-          const updated = [...prevCustomers];
-          const c = updated[existingIndex];
-          updated[existingIndex] = {
-            ...c,
-            totalOrders: c.totalOrders + 1,
-            totalSpent: c.totalSpent + netTotal,
-            receivedMoney: c.receivedMoney + saleData.amountPaid,
-            pendingMoney: c.pendingMoney + remainingAmount,
-            lastPurchaseDate: new Date().toISOString().split('T')[0],
-          };
-          return updated;
-        } else {
-          const newCust: Customer = {
-            id: `cust-${Date.now()}`,
-            name: saleData.customerName.trim(),
-            phone: saleData.customerPhone || 'N/A',
-            email: saleData.customerEmail,
-            totalOrders: 1,
-            totalSpent: netTotal,
-            receivedMoney: saleData.amountPaid,
-            pendingMoney: remainingAmount,
-            lastPurchaseDate: new Date().toISOString().split('T')[0],
-            createdAt: new Date().toISOString().split('T')[0],
-          };
-          return [newCust, ...prevCustomers];
-        }
+        const date = newSale.date.slice(0, 10);
+        const customer: Customer = prevCustomers[existingIndex] ?? {
+          id: 'cust-' + Date.now(), name: saleData.customerName.trim(), phone: saleData.customerPhone || 'N/A',
+          email: saleData.customerEmail, createdAt: date, lastPurchaseDate: date, ...emptyCustomerBalance,
+        };
+        const balance = customerBalance(customer, currency);
+        const updated = saveCustomerBalance({ ...customer, lastPurchaseDate: date }, currency, {
+          totalOrders: balance.totalOrders + 1, totalSpent: roundMoney(balance.totalSpent + netTotal),
+          receivedMoney: roundMoney(balance.receivedMoney + saleData.amountPaid), pendingMoney: roundMoney(balance.pendingMoney + remainingAmount),
+        });
+        return existingIndex < 0 ? [updated, ...prevCustomers] : prevCustomers.map((c, i) => i === existingIndex ? updated : c);
       });
     }
 
@@ -569,18 +570,14 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setCurrentUser(INITIAL_USER);
   };
 
-  const formatMoney = (amount: number): string => {
-    const safeAmount = isNaN(amount) ? 0 : amount;
-    return `${safeAmount.toLocaleString('en-US')} ${currency}`;
-  };
-
   return (
     <PharmacyContext.Provider
       value={{
         currentPage,
         setCurrentPage,
-        currency,
-        setCurrency,
+        goBack,
+        currency: 'AFN',
+        setCurrency: () => {},
         language,
         setLanguage,
         theme,
@@ -619,7 +616,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         addExpense,
         deleteExpense,
         resetToSampleData,
-        formatMoney,
+        formatMoney: money,
       }}
     >
       {children}
@@ -634,3 +631,21 @@ export const usePharmacy = () => {
   }
   return context;
 };
+
+export function LedgerScope({ children }: { children: React.ReactNode }) {
+  const base = usePharmacy();
+  const [currency, setCurrency] = useState<Currency>('AFN');
+  const matches = (record: { currency?: Currency }) => currencyOf(record) === currency;
+  return <PharmacyContext.Provider value={{
+    ...base, currency, setCurrency,
+    customers: base.customers.map(c => ({ ...c, ...customerBalance(c, currency) })),
+    suppliers: base.suppliers.map(s => ({ ...s, ...supplierBalance(s, currency) })),
+    sales: base.sales.filter(matches), expenses: base.expenses.filter(matches),
+    formatMoney: (amount, denomination = currency) => money(amount, denomination),
+    recordSale: sale => base.recordSale({ ...sale, currency }),
+    addProduct: (product, posting) => base.addProduct({ ...product, currency }, posting),
+    addExpense: expense => base.addExpense({ currency, ...expense }),
+    collectCustomerPayment: (id, amount, notes) => base.collectCustomerPayment(id, amount, notes, currency),
+    paySupplierDue: (id, amount, notes) => base.paySupplierDue(id, amount, notes, currency),
+  }}>{children}</PharmacyContext.Provider>;
+}

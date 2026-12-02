@@ -1,9 +1,10 @@
+import { ArrowLeft } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { moduleTiles } from './workspaceModules';
 
 export function ModuleHeading() {
-  const { currentPage, t } = usePharmacy();
+  const { currentPage, goBack, language, t } = usePharmacy();
   const module = moduleTiles.find(({ page }) => page === currentPage);
   if (!module) return null;
   const { Icon, tone, title, subtitle } = module;
@@ -17,6 +18,7 @@ export function ModuleHeading() {
           <p>{t[subtitle]}</p>
         </div>
       </div>
+      <button className="module-back" onClick={goBack} type="button"><ArrowLeft size={16} />{({ en: "Back", da: "بازگشت", ps: "شاته" })[language]}</button>
     </section>
   );
 }

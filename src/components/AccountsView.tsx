@@ -1,3 +1,4 @@
+import { CurrencyField } from './CurrencyField';
 import React, { useState } from 'react';
 import {
   Scale,
@@ -83,6 +84,7 @@ export const AccountsView: React.FC = () => {
 
   return (
     <div id="accounts-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
+      <CurrencyField />
       {/* 4 Financial Standing Cards */}
       <div className="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         {/* 1. What Customers Owe Me (Receivables) */}
@@ -246,15 +248,15 @@ export const AccountsView: React.FC = () => {
                   ) : (
                     customersWithDues.map((c) => (
                       <tr key={c.id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="px-4 py-3 font-bold text-slate-900">{c.name}</td>
-                        <td className="px-3 py-3 text-slate-600">{c.phone || '-'}</td>
-                        <td className="px-3 py-3 text-right font-medium text-slate-700">
+                        <td data-label={t.custColName} className="px-4 py-3 font-bold text-slate-900">{c.name}</td>
+                        <td data-label={t.custColPhone} className="px-3 py-3 text-slate-600">{c.phone || '-'}</td>
+                        <td data-label={t.custColTotalPurchases} className="px-3 py-3 text-right font-medium text-slate-700">
                           {formatMoney(c.totalSpent)}
                         </td>
-                        <td className="px-3 py-3 text-right font-extrabold text-rose-600">
+                        <td data-label={t.custColPendingDue} className="px-3 py-3 text-right font-extrabold text-rose-600">
                           {formatMoney(c.pendingMoney)}
                         </td>
-                        <td className="px-3 py-3 text-right">
+                        <td data-label={t.custColActions} className="px-3 py-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setExportCustomer(c)}
@@ -326,18 +328,18 @@ export const AccountsView: React.FC = () => {
                   ) : (
                     suppliersWithDues.map((s) => (
                       <tr key={s.id} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="px-4 py-3 font-bold text-slate-900">
+                        <td data-label={t.supColCompany} className="px-4 py-3 font-bold text-slate-900">
                           <div>{s.company}</div>
                           <div className="text-[10px] text-slate-400 font-normal">{s.name}</div>
                         </td>
-                        <td className="px-3 py-3 text-slate-600">{s.contact}</td>
-                        <td className="px-3 py-3 text-right font-medium text-slate-700">
+                        <td data-label={t.supColContactPhone} className="px-3 py-3 text-slate-600">{s.contact}</td>
+                        <td data-label={t.supColTotalPurchased} className="px-3 py-3 text-right font-medium text-slate-700">
                           {formatMoney(s.totalPurchased)}
                         </td>
-                        <td className="px-3 py-3 text-right font-extrabold text-rose-600">
+                        <td data-label={t.supColBalanceOwed} className="px-3 py-3 text-right font-extrabold text-rose-600">
                           {formatMoney(s.balanceOwed)}
                         </td>
-                        <td className="px-3 py-3 text-right">
+                        <td data-label={t.supColActions} className="px-3 py-3 text-right">
                           <div className="flex items-center justify-end gap-1.5">
                             <button
                               onClick={() => setExportSupplier(s)}
@@ -394,8 +396,9 @@ export const AccountsView: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min="0.01"
                   max={selectedCustomer.pendingMoney}
+                  step="0.01"
                   value={custAmount}
                   onChange={(e) => setCustAmount(e.target.value === '' ? '' : Number(e.target.value))}
                   className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-emerald-700"
@@ -460,8 +463,9 @@ export const AccountsView: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min="0.01"
                   max={selectedSupplier.balanceOwed}
+                  step="0.01"
                   value={suppAmount}
                   onChange={(e) => setSuppAmount(e.target.value === '' ? '' : Number(e.target.value))}
                   className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl outline-none font-bold text-rose-700"

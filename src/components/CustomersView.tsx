@@ -1,3 +1,4 @@
+import { CurrencyField } from './CurrencyField';
 import { RecordHeading } from './ModuleHeading';
 import React, { useState, useMemo } from 'react';
 import {
@@ -91,6 +92,7 @@ export const CustomersView: React.FC = () => {
 
   return (
     <div id="customers-view-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
+      <CurrencyField />
       {/* Customer Stats Cards */}
       <div className="summary-grid grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
         <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
@@ -380,7 +382,7 @@ export const CustomersView: React.FC = () => {
                 </label>
                 <input
                   type="number"
-                  min="1"
+                  min="0.01"
                   max={selectedCustomerForPayment.pendingMoney}
                   step="any"
                   value={paymentAmount}

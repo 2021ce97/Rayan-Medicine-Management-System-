@@ -1,3 +1,5 @@
+import type { PurchasePosting } from '../types';
+import { CurrencyField, PurchaseField } from './CurrencyField';
 import React, { useState } from 'react';
 import {
   PackagePlus,
@@ -28,6 +30,8 @@ export const AddProductView: React.FC = () => {
     t,
     language,
   } = usePharmacy();
+
+  const [posting, setPosting] = useState<PurchasePosting>('stock');
 
   // Form State
   const [productName, setProductName] = useState('');
@@ -78,6 +82,7 @@ export const AddProductView: React.FC = () => {
   const markupProfit = sPrice > 0 && pPrice > 0 ? (sPrice - pPrice).toFixed(0) : null;
 
   const handleClear = () => {
+    setPosting('stock');
     setProductName('');
     setGenericName('');
     setPurchasePrice('');
@@ -131,7 +136,7 @@ export const AddProductView: React.FC = () => {
       expirationDate: expirationDate || '',
       lowStockThreshold: lowStockThreshold !== '' ? Number(lowStockThreshold) : 5,
       batchNumber: batchNumber.trim() || undefined,
-    });
+    }, posting);
 
     handleClear();
     setSuccessMessage(`Medicine "${newProd.name}" (${newProd.quantity} ${newProd.unit}) added successfully to inventory!`);
@@ -283,6 +288,7 @@ export const AddProductView: React.FC = () => {
 
             <fieldset className="product-fields">
               <legend><span><Calculator size={17} aria-hidden="true" />{sectionTitles.pricing}</span></legend>
+              <CurrencyField kind="product" />
               {/* Row 3: Purchase Price & Selling Price (AFN) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -416,6 +422,7 @@ export const AddProductView: React.FC = () => {
                   </select>
                 </div>
               </div>
+              {supplierId && <PurchaseField value={posting} onChange={setPosting} />}
               {/* Row 7: Expiration Date & Batch Number */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>

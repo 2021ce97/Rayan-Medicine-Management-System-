@@ -4,6 +4,8 @@
 
 // --- Navigation & Localization ---
 export type Language = 'en' | 'da' | 'ps';
+export type Currency = 'AFN' | 'USD' | 'PKR';
+export type PurchasePosting = 'stock' | 'paid' | 'credit';
 export type Theme = 'light' | 'dark';
 
 export type PageId =
@@ -31,6 +33,7 @@ export interface User {
 
 // --- Inventory & Medicine Catalog ---
 export interface Product {
+  currency?: Currency;
   id: string;
   name: string;
   genericName?: string;
@@ -76,6 +79,9 @@ export interface CartItem {
 }
 
 export interface SaleTransaction {
+  priceCurrency?: Currency;
+  exchangeRate?: number;
+  currency?: Currency;
   id: string;
   invoiceNumber: string;
   date: string;
@@ -103,6 +109,7 @@ export interface SaleTransaction {
 
 // --- Customer Accounts & Ledger ---
 export interface Customer {
+  balances?: Partial<Record<Currency, CustomerBalance>>;
   id: string;
   name: string;
   phone: string;
@@ -118,6 +125,7 @@ export interface Customer {
 
 // --- Supplier Accounts & Payables ---
 export interface Supplier {
+  balances?: Partial<Record<Currency, SupplierBalance>>;
   id: string;
   name: string;
   company: string;
@@ -132,6 +140,7 @@ export interface Supplier {
 
 // --- Expenses & Cash Flow ---
 export interface Expense {
+  currency?: Currency;
   id: string;
   purpose: string;
   category: string;
@@ -153,3 +162,6 @@ export interface PaymentRecord {
   notes?: string;
 }
 
+
+export type CustomerBalance = Pick<Customer, 'totalOrders' | 'totalSpent' | 'receivedMoney' | 'pendingMoney'>;
+export type SupplierBalance = Pick<Supplier, 'totalPurchased' | 'totalPaid' | 'balanceOwed'>;

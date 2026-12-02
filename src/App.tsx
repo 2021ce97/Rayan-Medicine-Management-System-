@@ -4,7 +4,7 @@
  */
 
 import React, { useState } from 'react';
-import { PharmacyProvider, usePharmacy } from './context/PharmacyContext';
+import { LedgerScope, PharmacyProvider, usePharmacy } from './context/PharmacyContext';
 import { Header } from './components/Header';
 import { ModuleHeading } from './components/ModuleHeading';
 import { WorkspaceHome } from './components/WorkspaceHome';
@@ -28,9 +28,14 @@ const MainLayout: React.FC = () => {
 
   const mainRef = React.useRef<HTMLElement>(null);
   React.useEffect(() => {
+    if (currentPage !== 'inventory') setRestockProduct(null);
     mainRef.current?.scrollTo({ top: 0 });
   }, [currentPage]);
 
+
+  React.useEffect(() => {
+    if (!currentUser) setActiveReceiptSale(null);
+  }, [currentUser]);
 
   if (!currentUser) {
     return <LoginView />;
@@ -80,9 +85,9 @@ const MainLayout: React.FC = () => {
       <div className="workspace-content flex-1 flex flex-col min-w-0">
         <Header />
 
-        <main ref={mainRef} id="main-content-scroll" className="flex-1 min-w-0 pb-12 px-3 sm:px-6 pt-4 sm:pt-6">
+        <main key={currentPage} ref={mainRef} id="main-content-scroll" className="flex-1 min-w-0 pb-12 px-3 sm:px-6 pt-4 sm:pt-6">
           <ModuleHeading />
-          {renderActiveView()}
+          <LedgerScope>{renderActiveView()}</LedgerScope>
         </main>
       </div>
 

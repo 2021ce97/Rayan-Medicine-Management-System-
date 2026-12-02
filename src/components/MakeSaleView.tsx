@@ -1,3 +1,6 @@
+import { currencies, currencyOf, money, roundMoney } from '../utils/money';
+import type { Currency } from '../types';
+import { CurrencyField } from './CurrencyField';
 import React, { useState, useMemo, useEffect } from 'react';
 import {
   ShoppingCart,
@@ -28,15 +31,28 @@ import { printReceiptUniversal, getStoredPrinterConfig } from '../utils/printerS
 
 export const MakeSaleView: React.FC = () => {
   const {
-    products,
+    products: stock,
     customers,
     recordSale,
     formatMoney,
-    currency,
+    currency, setCurrency, language,
     isRtl,
     t,
   } = usePharmacy();
 
+  const [catalogChoice, setCatalogChoice] = useState<Currency | null>(null);
+  const [rateInput, setRateInput] = useState('');
+  const catalogCodes = currencies.filter(code => stock.some(p => currencyOf(p) === code));
+  const priceCurrency = catalogChoice ?? (catalogCodes.includes(currency) ? currency : catalogCodes[0]) ?? currency;
+  const rate = priceCurrency === currency ? 1 : Number(rateInput);
+  const validRate = Number.isFinite(rate) && rate > 0;
+  const products = useMemo(() => stock.filter(p => currencyOf(p) === priceCurrency), [stock, priceCurrency]);
+
+  const viewLabels = {
+    en: { catalog: 'Medicines', checkout: 'Checkout', back: 'Back to cart', printer: 'Printer settings' },
+    da: { catalog: 'ادویه', checkout: 'تصفیه حساب', back: 'بازگشت به سبد', printer: 'تنظیمات چاپگر' },
+    ps: { catalog: 'درمل', checkout: 'حساب', back: 'ټوکرۍ ته شاته', printer: 'د چاپګر امستنې' },
+  }[language];
   // Search & Selector State
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProductId, setSelectedProductId] = useState<string>('');
@@ -93,7 +109,10 @@ export const MakeSaleView: React.FC = () => {
   }, [customers, customerName]);
 
   // Add Item to Cart
-  const handleAddItemToCart = (product: Product) => {
+  const handleAddItemToCart = (stockItem: Product) => {
+    if (!validRate) return;
+    const convert = (price: number) => roundMoney(price * rate);
+    const product = { ...stockItem, purchasePrice: convert(stockItem.purchasePrice), sellPrice: convert(stockItem.sellPrice) };
     if (product.quantity <= 0) {
       setErrorMessage(`"${product.name}" is currently OUT OF STOCK.`);
       return;
@@ -170,17 +189,17 @@ export const MakeSaleView: React.FC = () => {
   };
 
   // Automatic Financial Computations
-  const totalSoldPrice = cart.reduce((sum, item) => sum + item.quantity * item.unitSellPrice, 0);
+  const totalSoldPrice = roundMoney(cart.reduce((sum, item) => sum + item.quantity * item.unitSellPrice, 0));
   const totalCost = cart.reduce((sum, item) => sum + item.quantity * item.purchasePrice, 0);
   const numDiscount = typeof discountAmount === 'number' ? discountAmount : 0;
-  const netPayable = Math.max(0, totalSoldPrice - numDiscount);
+  const netPayable = Math.max(0, roundMoney(totalSoldPrice - numDiscount));
 
   const numPaid =
     amountPaid === ''
       ? netPayable // default full pay if untouched
       : Number(amountPaid);
 
-  const remainingAmount = Math.max(0, netPayable - numPaid);
+  const remainingAmount = Math.max(0, roundMoney(netPayable - numPaid));
   const automaticProfit = netPayable - totalCost;
 
   // Complete Sale and Checkout
@@ -211,6 +230,7 @@ export const MakeSaleView: React.FC = () => {
     }));
 
     const recorded = recordSale({
+      priceCurrency, exchangeRate: rate,
       customerName: customerName.trim(),
       customerPhone: customerPhone.trim() || '-',
       customerEmail: customerEmail.trim() || undefined,
@@ -278,7 +298,10 @@ export const MakeSaleView: React.FC = () => {
 
   return (
     <div id="make-sale-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
-      <div className="flex justify-end">
+      <div className="pos-tools">
+        <CurrencyField kind="sale" disabled={cart.length > 0} onChange={code => {
+          setCurrency(code); setCatalogChoice(null); setRateInput(''); setAmountPaid(''); setDiscountAmount(0);
+        }} />
         {/* Printer & Auto-Print Quick Control */}
         <div className="flex items-center gap-2">
           <button
@@ -292,10 +315,8 @@ export const MakeSaleView: React.FC = () => {
             title="Printer Connection & Auto-Print Settings"
           >
             <Printer className="w-3.5 h-3.5 text-emerald-600" />
-            <span>Printer:</span>
-            <span className={`text-[11px] font-bold ${autoPrintEnabled ? 'text-emerald-700' : 'text-slate-500'}`}>
-              {autoPrintEnabled ? 'Auto-Print ON' : 'Manual Print'}
-            </span>
+            <span>{viewLabels.printer}</span>
+
             <Settings2 className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
           </button>
         </div>
@@ -334,7 +355,7 @@ export const MakeSaleView: React.FC = () => {
       )}
 
       {/* Mobile Tab Switcher (Visible only on mobile/tablets < lg) */}
-      <div className="lg:hidden flex bg-slate-200/80 p-1 rounded-2xl gap-1">
+      <div className="pos-tabs lg:hidden flex bg-slate-200/80 p-1 rounded-2xl gap-1">
         <button
           type="button"
           onClick={() => setMobileTab('catalog')}
@@ -346,7 +367,7 @@ export const MakeSaleView: React.FC = () => {
           }`}
         >
           <Search className="w-3.5 h-3.5" />
-          <span>{t.posSearchMedicineItem || '1. Medicines & Cart'}</span>
+          <span>{viewLabels.catalog}</span>
           {cart.length > 0 && (
             <span className="bg-emerald-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">
               {cart.length}
@@ -365,7 +386,7 @@ export const MakeSaleView: React.FC = () => {
           }`}
         >
           <CreditCard className="w-3.5 h-3.5" />
-          <span>{t.posCheckoutHeader || '2. Checkout & Bill'}</span>
+          <span>{viewLabels.checkout}</span>
           {cart.length > 0 && (
             <span className="text-emerald-700 font-extrabold text-[11px]">
               ({formatMoney(netPayable)})
@@ -389,6 +410,14 @@ export const MakeSaleView: React.FC = () => {
               </span>
             </div>
 
+            {(catalogCodes.length > 1 || priceCurrency !== currency) && <div className="pos-pricing">
+              <CurrencyField kind="catalog" value={priceCurrency} options={catalogCodes} disabled={cart.length > 0}
+                onChange={code => { setCatalogChoice(code); setRateInput(''); }} />
+              {priceCurrency !== currency && <label className="rate-field" dir="ltr">1 {priceCurrency} =
+                <input type="number" min="0" step="any" inputMode="decimal" value={rateInput} disabled={cart.length > 0}
+                  onChange={event => setRateInput(event.target.value)} aria-label={priceCurrency + ' → ' + currency} /> {currency}
+              </label>}
+            </div>}
             {/* Search Input */}
             <div className="relative">
               <input
@@ -420,9 +449,9 @@ export const MakeSaleView: React.FC = () => {
                   <option
                     key={p.id}
                     value={p.id}
-                    disabled={p.quantity <= 0}
+                    disabled={p.quantity <= 0 || !validRate}
                   >
-                    {p.name} ({p.unit}) - {formatMoney(p.sellPrice)} [{p.quantity <= 0 ? (t.posOutOfStock || 'OUT OF STOCK') : `${p.quantity} ${t.inStock || 'in stock'}`}]
+                    {p.name} ({p.unit}) - {money(p.sellPrice, priceCurrency)} [{p.quantity <= 0 ? (t.posOutOfStock || 'OUT OF STOCK') : `${p.quantity} ${t.inStock || 'in stock'}`}]
                   </option>
                 ))}
               </select>
@@ -440,7 +469,7 @@ export const MakeSaleView: React.FC = () => {
                     <button
                       key={p.id}
                       type="button"
-                      disabled={p.quantity <= 0}
+                      disabled={p.quantity <= 0 || !validRate}
                       onClick={() => handleAddItemToCart(p)}
                       className={`w-full p-2.5 rounded-xl border flex items-center justify-between gap-2 text-start text-xs transition-all ${
                         p.quantity <= 0
@@ -457,7 +486,7 @@ export const MakeSaleView: React.FC = () => {
                       </span>
                       <span className="text-end">
                         <span className="block font-bold text-emerald-700">
-                          {formatMoney(p.sellPrice)} / {p.unit}
+                          {money(p.sellPrice, priceCurrency)} / {p.unit}
                         </span>
                         <span
                           className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
@@ -611,7 +640,7 @@ export const MakeSaleView: React.FC = () => {
               onClick={() => setMobileTab('catalog')}
               className="form-secondary lg:hidden"
             >
-              <ArrowLeft size={16} className={isRtl ? 'rotate-180' : undefined} aria-hidden="true" /> {t.posItem}
+              <ArrowLeft size={16} className={isRtl ? 'rotate-180' : undefined} aria-hidden="true" /> {viewLabels.back}
             </button>
           </div>
 
@@ -697,7 +726,7 @@ export const MakeSaleView: React.FC = () => {
                   {t.posDiscount || 'Discount'} ({currency}):
                 </label>
                 <input
-                  id="sale-discount-input" inputMode="decimal" step="any"
+                  id="sale-discount-input" inputMode="decimal" step="0.01"
                   type="number"
                   min="0"
                   placeholder="0"
@@ -719,10 +748,10 @@ export const MakeSaleView: React.FC = () => {
                   {t.posAmountPaid || 'Amount Paid'} ({currency}):
                 </label>
                 <input
-                  id="sale-amount-paid-input" inputMode="decimal"
+                  id="sale-amount-paid-input" inputMode="decimal" max={netPayable}
                   type="number"
                   min="0"
-                  step="any"
+                  step="0.01"
                   placeholder={String(netPayable)}
                   value={amountPaid}
                   onChange={(e) => setAmountPaid(e.target.value === '' ? '' : Number(e.target.value))}
@@ -757,7 +786,7 @@ export const MakeSaleView: React.FC = () => {
                   <span>{t.posProfitAuto || 'Profit (Automatic):'}</span>
                 </div>
                 <div id="field-automatic-profit" className="text-sm font-extrabold text-emerald-800">
-                  +{formatMoney(automaticProfit)}
+                  {formatMoney(automaticProfit)}
                 </div>
               </div>
             </div>
