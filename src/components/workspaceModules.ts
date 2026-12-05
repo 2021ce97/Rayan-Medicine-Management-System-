@@ -6,8 +6,8 @@ import {
 const operations = [
   { page: 'dashboard', title: 'dashTitle', subtitle: 'dashSubtitle', label: 'navDashboard', Icon: ChartNoAxesCombined, tone: 'blue' },
   { page: 'make-sale', title: 'posTitle', subtitle: 'posSubtitle', label: 'navMakeSale', Icon: ShoppingCart, tone: 'green' },
-  { page: 'inventory', title: 'inventoryTitle', subtitle: 'inventorySubtitle', label: 'navInventory', Icon: Boxes, tone: 'cyan' },
   { page: 'add-product', title: 'addProductTitle', subtitle: 'addProductSubtitle', label: 'navAddProduct', Icon: PackagePlus, tone: 'gold' },
+  { page: 'inventory', title: 'inventoryTitle', subtitle: 'inventorySubtitle', label: 'navInventory', Icon: Boxes, tone: 'cyan' },
 ] as const;
 
 const finance = [
