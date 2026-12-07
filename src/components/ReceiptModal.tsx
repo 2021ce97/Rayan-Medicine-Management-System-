@@ -1,4 +1,5 @@
-import { customerLabel, paymentLabel, localeFor, catalogLabel } from '../translations/format';
+import { hasNamedCustomer } from '../utils/customerSales';
+import { paymentLabel, localeFor, catalogLabel } from '../translations/format';
 import { currencyOf, money } from '../utils/money';
 import React, { useState } from 'react';
 import { X, Printer, CheckCircle2, Pill, FileDown, Check, Settings2 } from 'lucide-react';
@@ -161,14 +162,14 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
               <span className="text-slate-400">{t.expColDate}:</span>{' '}
               <span>{new Date(sale.date).toLocaleString(localeFor(language))}</span>
             </div>
-            <div>
+            {hasNamedCustomer(sale) && (<div>
               <span className="text-slate-400">{t.custColName}:</span>{' '}
-              <strong className="text-slate-800">{customerLabel(sale.customerName, language)}</strong>
-            </div>
-            <div className="text-right">
+              <strong className="text-slate-800">{sale.customerName}</strong>
+            </div>)}
+            {hasNamedCustomer(sale) && sale.customerPhone && !['-', 'N/A'].includes(sale.customerPhone) && (<div className="text-right">
               <span className="text-slate-400">{t.custColPhone}:</span>{' '}
               <span>{sale.customerPhone}</span>
-            </div>
+            </div>)}
           </div>
 
           {/* Items Table */}

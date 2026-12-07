@@ -1,5 +1,6 @@
+import { hasNamedCustomer } from './customerSales';
 import { translations } from '../translations';
-import { customerLabel, localeFor, paymentLabel, catalogLabel } from '../translations/format';
+import { localeFor, paymentLabel, catalogLabel } from '../translations/format';
 // Thermal POS Receipt Printer Service
 // Supports:
 // 1. Isolated High-Reliability IFrame / Popup Printing (Works in all browsers & iframes)
@@ -158,8 +159,8 @@ export const buildEscPosBuffer = (sale: SaleTransaction, config: PrinterConfig, 
   addBytes([0x1b, 0x61, 0x00]); // Left
   addText(`Invoice: ${sale.invoiceNumber}\n`);
   addText(`Date:    ${new Date(sale.date).toLocaleString()}\n`);
-  addText(`Customer: ${sale.customerName}\n`);
-  if (sale.customerPhone && sale.customerPhone !== '-') {
+  if (hasNamedCustomer(sale)) addText(`Customer: ${sale.customerName}\n`);
+  if (hasNamedCustomer(sale) && sale.customerPhone && !['-', 'N/A'].includes(sale.customerPhone)) {
     addText(`Phone:   ${sale.customerPhone}\n`);
   }
   addText('----------------------------------------\n');
@@ -362,11 +363,9 @@ export const buildReceiptHtml = (
             <td><strong>${t.receiptInvoice}</strong> ${escapeText(sale.invoiceNumber)}</td>
             <td class="text-right">${new Date(sale.date).toLocaleDateString(localeFor(language))} ${new Date(sale.date).toLocaleTimeString(localeFor(language), { hour: '2-digit', minute: '2-digit' })}</td>
           </tr>
-          <tr>
-            <td colspan="2"><strong>${t.receiptCustomer}</strong> ${escapeText(customerLabel(sale.customerName, language))}</td>
-          </tr>
+          ${hasNamedCustomer(sale) ? `<tr><td colspan="2"><strong>${t.receiptCustomer}</strong> ${escapeText(sale.customerName)}</td></tr>` : ''}
           ${
-            sale.customerPhone && sale.customerPhone !== '-'
+            hasNamedCustomer(sale) && sale.customerPhone && !['-', 'N/A'].includes(sale.customerPhone)
               ? `<tr><td colspan="2"><strong>${t.receiptPhone}</strong> ${escapeText(sale.customerPhone)}</td></tr>`
               : ''
           }

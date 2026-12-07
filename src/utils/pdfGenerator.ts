@@ -1,4 +1,4 @@
-import { belongsToCustomer } from './customerSales';
+import { belongsToCustomer, hasNamedCustomer } from './customerSales';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { Customer, Supplier, SaleTransaction } from '../types';
@@ -377,12 +377,13 @@ export const buildSaleReceiptPDFDoc = (
   doc.setFontSize(7);
   doc.text(`Invoice: ${sale.invoiceNumber}`, 4, 22);
   doc.text(`Date: ${new Date(sale.date).toLocaleDateString()} ${new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 4, 26);
-  doc.text(`Customer: ${sale.customerName}`, 4, 30);
-  if (sale.customerPhone) {
+  if (hasNamedCustomer(sale)) doc.text(`Customer: ${sale.customerName}`, 4, 30);
+  const showCustomerPhone = hasNamedCustomer(sale) && sale.customerPhone && !['-', 'N/A'].includes(sale.customerPhone);
+  if (showCustomerPhone) {
     doc.text(`Phone: ${sale.customerPhone}`, 4, 34);
   }
 
-  const startTableY = sale.customerPhone ? 37 : 33;
+  const startTableY = showCustomerPhone ? 37 : hasNamedCustomer(sale) ? 33 : 29;
   doc.line(4, startTableY, pageWidth - 4, startTableY);
 
   // Items table
