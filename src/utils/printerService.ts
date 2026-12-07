@@ -21,6 +21,8 @@ export interface PrinterConfig {
   numCopies: number;
 }
 
+export const RECEIPT_WEBSITE = 'rayan-tech-solution.tech';
+
 export const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
   autoPrintOnSale: true,
   paperWidth: '80mm',
@@ -200,7 +202,7 @@ export const buildEscPosBuffer = (sale: SaleTransaction, config: PrinterConfig, 
   addBytes([0x1b, 0x61, 0x01]); // Center
   addText('========================================\n');
   addText(`${config.footerNote}\n`);
-  addText('*** THANK YOU FOR YOUR VISIT ***\n\n\n');
+  addText(`*** THANK YOU FOR YOUR VISIT ***\n${RECEIPT_WEBSITE}\n\n\n`);
 
   // 7. Paper Cut Command (Full Cut)
   addBytes([0x1d, 0x56, 0x41, 0x03]);
@@ -442,6 +444,7 @@ export const buildReceiptHtml = (
         <div class="footer">
           <div>${escapeText(localized.footerNote)}</div>
           <div style="margin-top: 4px; font-weight: bold;">${t.receiptThankYou}</div>
+          <div dir="ltr" style="margin-top: 5px; font-weight: bold;">${RECEIPT_WEBSITE}</div>
         </div>
       </body>
     </html>

@@ -1,4 +1,5 @@
 import { belongsToCustomer, hasNamedCustomer } from './customerSales';
+import { RECEIPT_WEBSITE } from './printerService';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { Customer, Supplier, SaleTransaction } from '../types';
@@ -423,7 +424,7 @@ export const buildSaleReceiptPDFDoc = (
 
   // Financial summary
   let curY = finalY + 5;
-  if (curY + 32 > doc.internal.pageSize.getHeight()) {
+  if (curY + 36 > doc.internal.pageSize.getHeight()) {
     doc.addPage();
     curY = 10;
   }
@@ -466,6 +467,7 @@ export const buildSaleReceiptPDFDoc = (
   doc.text('Thank you for choosing Rayan MediStore!', pageWidth / 2, curY, { align: 'center' });
   curY += 3;
   doc.text('Medicines cannot be returned without receipt.', pageWidth / 2, curY, { align: 'center' });
+  doc.text(RECEIPT_WEBSITE, pageWidth / 2, curY + 4, { align: 'center' });
 
   return doc;
 };

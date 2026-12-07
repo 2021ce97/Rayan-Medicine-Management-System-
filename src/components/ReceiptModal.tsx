@@ -5,7 +5,7 @@ import React, { useState } from 'react';
 import { X, Printer, CheckCircle2, Pill, FileDown, Check, Settings2 } from 'lucide-react';
 import { SaleTransaction } from '../types';
 import { usePharmacy } from '../context/PharmacyContext';
-import { printReceiptUniversal, getStoredPrinterConfig, localizePrinterConfig } from '../utils/printerService';
+import { printReceiptUniversal, getStoredPrinterConfig, localizePrinterConfig, RECEIPT_WEBSITE } from '../utils/printerService';
 import type { PrinterConfig } from '../utils/printerService';
 import { PrinterSettingsModal } from './PrinterSettingsModal';
 
@@ -236,6 +236,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
           <div className="text-center pt-3 border-t border-dashed border-slate-300 text-[10px] text-slate-400 font-sans">
             <p>{t.receiptThankYou}</p>
             <p>{printerConfig.footerNote}</p>
+            <p dir="ltr" className="mt-1.5 font-semibold text-slate-600">{RECEIPT_WEBSITE}</p>
           </div>
         </div>
 
