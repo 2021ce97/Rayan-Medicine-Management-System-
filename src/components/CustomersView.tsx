@@ -1,3 +1,4 @@
+import { belongsToCustomer } from '../utils/customerSales';
 import { displayDate, localeFor } from '../translations/format';
 import { CurrencyField } from './CurrencyField';
 import { RecordHeading } from './ModuleHeading';
@@ -74,11 +75,7 @@ export const CustomersView: React.FC = () => {
   // Sales for the selected customer in ledger
   const customerSales = useMemo(() => {
     if (!selectedCustomerForLedger) return [];
-    return sales.filter(
-      (s) =>
-        s.customerName.toLowerCase() === selectedCustomerForLedger.name.toLowerCase() ||
-        (s.customerPhone !== '-' && s.customerPhone === selectedCustomerForLedger.phone)
-    );
+    return sales.filter(sale => belongsToCustomer(sale, selectedCustomerForLedger));
   }, [sales, selectedCustomerForLedger]);
 
   const handleCollectPaymentSubmit = (e: React.FormEvent) => {

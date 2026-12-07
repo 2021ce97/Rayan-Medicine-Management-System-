@@ -5,6 +5,7 @@ import { X, Printer, CheckCircle2, Pill, FileDown, Check, Settings2 } from 'luci
 import { SaleTransaction } from '../types';
 import { usePharmacy } from '../context/PharmacyContext';
 import { printReceiptUniversal, getStoredPrinterConfig, localizePrinterConfig } from '../utils/printerService';
+import type { PrinterConfig } from '../utils/printerService';
 import { PrinterSettingsModal } from './PrinterSettingsModal';
 
 interface ReceiptModalProps {
@@ -21,8 +22,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
   const [printError, setPrintError] = useState(false);
   const [printSuccess, setPrintSuccess] = useState(false);
   const [showPrinterSettings, setShowPrinterSettings] = useState(false);
+  const [paperOverride, setPaperOverride] = useState<PrinterConfig['paperWidth']>();
 
   const printerConfig = localizePrinterConfig(getStoredPrinterConfig(), language);
+  const paperWidth = paperOverride ?? printerConfig.paperWidth;
 
   if (!sale) return null;
 
@@ -31,7 +34,10 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
     setPrintError(false);
     setIsPrinting(true);
     try {
-      const res = await printReceiptUniversal(sale, currency, asPdf ? { printerMode: 'browser' } : undefined, language);
+      const res = await printReceiptUniversal(sale, currency, {
+        paperWidth,
+        ...(asPdf ? { printerMode: 'browser' } : {}),
+      }, language);
       if (res.success) {
         setPrintSuccess(true);
         setTimeout(() => setPrintSuccess(false), 2500);
@@ -104,6 +110,16 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
               </button>
             </div>
           </div>
+
+          <label className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 px-4 py-2 text-xs font-bold print:hidden">
+            <span>{t.printerWidth}</span>
+            <select value={paperWidth} onChange={event => setPaperOverride(event.target.value as PrinterConfig['paperWidth'])}
+              className="min-h-10 max-w-full rounded-lg border border-slate-300 bg-white px-2" disabled={isPrinting}>
+              <option value="80mm">{t.printerStandard}</option>
+              <option value="A4">{t.printerA4}</option>
+              <option value="58mm">{t.printerSmall}</option>
+            </select>
+          </label>
 
           {/* PRINT SUCCESS BANNER */}
           {printError && <p role="alert" className="px-4 py-2 text-xs text-rose-700">{t.printFailed}</p>}

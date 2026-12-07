@@ -1,3 +1,4 @@
+import { belongsToCustomer } from './customerSales';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { Customer, Supplier, SaleTransaction } from '../types';
@@ -87,7 +88,7 @@ export const buildCustomerStatementPDFDoc = (
 
   // Filter and prepare transactions
   const customerSales = sales
-    .filter((s) => s.customerName.toLowerCase() === customer.name.toLowerCase() || (s.customerPhone && s.customerPhone !== '-' && s.customerPhone === customer.phone))
+    .filter(sale => customer && belongsToCustomer(sale, customer))
     .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
   const tableData = customerSales.map((sale) => [

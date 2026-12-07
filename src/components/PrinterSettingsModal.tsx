@@ -266,9 +266,10 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
               <label className="text-xs font-semibold text-slate-800">{t.printerWidth}</label>
               <select
                 value={config.paperWidth}
-                onChange={(e) => setConfig({ ...config, paperWidth: e.target.value as '80mm' | '58mm' })}
+                onChange={(e) => setConfig({ ...config, paperWidth: e.target.value as PrinterConfig['paperWidth'] })}
                 className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
               >
+                <option value="A4">{t.printerA4}</option>
                 <option value="80mm">{t.printerStandard}</option>
                 <option value="58mm">{t.printerSmall}</option>
               </select>

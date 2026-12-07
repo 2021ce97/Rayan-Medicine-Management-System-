@@ -13,7 +13,7 @@ import { AddProductView } from './components/AddProductView';
 import { MakeSaleView } from './components/MakeSaleView';
 import { InventoryView } from './components/InventoryView';
 import { CustomersView } from './components/CustomersView';
-import { SuppliersView } from './components/SuppliersView';
+import { ContactsView } from './components/ContactsView';
 import { AccountsView } from './components/AccountsView';
 import { ExpensesView } from './components/ExpensesView';
 import { LoginView } from './components/LoginView';
@@ -75,7 +75,7 @@ const MainLayout: React.FC = () => {
       case 'customers':
         return <CustomersView />;
       case 'suppliers':
-        return <SuppliersView />;
+        return <ContactsView />;
       case 'accounts':
         return <AccountsView />;
       case 'expenses':

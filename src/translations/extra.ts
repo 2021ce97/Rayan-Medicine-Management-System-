@@ -48,7 +48,6 @@ export const copy = {
   productAdded: ["“{name}” was added to inventory.","«{name}» به موجودی اضافه شد.","«{name}» زېرمې ته زیات شو."],
   expenseRecorded: ["The expense was recorded.","مصرف ثبت شد.","لګښت ثبت شو."],
   cartEmptyError: ["Add at least one medicine to the cart.","حداقل یک دوا به سبد اضافه کنید.","لږ تر لږه یو درمل ټوکرۍ ته زیات کړئ."],
-  customerRequired: ["Enter the customer name.","نام مشتری را وارد کنید.","د پېرودونکي نوم ولیکئ."],
   saleUnconfirmed: ["The sale was not confirmed. Review stock and sales before retrying.","فروش تأیید نشد. پیش از تلاش دوباره، موجودی و فروش‌ها را بررسی کنید.","پلور تایید نه شو. له بیا هڅې مخکې زېرمه او پلورونه وګورئ."],
   saleSaved: ["Sale {invoice} was recorded.","فروش {invoice} ثبت شد.","پلور {invoice} ثبت شو."],
   productOutError: ["“{name}” is out of stock.","«{name}» در گدام موجود نیست.","«{name}» په زېرمه کې نشته."],
@@ -105,4 +104,9 @@ export const copy = {
   saleUnitPrice: ["Selling price per unit", "قیمت فروش فی واحد", "د هر واحد د پلور بیه"],
   saleUnitCost: ["Purchase cost per unit", "قیمت خرید فی واحد", "د هر واحد د پېر لګښت"],
   salePriceRequired: ["Enter a valid selling price for each medicine.", "برای هر دوا قیمت فروش معتبر وارد کنید.", "د هر درمل لپاره د پلور سمه بیه ولیکئ."],
+  customerOptional: ["Optional", "اختیاری", "اختیاري"],
+  namedSalesOnly: ["Only sales with a customer name appear in customer accounts.", "فقط فروش‌های دارای نام مشتری در حساب مشتریان ثبت می‌شوند.", "یوازې د پېرودونکي نوم لرونکي پلورونه د پېرودونکو په حسابونو کې ښکاري."],
+  contactsTitle: ["Customers & Suppliers", "مشتریان و تأمین‌کنندگان", "پېرودونکي او عرضه کوونکي"],
+  contactsSubtitle: ["Browse contact records, balances, and account statements.", "سوابق تماس، مانده‌حساب‌ها و صورت‌حساب‌ها را مشاهده کنید.", "د اړیکو ریکارډونه، پاتې حسابونه او حساب‌پاڼې وګورئ."],
+  printerA4: ["A4 sheet (210 × 297 mm)", "برگهٔ A4 (۲۱۰ × ۲۹۷ میلی‌متر)", "A4 پاڼه (۲۱۰ × ۲۹۷ ملي‌متره)"],
 } as const;

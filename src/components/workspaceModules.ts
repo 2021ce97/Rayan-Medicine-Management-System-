@@ -12,7 +12,7 @@ const operations = [
 
 const finance = [
   { page: 'customers', title: 'customersTitle', subtitle: 'customersSubtitle', label: 'navCustomers', Icon: UsersRound, tone: 'rose' },
-  { page: 'suppliers', title: 'suppliersTitle', subtitle: 'suppliersSubtitle', label: 'navSuppliers', Icon: Truck, tone: 'blue' },
+  { page: 'suppliers', title: 'contactsTitle', subtitle: 'contactsSubtitle', label: 'contactsTitle', Icon: Truck, tone: 'blue' },
   { page: 'accounts', title: 'accountsTitle', subtitle: 'accountsSubtitle', label: 'navAccounts', Icon: WalletCards, tone: 'green' },
   { page: 'expenses', title: 'expensesTitle', subtitle: 'expensesSubtitle', label: 'navExpenses', Icon: ReceiptText, tone: 'gold' },
 ] as const;

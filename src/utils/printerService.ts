@@ -10,7 +10,7 @@ import { Language, SaleTransaction } from '../types';
 
 export interface PrinterConfig {
   autoPrintOnSale: boolean;
-  paperWidth: '80mm' | '58mm';
+  paperWidth: '80mm' | '58mm' | 'A4';
   printerMode: 'browser' | 'web_serial' | 'web_bluetooth';
   shopName: string;
   shopAddress: string;
@@ -266,7 +266,8 @@ export const buildReceiptHtml = (
   const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const t = translations[language];
   const localized = localizePrinterConfig(config, language);
-  const widthClass = config.paperWidth === '58mm' ? 'width: 58mm;' : 'width: 80mm;';
+  const isA4 = config.paperWidth === 'A4';
+  const contentWidth = isA4 ? '100%' : config.paperWidth === '58mm' ? '58mm' : '80mm';
 
   return `
     <!DOCTYPE html>
@@ -277,13 +278,13 @@ export const buildReceiptHtml = (
         <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@100..900&amp;display=swap" rel="stylesheet" />
         <style>
           @page {
-            size: auto;
-            margin: 0mm;
+            size: ${isA4 ? 'A4 portrait' : 'auto'};
+            margin: ${isA4 ? '14mm' : '0'};
           }
           @media print {
             body {
               margin: 0;
-              padding: 6px;
+              padding: ${isA4 ? '0' : '1.5mm'};
             }
             .no-print {
               display: none;
@@ -292,14 +293,14 @@ export const buildReceiptHtml = (
           body {
             font-family: Vazirmatn, Arial, sans-serif;
             font-variant-numeric: tabular-nums;
-            font-size: 12px;
+            font-size: ${isA4 ? '11pt' : '12px'};
             line-height: 1.35;
             color: #000000;
             background: #ffffff;
             margin: 0 auto;
             padding: 8px;
             box-sizing: border-box;
-            ${widthClass}
+            width: ${contentWidth};
           }
           .text-center { text-align: center; }
           .text-right { text-align: right; }
@@ -460,7 +461,7 @@ export const printReceiptUniversal = async (
   const config: PrinterConfig = { ...getStoredPrinterConfig(), ...customConfig };
 
   // 1. If direct hardware mode is configured and connected, try direct thermal ESC/POS
-  if (language === 'en' && (config.printerMode === 'web_serial' || config.printerMode === 'web_bluetooth')) {
+  if (config.paperWidth !== 'A4' && language === 'en' && (config.printerMode === 'web_serial' || config.printerMode === 'web_bluetooth')) {
     const hwSuccess = await printToHardwarePrinter(sale, config, currency);
     if (hwSuccess) {
       return { success: true, mode: config.printerMode };

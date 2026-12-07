@@ -187,11 +187,6 @@ export const MakeSaleView: React.FC = () => {
       return;
     }
 
-    if (!customerName.trim()) {
-      setErrorMessage(t.customerRequired);
-      return;
-    }
-
     const saleItems = cart.map((item) => ({
       productId: item.productId,
       productName: item.productName,
@@ -641,13 +636,13 @@ export const MakeSaleView: React.FC = () => {
                 <span className="flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-slate-500" /> {t.posCustomerInfo}
                 </span>
-                <span className="text-[10px] text-slate-400 font-normal">{t.posAutoAddedToCust}</span>
+                <span className="text-[10px] text-slate-400 font-normal">{t.namedSalesOnly}</span>
               </div>
 
               {/* Customer Name */}
               <div className="relative">
                 <label htmlFor="sale-customer-name-input" className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t.posCustomerName} <span className="text-rose-500">*</span>
+                  {t.posCustomerName} <span className="text-slate-500">({t.customerOptional})</span>
                 </label>
                 <input
                   id="sale-customer-name-input" autoComplete="off"
@@ -656,7 +651,6 @@ export const MakeSaleView: React.FC = () => {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none font-medium"
-                  required
                 />
 
                 {/* Suggested Existing Customers Popup */}

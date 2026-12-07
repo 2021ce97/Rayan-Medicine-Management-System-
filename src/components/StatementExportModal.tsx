@@ -1,3 +1,4 @@
+import { belongsToCustomer } from '../utils/customerSales';
 import { downloadCsv } from '../utils/csv';
 import { paymentLabel, localeFor } from '../translations/format';
 import React, { useRef, useState } from 'react';
@@ -52,7 +53,7 @@ export const StatementExportModal: React.FC<StatementExportModalProps> = ({
   // Gather customer transactions
   const customerSales = isCustomer
     ? sales
-        .filter((s) => s.customerName.toLowerCase() === customer?.name.toLowerCase() || (s.customerPhone && s.customerPhone !== '-' && s.customerPhone === customer?.phone))
+        .filter(sale => customer && belongsToCustomer(sale, customer))
         .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
     : [];
 

@@ -391,7 +391,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       priceCurrency: saleData.priceCurrency, exchangeRate: saleData.exchangeRate,
       invoiceNumber: `INV-${crypto.randomUUID().slice(0, 8).toUpperCase()}`,
       date: new Date().toISOString(),
-      customerName: saleData.customerName || 'Walk-in Patient',
+      customerName: saleData.customerName.trim() || 'Walk-in Patient',
       customerPhone: saleData.customerPhone || 'N/A',
       items: saleData.items,
       totalSoldPrice: saleData.totalSoldPrice,
@@ -420,7 +420,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     );
 
     // 2. Update Customer Record
-    if (saleData.customerName && saleData.customerName.trim().toLowerCase() !== 'walk-in patient') {
+    if (saleData.customerName.trim() && saleData.customerName.trim().toLowerCase() !== 'walk-in patient') {
       setCustomers((prevCustomers) => {
         const existingIndex = prevCustomers.findIndex(
           (c) =>
