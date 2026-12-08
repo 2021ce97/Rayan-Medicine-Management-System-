@@ -142,6 +142,17 @@
   overflow-wrap: anywhere;
 }
 .login-visual p { color: #e2eef6; font-size: clamp(.85rem, 1.5vw, 1.12rem); }
+.login-features {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .35rem .9rem;
+  margin-block-start: .8rem;
+  color: #fff;
+  font-size: .78rem;
+  font-weight: 700;
+}
+.login-features li { display: inline-flex; align-items: center; gap: .3rem; }
+.login-features svg { flex: none; color: #ffbd68; }
 .login-panel {
   display: grid;
   grid-template-rows: auto 1fr;
@@ -775,7 +786,6 @@
   .stock-toolbar select { width: 100%; max-width: 100%; }
   .stock-toolbar .stock-select { padding: .58rem; border: 1px solid #c2d4dd; border-radius: .7rem; background: #f5fafb; font-size: .8rem; }
   #make-sale-container .module-panel { border-block-start: 3px solid var(--accent); }
-  #make-sale-container .checkout-section { background: #f4faf7; border-color: #bfd9ce; }
   #make-sale-container .checkout-total { color: #124f43; background: #dcf1e6; }
   #make-sale-container .cart-item { background: white; border-radius: .65rem; border: 1px solid #c1d9cd; border-inline-start: 3px solid var(--accent); }
   #make-sale-container select { max-width: 100%; }
@@ -818,6 +828,8 @@
     .login-visual h1 { font-size: clamp(1.3rem,5vw,2rem); margin: 4px 0; }
     .login-visual p { font-size: .74rem; }
     .login-visual .rms-mark { font-size: .88rem; }
+    .login-features { margin-block-start: .45rem; font-size: .7rem; }
+    .login-features svg { width: 13px; height: 13px; }
     .login-panel { padding: 7px 4px; }
     .login-card { margin-block: 5px; padding: 14px 18px; }
     .login-intro, .login-card label { margin-block: 6px; }
@@ -839,9 +851,6 @@
   .dashboard-summary-bar { justify-content: space-between; }
   .dashboard-summary-bar h2 { font-weight: 750; color: #193e57; }
   .chart-controls button { min-height: 36px; }
-  .pos-tabs button[aria-pressed=true] { background: #175c50; color: white; }
-  .pos-tabs button[aria-pressed=true] span { color: white; }
-  .pos-tabs button { min-height: 44px; }
   #inventory-view-container .summary-grid > div > span { font-size: .68rem; line-height: 1.35; display: block; }
   #inventory-view-container .summary-grid > div:nth-child(3) { --card-accent: #a34e36; }
   #inventory-view-container .summary-grid > div:nth-child(4) { --card-accent: #1c735e; }
@@ -919,18 +928,6 @@
   #receipt-modal-card :is(.app-popup-header, label) { flex-shrink: 0; }
   #printable-receipt-content, #printable-statement-document { min-height: 0; overscroll-behavior: contain; }
 
-  @media (max-width: 1023px) {
-    .pos-tabs {
-      position: sticky;
-      inset-block-start: 0;
-      z-index: 10;
-      background: #e0ecf2;
-      box-shadow: 0 3px 9px #102c4320;
-    }
-    .pos-tabs button { min-width: 0; flex-wrap: wrap; padding-inline: .45rem; }
-    .pos-tabs button svg { flex: none; }
-  }
-
   @media (max-width: 639px) {
     #main-header {
       display: grid;
@@ -960,4 +957,25 @@
     #main-content-scroll .stock-toolbar > div:last-child { flex-wrap: wrap; }
     #main-content-scroll .stock-toolbar > div:last-child button { min-height: 44px; min-width: min(100%, 7rem); }
   }
+}
+
+@media screen {
+  .sale-flow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  #make-sale-container .sale-stage {
+    min-width: 0;
+    border: 1px solid color-mix(in srgb, var(--sale-stage-ink), white 68%);
+    border-block-start: 4px solid var(--sale-stage-ink);
+    background: var(--sale-stage-tint);
+  }
+  .sale-catalog { --sale-stage-ink: #174e96; --sale-stage-tint: #edf5ff; }
+  .sale-cart { --sale-stage-ink: #17634f; --sale-stage-tint: #eaf8f1; }
+  .sale-customer { --sale-stage-ink: #684088; --sale-stage-tint: #f5eefb; }
+  .sale-totals { --sale-stage-ink: #874c0a; --sale-stage-tint: #fff6e7; }
+  .sale-payment { --sale-stage-ink: #194e69; --sale-stage-tint: #eaf5f9; }
+  .sale-stage-heading { color: var(--sale-stage-ink); font-size: .9rem; font-weight: 800; }
+  .sale-catalog label[for='pos-search-input'], .sale-customer > div:first-child { color: var(--sale-stage-ink); }
+  #make-sale-container .sale-cart .records-scroll th { background: var(--sale-stage-ink); }
+  #make-sale-container .sale-totals .checkout-total { background: #ffeac6; color: #653b08; }
+  #make-sale-container .sale-stage :is(input, select) { min-height: 44px; }
+  #btn-complete-sale { min-height: 48px; }
 }

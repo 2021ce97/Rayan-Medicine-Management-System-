@@ -1,5 +1,5 @@
 import { belongsToCustomer, hasNamedCustomer } from './customerSales';
-import { RECEIPT_WEBSITE } from './printerService';
+import { getStoredPrinterConfig, localizePrinterConfig, RECEIPT_WEBSITE, receiptLogo } from './printerService';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { Customer, Supplier, SaleTransaction } from '../types';
@@ -357,34 +357,55 @@ export const buildSaleReceiptPDFDoc = (
   const pageWidth = 80;
 
   // Header
-  doc.setFillColor(20, 53, 80);
-  doc.rect(0, 0, pageWidth, 18, 'F');
-  doc.setTextColor(255, 255, 255);
+  doc.addImage(receiptLogo, 'JPEG', 25, 3, 12, 12);
+  doc.setDrawColor(24, 78, 170);
+  doc.roundedRect(39, 6, 16, 6, 1.3, 1.3);
+  doc.setFillColor(224, 143, 37);
+  doc.circle(42, 9, .65, 'F');
+  doc.setTextColor(18, 59, 128);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(8);
+  doc.text('RMS', 48.5, 10, { align: 'center' });
+
+  const pharmacy = localizePrinterConfig(getStoredPrinterConfig(), 'en');
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
-  doc.text('RAYAN MEDISTORE', pageWidth / 2, 8, { align: 'center' });
+  const nameLines: string[] = doc.splitTextToSize(pharmacy.shopName, pageWidth - 8);
 
   doc.setFontSize(7.5);
   doc.setFont('helvetica', 'normal');
-  doc.text('Licensed Pharmacy & Dispensary', pageWidth / 2, 12, { align: 'center' });
-  doc.text('Mandawi Market, Kabul | +93 799 000 111', pageWidth / 2, 15, { align: 'center' });
+  const details: string[] = [
+    ...doc.splitTextToSize(`Address: ${pharmacy.shopAddress}`, pageWidth - 8),
+    ...doc.splitTextToSize(`Phone: ${pharmacy.shopPhone}`, pageWidth - 8),
+  ];
+  const detailTop = 23 + nameLines.length * 4;
+  const headerEnd = detailTop + details.length * 3 + 2;
+  doc.setFillColor(20, 53, 80);
+  doc.rect(0, 18, pageWidth, headerEnd - 18, 'F');
+  doc.setTextColor(255, 255, 255);
+  doc.setFontSize(11);
+  doc.setFont('helvetica', 'bold');
+  nameLines.forEach((line, index) => doc.text(line, pageWidth / 2, 23 + index * 4, { align: 'center' }));
+  doc.setFontSize(7.5);
+  doc.setFont('helvetica', 'normal');
+  details.forEach((line, index) => doc.text(line, pageWidth / 2, detailTop + index * 3, { align: 'center' }));
 
   doc.setDrawColor(180, 180, 180);
   doc.setLineDashPattern([1, 1], 0);
-  doc.line(4, 18, pageWidth - 4, 18);
+  doc.line(4, headerEnd, pageWidth - 4, headerEnd);
 
   doc.setTextColor(20, 53, 80);
   // Invoice Details
   doc.setFontSize(7);
-  doc.text(`Invoice: ${sale.invoiceNumber}`, 4, 22);
-  doc.text(`Date: ${new Date(sale.date).toLocaleDateString()} ${new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 4, 26);
-  if (hasNamedCustomer(sale)) doc.text(`Customer: ${sale.customerName}`, 4, 30);
+  doc.text(`Invoice: ${sale.invoiceNumber}`, 4, headerEnd + 4);
+  doc.text(`Date: ${new Date(sale.date).toLocaleDateString()} ${new Date(sale.date).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`, 4, headerEnd + 8);
+  if (hasNamedCustomer(sale)) doc.text(`Customer: ${sale.customerName}`, 4, headerEnd + 12);
   const showCustomerPhone = hasNamedCustomer(sale) && sale.customerPhone && !['-', 'N/A'].includes(sale.customerPhone);
   if (showCustomerPhone) {
-    doc.text(`Phone: ${sale.customerPhone}`, 4, 34);
+    doc.text(`Phone: ${sale.customerPhone}`, 4, headerEnd + 16);
   }
 
-  const startTableY = showCustomerPhone ? 37 : hasNamedCustomer(sale) ? 33 : 29;
+  const startTableY = headerEnd + (showCustomerPhone ? 19 : hasNamedCustomer(sale) ? 15 : 11);
   doc.line(4, startTableY, pageWidth - 4, startTableY);
 
   // Items table

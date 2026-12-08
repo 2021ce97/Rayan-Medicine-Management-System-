@@ -1,4 +1,5 @@
 import { hasNamedCustomer } from './customerSales';
+import receiptLogo from '../assets/rayan-receipt-logo.jpg?inline';
 import { translations } from '../translations';
 import { localeFor, paymentLabel, catalogLabel } from '../translations/format';
 // Thermal POS Receipt Printer Service
@@ -22,6 +23,7 @@ export interface PrinterConfig {
 }
 
 export const RECEIPT_WEBSITE = 'rayan-tech-solution.tech';
+export { receiptLogo };
 
 export const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
   autoPrintOnSale: true,
@@ -37,10 +39,13 @@ export const DEFAULT_PRINTER_CONFIG: PrinterConfig = {
 
 export function localizePrinterConfig(config: PrinterConfig, language: Language): PrinterConfig {
   const t = translations[language];
+  const name = config.shopName?.trim();
+  const address = config.shopAddress?.trim();
   return {
     ...config,
-    shopName: config.shopName === DEFAULT_PRINTER_CONFIG.shopName ? t.appName : config.shopName,
-    shopAddress: config.shopAddress === DEFAULT_PRINTER_CONFIG.shopAddress ? t.officeAddress : config.shopAddress,
+    shopName: !name || name === DEFAULT_PRINTER_CONFIG.shopName ? t.receiptPharmacyName : name,
+    shopAddress: !address || address === DEFAULT_PRINTER_CONFIG.shopAddress ? t.officeAddress : address,
+    shopPhone: config.shopPhone?.trim() || DEFAULT_PRINTER_CONFIG.shopPhone,
     footerNote: config.footerNote === DEFAULT_PRINTER_CONFIG.footerNote ? t.receiptPolicy : config.footerNote,
   };
 }
@@ -126,7 +131,7 @@ export const connectWebBluetoothPrinter = async (): Promise<{ success: boolean; 
 /**
  * Generate ESC/POS Binary Buffer for direct thermal printers
  */
-export const buildEscPosBuffer = (sale: SaleTransaction, config: PrinterConfig, currency: string): Uint8Array => {
+export const buildEscPosBuffer = (sale: SaleTransaction, config: PrinterConfig, currency: string, logo?: Uint8Array): Uint8Array => {
   const encoder = new TextEncoder();
   const chunks: Uint8Array[] = [];
 
@@ -150,10 +155,17 @@ export const buildEscPosBuffer = (sale: SaleTransaction, config: PrinterConfig, 
 
   // 2. Header (Center align + Double height)
   addBytes([0x1b, 0x61, 0x01]); // Center
+  if (logo) {
+    chunks.push(logo);
+    addText('\n');
+  }
+  addBytes([0x1b, 0x45, 0x01]);
+  addText('RMS\n');
+  addBytes([0x1b, 0x45, 0x00]);
   addBytes([0x1b, 0x21, 0x20]); // Double height
   addText(`${config.shopName}\n`);
   addBytes([0x1b, 0x21, 0x00]); // Normal
-  addText(`${config.shopAddress}\n`);
+  addText(`Address: ${config.shopAddress}\n`);
   addText(`Tel: ${config.shopPhone}\n`);
   addText('----------------------------------------\n');
 
@@ -222,12 +234,43 @@ export const buildEscPosBuffer = (sale: SaleTransaction, config: PrinterConfig, 
 /**
  * Send raw binary to connected hardware printer
  */
+async function loadThermalLogo() {
+  const image = new Image();
+  image.src = receiptLogo;
+  await image.decode();
+  const size = 112;
+  const bytesPerRow = size / 8;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Cannot render the receipt logo');
+  ctx.drawImage(image, 0, 0, size, size);
+  const { data } = ctx.getImageData(0, 0, size, size);
+  // GS v 0 prints a one-bit image. Dark cobalt becomes black on thermal paper.
+  const raster = new Uint8Array(8 + bytesPerRow * size);
+  raster.set([0x1d, 0x76, 0x30, 0, bytesPerRow, 0, size, 0]);
+  for (let pixel = 0; pixel < size * size; pixel++) {
+    const rgba = pixel * 4;
+    if (data[rgba] * .299 + data[rgba + 1] * .587 + data[rgba + 2] * .114 < 145) {
+      raster[8 + (pixel >> 3)] |= 0x80 >> (pixel % 8);
+    }
+  }
+  return raster;
+}
+
 export const printToHardwarePrinter = async (
   sale: SaleTransaction,
   config: PrinterConfig,
   currency: string
 ): Promise<boolean> => {
-  const buffer = buildEscPosBuffer(sale, config, currency);
+  if (!(activeSerialPort?.writable || activeBluetoothCharacteristic)) return false;
+  let buffer: Uint8Array;
+  try {
+    buffer = buildEscPosBuffer(sale, localizePrinterConfig(config, 'en'), currency, await loadThermalLogo());
+  } catch (error) {
+    console.warn('Thermal logo unavailable, using system printing:', error);
+    return false;
+  }
 
   if (config.printerMode === 'web_serial' && activeSerialPort?.writable) {
     try {
@@ -310,8 +353,18 @@ export const buildReceiptHtml = (
           .text-left { text-align: left; }
           .font-bold { font-weight: bold; }
           .title { color: #143550; border-bottom: 2px solid #17634f; padding-bottom: 4px; font-size: 15px; font-weight: 900; margin-bottom: 2px; }
-          .subtitle { font-size: 11px; margin-bottom: 2px; color: #333; }
-          .contact { font-size: 10px; margin-bottom: 6px; }
+          .subtitle, .contact { font-size: ${isA4 ? '10pt' : '11px'}; margin-bottom: 3px; color: #25374a; overflow-wrap: anywhere; }
+          .contact { margin-bottom: 7px; }
+          .receipt-brand { display: inline-flex; align-items: center; gap: 2mm; margin: 0 auto 2mm; break-inside: avoid; }
+          .receipt-brand img { width: ${isA4 ? '15mm' : '10mm'}; height: auto; }
+          .receipt-brand strong {
+            display: inline-flex; align-items: center; gap: 1.3mm; padding: 1mm 2mm;
+            border: 1px solid #184eaa; border-radius: 2mm; color: #123b80; font-weight: 900; letter-spacing: .08em;
+          }
+          .receipt-brand strong::before {
+            content: ''; width: 1.7mm; height: 1.7mm;
+            border: 1.5px solid #a75809; border-radius: 50%;
+          }
           .divider { border-top: 1px dashed #000; margin: 6px 0; }
           .double-divider { border-top: 2px solid #000; margin: 6px 0; }
           .meta-table, .items-table, .totals-table {
@@ -353,9 +406,13 @@ export const buildReceiptHtml = (
       </head>
       <body>
         <div class="text-center">
+          <div class="receipt-brand" dir="ltr">
+            <img src="${receiptLogo}" alt="Rayan Tech Solutions" width="160" height="160" />
+            <strong>RMS</strong>
+          </div>
           <div class="title">${escapeText(localized.shopName)}</div>
-          <div class="subtitle">${escapeText(localized.shopAddress)}</div>
-          <div class="contact">${t.receiptPhone} ${escapeText(localized.shopPhone)}</div>
+          <div class="subtitle"><strong>${t.receiptPharmacyAddress}:</strong> ${escapeText(localized.shopAddress)}</div>
+          <div class="contact"><strong>${t.receiptPhone}</strong> <bdi dir="ltr">${escapeText(localized.shopPhone)}</bdi></div>
         </div>
 
         <div class="divider"></div>
@@ -502,9 +559,10 @@ export const printReceiptUniversal = async (
     doc.write(htmlContent);
     doc.close();
 
-    // Allow CSS and fonts to load, then trigger print
-    setTimeout(() => {
+    // Wait for the embedded logo before opening the system print dialog.
+    setTimeout(async () => {
       try {
+        await doc.querySelector<HTMLImageElement>('.receipt-brand img')?.decode();
         iframe.contentWindow?.focus();
         iframe.contentWindow?.print();
       } catch (err) {

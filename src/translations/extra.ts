@@ -109,4 +109,11 @@ export const copy = {
   contactsTitle: ["Customers & Suppliers", "مشتریان و تأمین‌کنندگان", "پېرودونکي او عرضه کوونکي"],
   contactsSubtitle: ["Browse contact records, balances, and account statements.", "سوابق تماس، مانده‌حساب‌ها و صورت‌حساب‌ها را مشاهده کنید.", "د اړیکو ریکارډونه، پاتې حسابونه او حساب‌پاڼې وګورئ."],
   printerA4: ["A4 sheet (210 × 297 mm)", "برگهٔ A4 (۲۱۰ × ۲۹۷ میلی‌متر)", "A4 پاڼه (۲۱۰ × ۲۹۷ ملي‌متره)"],
+  loginTagline: ["A clearer way to run your pharmacy", "مدیریت آسان‌تر و روشن‌تر دواخانه", "خپل درملتون په اسانه او روښانه توګه اداره کړئ"],
+  loginFeatureStock: ["Stock tracking", "پیگیری موجودی", "د زېرمې څارنه"],
+  loginFeatureSales: ["Quick billing", "صدور سریع بل", "چټک بل جوړول"],
+  loginFeatureAccounts: ["Account balances", "مانده‌حساب‌ها", "د حساب پاتې شوني"],
+  receiptPharmacyAddress: ["Address", "آدرس", "پته"],
+  saleTotalsHeading: ["Totals and amounts paid", "مجموعه و مبالغ پرداختی", "ټولیز او ورکړل شوي مبلغونه"],
+  salePaymentHeading: ["Payment and notes", "پرداخت و یادداشت‌ها", "تادیه او یادښتونه"],
 } as const;

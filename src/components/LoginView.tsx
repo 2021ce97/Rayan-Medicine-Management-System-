@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Globe, Lock, Mail } from 'lucide-react';
+import { AlertCircle, ArrowRight, Boxes, Eye, EyeOff, Globe, Lock, Mail, ReceiptText, WalletCards } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { CompanyLogo, RmsMark } from './RmsBrand';
 
@@ -50,7 +50,12 @@ export const LoginView: React.FC = () => {
         <div className="login-visual-copy">
           <RmsMark />
           <h1>{t.appName}</h1>
-          <p>{t.appSubtitle}</p>
+          <p>{t.loginTagline}</p>
+          <ul className="login-features">
+            <li><Boxes size={16} aria-hidden="true" />{t.loginFeatureStock}</li>
+            <li><ReceiptText size={16} aria-hidden="true" />{t.loginFeatureSales}</li>
+            <li><WalletCards size={16} aria-hidden="true" />{t.loginFeatureAccounts}</li>
+          </ul>
         </div>
       </section>
 

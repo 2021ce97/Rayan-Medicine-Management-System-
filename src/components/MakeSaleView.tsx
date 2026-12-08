@@ -22,7 +22,6 @@ import {
   Printer,
   Sparkles,
   Settings2,
-  ArrowLeft,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { CartItem, Product, SaleTransaction } from '../types';
@@ -37,7 +36,6 @@ export const MakeSaleView: React.FC = () => {
     recordSale,
     formatMoney,
     currency, setCurrency, language,
-    isRtl,
     t,
   } = usePharmacy();
 
@@ -49,16 +47,12 @@ export const MakeSaleView: React.FC = () => {
   const validRate = Number.isFinite(rate) && rate > 0;
   const products = useMemo(() => stock.filter(p => currencyOf(p) === priceCurrency), [stock, priceCurrency]);
 
-  const viewLabels = {
-    en: { catalog: 'Medicines', checkout: 'Checkout', back: 'Back to cart', printer: 'Printer settings' },
-    da: { catalog: 'ادویه', checkout: 'تصفیه حساب', back: 'بازگشت به سبد', printer: 'تنظیمات چاپگر' },
-    ps: { catalog: 'درمل', checkout: 'حساب', back: 'ټوکرۍ ته شاته', printer: 'د چاپګر امستنې' },
-  }[language];
   // Search & Selector State
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedProductId, setSelectedProductId] = useState<string>('');
 
   // Cart / Items in current sale
+  const checkoutHeading = useRef<HTMLHeadingElement>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
 
   // Customer Information
@@ -84,10 +78,6 @@ export const MakeSaleView: React.FC = () => {
     const config = getStoredPrinterConfig();
     setAutoPrintEnabled(config.autoPrintOnSale);
   }, [showPrinterSettings]);
-
-  // Mobile Active Tab State ('catalog' | 'checkout')
-  const [mobileTab, setMobileTab] = useState<'catalog' | 'checkout'>('catalog');
-  const mobileTabs = useRef<HTMLDivElement>(null);
 
   // Filter products for search dropdown
   const filteredProducts = useMemo(() => {
@@ -144,18 +134,13 @@ export const MakeSaleView: React.FC = () => {
   const missingPrices = cart.some(item => !validSellingPrice(item.unitSellPrice));
   const lineTotal = (item: CartItem) => roundMoney(item.quantity * Number(item.unitSellPrice));
 
-  const switchSaleTab = (tab: 'catalog' | 'checkout') => {
-    setMobileTab(tab);
-    mobileTabs.current?.closest('main')?.scrollTo({ top: 0 });
-  };
-
   const openCheckout = () => {
     if (missingPrices) {
       setErrorMessage(t.salePriceRequired);
       return;
     }
     setErrorMessage(null);
-    switchSaleTab('checkout');
+    checkoutHeading.current?.focus();
   };
 
   // Remove Item from Cart
@@ -302,10 +287,10 @@ export const MakeSaleView: React.FC = () => {
                 ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
                 : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
             }`}
-            title={viewLabels.printer}
+            title={t.printerTitle}
           >
             <Printer className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{viewLabels.printer}</span>
+            <span>{t.printerTitle}</span>
 
             <Settings2 className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
           </button>
@@ -336,7 +321,7 @@ export const MakeSaleView: React.FC = () => {
 
       {errorMessage && (
         <div
-          id="sale-error-banner"
+          id="sale-error-banner" role="alert"
           className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-center gap-2.5 shadow-xs animate-in fade-in"
         >
           <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
@@ -344,52 +329,9 @@ export const MakeSaleView: React.FC = () => {
         </div>
       )}
 
-      {/* Mobile Tab Switcher (Visible only on mobile/tablets < lg) */}
-      <div ref={mobileTabs} className="pos-tabs lg:hidden flex bg-slate-200/80 p-1 rounded-2xl gap-1">
-        <button
-          type="button"
-          onClick={() => switchSaleTab('catalog')}
-          aria-pressed={mobileTab === 'catalog'}
-          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            mobileTab === 'catalog'
-              ? 'bg-white text-slate-900 shadow-sm'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <Search className="w-3.5 h-3.5" />
-          <span>{viewLabels.catalog}</span>
-          {cart.length > 0 && (
-            <span className="bg-emerald-600 text-white text-[10px] px-1.5 py-0.2 rounded-full font-bold">
-              {cart.length}
-            </span>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={openCheckout}
-          aria-pressed={mobileTab === 'checkout'}
-          className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
-            mobileTab === 'checkout'
-              ? 'bg-white text-slate-900 shadow-sm'
-              : 'text-slate-600 hover:text-slate-900'
-          }`}
-        >
-          <CreditCard className="w-3.5 h-3.5" />
-          <span>{viewLabels.checkout}</span>
-          {cart.length > 0 && (
-            <span className="text-emerald-700 font-extrabold text-[11px]">
-              ({missingPrices ? '—' : formatMoney(netPayable)})
-            </span>
-          )}
-        </button>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* LEFT COLUMN: Item Search & Cart Items Table (7 cols on lg) */}
-        <div className={`lg:col-span-7 space-y-4 ${mobileTab === 'catalog' ? 'block' : 'hidden lg:block'}`}>
+      <div className="sale-flow">
           {/* Medicine Selector & Search Card */}
-          <div className="module-panel bg-white p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <div className="module-panel sale-stage sale-catalog p-4 sm:p-5 space-y-3">
             <div className="flex items-center justify-between">
               <label htmlFor="pos-search-input" className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
                 <Search className="w-4 h-4 text-emerald-600" />
@@ -498,7 +440,7 @@ export const MakeSaleView: React.FC = () => {
           </div>
 
           {/* Cart */}
-          <div className="module-panel overflow-hidden">
+          <div className="module-panel sale-stage sale-cart overflow-hidden">
             <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
               <div className="flex items-center gap-2">
                 <ShoppingCart className="w-4 h-4 text-slate-700" />
@@ -598,7 +540,7 @@ export const MakeSaleView: React.FC = () => {
 
             {/* Mobile Proceed to Checkout Button */}
             {cart.length > 0 && (
-              <div className="lg:hidden p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+              <div className="p-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <span className="text-[11px] text-slate-500 block">{t.posNetTotal}:</span>
                   <span className="text-sm font-extrabold text-slate-900">{missingPrices ? '—' : formatMoney(netPayable)}</span>
@@ -614,30 +556,19 @@ export const MakeSaleView: React.FC = () => {
               </div>
             )}
           </div>
-        </div>
-
-        {/* RIGHT COLUMN: Customer Details & Financial Checkout Form (5 cols on lg) */}
-        <div className={`module-panel lg:col-span-5 p-4 sm:p-6 space-y-5 ${mobileTab === 'checkout' ? 'block' : 'hidden lg:block'}`}>
+        <div className="space-y-4">
           <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
             <div className="flex items-center gap-2">
               <span className="module-section-icon"><CreditCard size={19} aria-hidden="true" /></span>
               <div>
-                <h3 className="font-bold text-sm text-slate-900">{t.posCheckoutHeader}</h3>
-                <p className="text-[11px] text-slate-500">{t.posCheckoutSub}</p>
-              </div>
+                <h3 ref={checkoutHeading} tabIndex={-1} className="font-bold text-base text-slate-900">{t.posCheckoutHeader}</h3>
+                </div>
             </div>
-            <button
-              type="button"
-              onClick={() => switchSaleTab('catalog')}
-              className="form-secondary lg:hidden"
-            >
-              <ArrowLeft size={16} className={isRtl ? 'rotate-180' : undefined} aria-hidden="true" /> {viewLabels.back}
-            </button>
           </div>
 
           <form onSubmit={handleCompleteSale} className="app-form checkout-form space-y-4">
             {/* Customer Information (Auto syncs with Customers section) */}
-            <div className="checkout-section space-y-3">
+            <div className="checkout-section sale-stage sale-customer space-y-3">
               <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
                 <span className="flex items-center gap-1.5">
                   <User className="w-3.5 h-3.5 text-slate-500" /> {t.posCustomerInfo}
@@ -690,7 +621,7 @@ export const MakeSaleView: React.FC = () => {
                   <input
                     id="sale-customer-phone-input"
                     type="tel" autoComplete="tel"
-                    placeholder="e.g. +93 70 123 4567"
+                    placeholder="+93 70 123 4567"
                     value={customerPhone}
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     className="w-full ps-8 pe-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-rose-500 outline-none"
@@ -701,7 +632,8 @@ export const MakeSaleView: React.FC = () => {
             </div>
 
             {/* Financial Calculations Box (Live Automatic Formulas) */}
-            <div className="checkout-section space-y-3">
+            <div className="checkout-section sale-stage sale-totals space-y-3">
+              <h4 className="sale-stage-heading">{t.saleTotalsHeading}</h4>
               {/* 1. Sold Price Total (Automatic) */}
               <div className="flex justify-between items-center text-xs">
                 <span className="text-slate-600 font-medium">{t.posSubtotalPrice}</span>
@@ -782,7 +714,8 @@ export const MakeSaleView: React.FC = () => {
             </div>
 
             {/* Payment Method & Prescription Notes */}
-            <div className="checkout-section grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="checkout-section sale-stage sale-payment grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <h4 className="sale-stage-heading sm:col-span-2">{t.salePaymentHeading}</h4>
               <div>
                 <label htmlFor="sale-payment-method" className="block text-[11px] font-bold text-slate-700 mb-1">
                   {t.posPaymentMethod}
@@ -815,6 +748,7 @@ export const MakeSaleView: React.FC = () => {
               </div>
             </div>
 
+            {errorMessage && <p role="status" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{errorMessage}</p>}
             <div className="app-form-actions checkout-actions">
               <button
                 type="submit"

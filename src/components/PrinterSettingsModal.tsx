@@ -302,7 +302,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
                 </label>
                 <input
                   type="text"
-                  value={displayConfig.shopName}
+                  value={config.shopName === DEFAULT_PRINTER_CONFIG.shopName ? displayConfig.shopName : config.shopName}
                   onChange={(e) => setConfig({ ...config, shopName: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />
@@ -314,7 +314,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
                 </label>
                 <input
                   type="text"
-                  value={displayConfig.shopAddress}
+                  value={config.shopAddress === DEFAULT_PRINTER_CONFIG.shopAddress ? displayConfig.shopAddress : config.shopAddress}
                   onChange={(e) => setConfig({ ...config, shopAddress: e.target.value })}
                   className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
                 />

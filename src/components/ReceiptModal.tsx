@@ -2,7 +2,8 @@ import { hasNamedCustomer } from '../utils/customerSales';
 import { paymentLabel, localeFor, catalogLabel } from '../translations/format';
 import { currencyOf, money } from '../utils/money';
 import React, { useState } from 'react';
-import { X, Printer, CheckCircle2, Pill, FileDown, Check, Settings2 } from 'lucide-react';
+import { X, Printer, CheckCircle2, FileDown, Check, Settings2 } from 'lucide-react';
+import { RmsBrand } from './RmsBrand';
 import { SaleTransaction } from '../types';
 import { usePharmacy } from '../context/PharmacyContext';
 import { printReceiptUniversal, getStoredPrinterConfig, localizePrinterConfig, RECEIPT_WEBSITE } from '../utils/printerService';
@@ -138,17 +139,15 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
           <div id="printable-receipt-content" className="p-4 sm:p-6 text-slate-900 text-xs font-sans space-y-4 overflow-y-auto">
             {/* Pharmacy Header */}
             <div className="report-masthead text-center pb-4">
-              <div className="inline-flex items-center justify-center w-8 h-8 rounded-lg bg-teal-800 text-white mb-1.5">
-                <Pill className="w-5 h-5" />
-              </div>
+              <div className="mb-2"><RmsBrand /></div>
               <h2 className="text-base font-bold tracking-tight font-sans text-slate-900">
-                {printerConfig.shopName || t.appName}
+                {printerConfig.shopName}
               </h2>
               <p className="text-[11px] text-slate-500 font-sans">
-                {printerConfig.shopAddress || t.receiptSubHeader}
+                <strong>{t.receiptPharmacyAddress}:</strong> {printerConfig.shopAddress}
               </p>
-              <p className="text-[10px] text-slate-400 font-sans">
-                {t.receiptPhone} {printerConfig.shopPhone || '+93 70 123 4567'}
+              <p className="text-[11px] text-slate-600 font-sans">
+                <strong>{t.receiptPhone}</strong> <bdi dir="ltr">{printerConfig.shopPhone}</bdi>
               </p>
             </div>
 
