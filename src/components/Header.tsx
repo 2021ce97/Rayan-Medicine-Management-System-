@@ -73,7 +73,7 @@ export const Header: React.FC<HeaderProps> = () => {
       <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
 
         {currentPage === 'home' ? (
-          <img className="workspace-brand-icon" src={new URL('../assets/rayan-icon.png', import.meta.url).href} alt="" />
+          <span className="workspace-brand-icon rms-mark" dir="ltr" aria-hidden="true">RMS</span>
         ) : (
           <button className="workspace-home-link" type="button" onClick={() => setCurrentPage('home')}
             aria-label={workspaceCopy[language].home} title={workspaceCopy[language].home}>

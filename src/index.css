@@ -89,6 +89,17 @@
   background: linear-gradient(0deg, #081f34 1%, #081f34a8 27%, #081f3410 67%);
 }
 .login-visual-copy { max-width: 30rem; }
+.rms-mark {
+  display: inline-grid;
+  place-items: center;
+  color: var(--rayan-deep);
+  background: var(--rayan-gold);
+  font-size: .69rem;
+  font-weight: 900;
+  letter-spacing: .035em;
+  line-height: 1;
+}
+.login-brand-mark.rms-mark { width: auto; min-width: 42px; padding-inline: .45rem; }
 .login-brand-mark {
   display: grid;
   place-items: center;

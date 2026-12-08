@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AlertCircle, ArrowRight, Eye, EyeOff, Globe, Lock, Mail, Pill } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Globe, Lock, Mail } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 
 const languages = [
@@ -47,7 +47,7 @@ export const LoginView: React.FC = () => {
           fetchPriority="high"
         />
         <div className="login-visual-copy">
-          <span className="login-brand-mark"><Pill size={24} aria-hidden="true" /></span>
+          <span className="login-brand-mark rms-mark" dir="ltr" aria-hidden="true">RMS</span>
           <h1>{t.appName}</h1>
           <p>{t.appSubtitle}</p>
         </div>
