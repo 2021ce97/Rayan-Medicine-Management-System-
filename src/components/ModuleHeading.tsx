@@ -2,6 +2,7 @@ import { ArrowLeft } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { moduleTiles } from './workspaceModules';
+import { RmsBrand } from './RmsBrand';
 
 export function ModuleHeading() {
   const { currentPage, goBack, language, t } = usePharmacy();
@@ -10,9 +11,11 @@ export function ModuleHeading() {
   const { Icon, tone, title, subtitle } = module;
 
   return (
-    <section className="module-hero" aria-labelledby="module-title">
+    <section className={currentPage === 'dashboard' ? 'module-hero dashboard-hero' : 'module-hero'} aria-labelledby="module-title">
       <div className="module-hero-copy">
-        <span className="workspace-tile-icon" data-tone={tone}><Icon size={27} aria-hidden="true" /></span>
+        {currentPage === 'dashboard'
+          ? <RmsBrand />
+          : <span className="workspace-tile-icon" data-tone={tone}><Icon size={27} aria-hidden="true" /></span>}
         <div>
           <h1 id="module-title">{t[title]}</h1>
           <p>{t[subtitle]}</p>

@@ -11,6 +11,7 @@ import {
   House,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
+import { RmsBrand } from './RmsBrand';
 import { Language } from '../types';
 import { moduleTiles } from './workspaceModules';
 import { workspaceCopy } from './WorkspaceHome';
@@ -73,7 +74,7 @@ export const Header: React.FC<HeaderProps> = () => {
       <div className="header-identity flex items-center gap-2.5 sm:gap-4 min-w-0">
 
         {currentPage === 'home' ? (
-          <span className="workspace-brand-icon rms-mark" dir="ltr" aria-hidden="true">RMS</span>
+          <RmsBrand />
         ) : (
           <button className="workspace-home-link" type="button" onClick={() => setCurrentPage('home')}
             aria-label={workspaceCopy[language].home} title={workspaceCopy[language].home}>

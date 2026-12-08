@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, ArrowRight, Eye, EyeOff, Globe, Lock, Mail } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
+import { CompanyLogo, RmsMark } from './RmsBrand';
 
 const languages = [
   { code: 'en', label: 'EN', name: 'English' },
@@ -41,26 +42,29 @@ export const LoginView: React.FC = () => {
     <main id="login-page" className="login-layout">
       <section className="login-visual">
         <img
-          src={new URL('../assets/pharmacy-login.jpg', import.meta.url).href}
+          src={new URL('../assets/pharmacy-sign-in.jpg', import.meta.url).href}
           alt=""
           className="login-photo"
           fetchPriority="high"
         />
         <div className="login-visual-copy">
-          <span className="login-brand-mark rms-mark" dir="ltr" aria-hidden="true">RMS</span>
+          <RmsMark />
           <h1>{t.appName}</h1>
           <p>{t.appSubtitle}</p>
         </div>
       </section>
 
       <section className="login-panel" aria-labelledby="login-title">
-        <div className="login-languages">
-          <Globe size={17} aria-hidden="true" />
-          {languages.map(({ code, label, name }) => (
-            <button key={code} type="button" aria-label={name} aria-pressed={language === code} onClick={() => setLanguage(code)}>
-              {label}
-            </button>
-          ))}
+        <div className="login-panel-header">
+          <CompanyLogo className="login-company-logo" />
+          <div className="login-languages">
+            <Globe size={17} aria-hidden="true" />
+            {languages.map(({ code, label, name }) => (
+              <button key={code} type="button" aria-label={name} aria-pressed={language === code} onClick={() => setLanguage(code)}>
+                {label}
+              </button>
+            ))}
+          </div>
         </div>
         <div className="login-card">
           <h2 id="login-title">{copy.title}</h2>
