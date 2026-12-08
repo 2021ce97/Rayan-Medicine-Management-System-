@@ -141,4 +141,12 @@ export const copy = {
   saleHistoryReceived: ["Received", "دریافتی", "ترلاسه شوې پیسې"],
   saleHistoryBalance: ["Outstanding", "باقی‌مانده", "پاتې پیسې"],
   saleHistoryDate: ["Date", "تاریخ", "نېټه"],
+  saleHistoryFullPayment: ["Full Payment", "تسویه کامل", "بشپړه تادیه"],
+  saleHistoryPayConfirm: ["Record the remaining balance as paid on this invoice?", "باقی‌ماندهٔ این بل به‌عنوان پرداخت ثبت شود؟", "د دې بل پاتې پیسې د ورکړل شوو پیسو په توګه ثبت شي؟"],
+  saleHistoryDeleteConfirm: ["Delete this sale, reverse its customer account totals, and return the items still listed in inventory to stock?", "این فروش حذف شود، مبالغ آن از حساب مشتری برگشت داده شود و تعداد اقلام موجود در فهرست انبار دوباره به موجودی اضافه شود؟", "دا پلور ړنګ شي، پیسې یې د پېرودونکي له حسابه بېرته وګرځول شي او په زېرمه کې ثبت شوي توکي بېرته ورزیات شي؟"],
+  saleHistoryPaid: ["Full payment recorded.", "تسویه کامل ثبت شد.", "بشپړه تادیه ثبت شوه."],
+  saleHistoryDeleted: ["Sale deleted.", "فروش حذف شد.", "پلور ړنګ شو."],
+  saleHistoryChanged: ["This sale changed. Close this window and review the latest amounts.", "این فروش تغییر کرده است. پنجره را ببندید و مبالغ تازه را بررسی کنید.", "دا پلور بدل شوی دی. کړکۍ وتړئ او نوي مبلغونه وګورئ."],
+  saleHistoryMismatch: ["The customer’s account and invoice totals differ. Review the account before changing this sale.", "مبالغ بل با حساب مشتری مطابقت ندارد. پیش از تغییر این فروش، حساب مشتری را بررسی کنید.", "د پېرودونکي حساب او د بل مبلغونه سره توپیر لري. د پلور له بدلولو مخکې حساب وګورئ."],
+  saleHistoryUpdateFailed: ["The change could not be confirmed. Review the sale before retrying.", "تغییر تأیید نشد. پیش از تلاش دوباره، فروش را بررسی کنید.", "بدلون تایید نه شو. له بیا هڅې مخکې پلور وګورئ."],
 } as const;

@@ -1,6 +1,7 @@
 import { supabase } from '../utils/supabase';
 import { useCloudRecords } from './useCloudRecords';
 import { currencyOf, customerBalance, emptyCustomerBalance, money, roundMoney, saveCustomerBalance, saveSupplierBalance, supplierBalance } from '../utils/money';
+import { belongsToCustomer, findSaleCustomer, hasNamedCustomer } from '../utils/customerSales';
 import type { Currency, PurchasePosting } from '../types';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
@@ -21,6 +22,8 @@ import { translations, Translations } from '../translations';
 // ==========================================
 // Pharmacy Context State & Methods Interface
 // ==========================================
+type SaleUpdateResult = 'saved' | 'changed' | 'accountMismatch' | 'failed';
+
 interface PharmacyContextType {
   // Navigation & Preferences
   currentPage: PageId;
@@ -82,6 +85,8 @@ interface PharmacyContextType {
     paymentMethod: 'Cash' | 'Bank' | 'Sarafi' | 'Credit';
     notes?: string;
   }) => Promise<SaleTransaction | null>;
+  settleSale: (sale: SaleTransaction) => Promise<SaleUpdateResult>;
+  deleteSale: (sale: SaleTransaction) => Promise<SaleUpdateResult>;
 
   // Customer Ledger & Balances
   customers: Customer[];
@@ -184,7 +189,6 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setBrands = sync.set('brands');
   const setCustomers = sync.set('customers');
   const setSuppliers = sync.set('suppliers');
-  const setSales = sync.set('sales');
   const setExpenses = sync.set('expenses');
 
   // Inventory Actions
@@ -292,14 +296,36 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   };
 
   const collectCustomerPayment = (id: string, amount: number, _notes?: string, currency: Currency = 'AFN') => {
-    setCustomers(previous => previous.map(customer => {
-      if (customer.id !== id) return customer;
+    void sync.updateLedger(records => {
+      const customer = records.customers.find(entry => entry.id === id);
+      if (!customer) return null;
       const balance = customerBalance(customer, currency);
-      if (!(amount > 0 && amount <= balance.pendingMoney)) return customer;
-      return saveCustomerBalance(customer, currency, {
+      if (!(amount > 0 && amount <= balance.pendingMoney)) return null;
+      const updated = saveCustomerBalance(customer, currency, {
         ...balance, receivedMoney: roundMoney(balance.receivedMoney + amount), pendingMoney: roundMoney(balance.pendingMoney - amount),
       });
-    }));
+      const openSales = records.sales.filter(sale => sale.remainingAmount > 0 && currencyOf(sale) === currency &&
+        findSaleCustomer(sale, records.customers)?.id === id);
+      const openBalance = roundMoney(openSales.reduce((total, sale) => total + sale.remainingAmount, 0));
+      const paidSales = new Map<string, SaleTransaction>();
+      let unallocated = roundMoney(amount);
+      // Older account-only payments may leave an invoice balance that cannot be safely attributed.
+      if (openBalance <= balance.pendingMoney) {
+        for (const sale of openSales.sort((a, b) => Date.parse(a.date) - Date.parse(b.date))) {
+          if (unallocated <= 0) break;
+          const paid = Math.min(unallocated, sale.remainingAmount);
+          paidSales.set(sale.id, {
+            ...sale, customerId: id, amountPaid: roundMoney(sale.amountPaid + paid),
+            remainingAmount: roundMoney(sale.remainingAmount - paid),
+          });
+          unallocated = roundMoney(unallocated - paid);
+        }
+      }
+      return {
+        customers: records.customers.map(entry => entry.id === id ? updated : entry),
+        sales: records.sales.map(sale => paidSales.get(sale.id) ?? sale),
+      };
+    });
   };
 
   // ----------------------------------------------------
@@ -378,7 +404,6 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     paymentMethod: 'Cash' | 'Bank' | 'Sarafi' | 'Credit';
     notes?: string;
   }): Promise<SaleTransaction | null> => {
-    if (saleData.items.some(item => !products.some(product => product.id === item.productId && product.quantity >= item.quantity))) return null;
     const currency = currencyOf(saleData);
     const netTotal = Math.max(0, roundMoney(saleData.totalSoldPrice - saleData.discountAmount));
     const remainingAmount = Math.max(0, roundMoney(netTotal - saleData.amountPaid));
@@ -404,46 +429,103 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       notes: saleData.notes,
     };
 
-    // 1. Deduct Product Quantities
-    setProducts((prevProducts) =>
-      prevProducts.map((p) => {
-        const soldItem = saleData.items.find((item) => item.productId === p.id);
-        if (soldItem) {
-          return {
-            ...p,
-            quantity: Math.max(0, p.quantity - soldItem.quantity),
-            updatedAt: new Date().toISOString().split('T')[0],
-          };
-        }
-        return p;
-      })
-    );
-
-    // 2. Update Customer Record
-    if (saleData.customerName.trim() && saleData.customerName.trim().toLowerCase() !== 'walk-in patient') {
-      setCustomers((prevCustomers) => {
-        const existingIndex = prevCustomers.findIndex(
-          (c) =>
-            c.name.toLowerCase() === saleData.customerName.trim().toLowerCase() ||
-            (!['', '-', 'N/A'].includes(saleData.customerPhone) && c.phone === saleData.customerPhone)
-        );
-
-        const date = newSale.date.slice(0, 10);
-        const customer: Customer = prevCustomers[existingIndex] ?? {
-          id: 'cust-' + crypto.randomUUID(), name: saleData.customerName.trim(), phone: saleData.customerPhone || 'N/A',
+    const date = newSale.date.slice(0, 10);
+    const saved = await sync.updateLedger(records => {
+      if (saleData.items.some(item => !records.products.some(product =>
+        product.id === item.productId && item.quantity > 0 && product.quantity >= item.quantity))) return null;
+      const stock = records.products.map(product => {
+        const item = saleData.items.find(row => row.productId === product.id);
+        return item ? { ...product, quantity: product.quantity - item.quantity, updatedAt: date } : product;
+      });
+      let updatedCustomers = records.customers;
+      if (hasNamedCustomer(newSale)) {
+        const existing = findSaleCustomer(newSale, records.customers);
+        const customer: Customer = existing ?? {
+          id: 'cust-' + crypto.randomUUID(), name: newSale.customerName, phone: newSale.customerPhone,
           email: saleData.customerEmail, createdAt: date, lastPurchaseDate: date, ...emptyCustomerBalance,
         };
+        newSale.customerId = customer.id;
         const balance = customerBalance(customer, currency);
         const updated = saveCustomerBalance({ ...customer, lastPurchaseDate: date }, currency, {
           totalOrders: balance.totalOrders + 1, totalSpent: roundMoney(balance.totalSpent + netTotal),
           receivedMoney: roundMoney(balance.receivedMoney + saleData.amountPaid), pendingMoney: roundMoney(balance.pendingMoney + remainingAmount),
         });
-        return existingIndex < 0 ? [updated, ...prevCustomers] : prevCustomers.map((c, i) => i === existingIndex ? updated : c);
-      });
-    }
+        updatedCustomers = existing
+          ? records.customers.map(entry => entry.id === existing.id ? updated : entry)
+          : [updated, ...records.customers];
+      }
+      return { products: stock, customers: updatedCustomers, sales: [newSale, ...records.sales] };
+    });
+    return saved ? newSale : null;
+  };
 
-    setSales((prev) => [newSale, ...prev]);
-    return (await sync.committed()) ? newSale : null;
+  const updateSale = async (expected: SaleTransaction, action: 'pay' | 'delete'): Promise<SaleUpdateResult> => {
+    let failure: SaleUpdateResult = 'failed';
+    const saved = await sync.updateLedger(records => {
+      const sale = records.sales.find(entry => entry.id === expected.id);
+      if (!sale || sale.amountPaid !== expected.amountPaid || sale.remainingAmount !== expected.remainingAmount ||
+          (action === 'pay' && sale.remainingAmount <= 0)) {
+        failure = 'changed';
+        return null;
+      }
+      const currency = currencyOf(sale);
+      const customer = findSaleCustomer(sale, records.customers);
+      if (!customer && records.customers.some(entry => belongsToCustomer(sale, entry))) {
+        failure = 'accountMismatch';
+        return null;
+      }
+      const balance = customer && customerBalance(customer, currency);
+      const otherSales = records.sales.filter(entry => entry.id !== sale.id);
+      let updatedCustomers = records.customers;
+
+      if (customer && balance) {
+        const openBalance = sale.remainingAmount > 0
+          ? roundMoney(records.sales.reduce((sum, entry) => sum + (currencyOf(entry) === currency &&
+            findSaleCustomer(entry, records.customers)?.id === customer.id ? entry.remainingAmount : 0), 0))
+          : 0;
+        if (openBalance > balance.pendingMoney || (action === 'delete' &&
+          (balance.totalOrders < 1 || balance.totalSpent < sale.netTotal || balance.receivedMoney < sale.amountPaid))) {
+          failure = 'accountMismatch';
+          return null;
+        }
+        const updatedBalance = action === 'pay' ? {
+          ...balance,
+          receivedMoney: roundMoney(balance.receivedMoney + sale.remainingAmount),
+          pendingMoney: roundMoney(balance.pendingMoney - sale.remainingAmount),
+        } : {
+          totalOrders: balance.totalOrders - 1,
+          totalSpent: roundMoney(balance.totalSpent - sale.netTotal),
+          receivedMoney: roundMoney(balance.receivedMoney - sale.amountPaid),
+          pendingMoney: roundMoney(balance.pendingMoney - sale.remainingAmount),
+        };
+        let lastPurchaseDate = customer.lastPurchaseDate;
+        if (action === 'delete' && lastPurchaseDate === sale.date.slice(0, 10)) {
+          lastPurchaseDate = otherSales.reduce((latest, entry) => {
+            const date = entry.date.slice(0, 10);
+            return date > latest && findSaleCustomer(entry, records.customers)?.id === customer.id ? date : latest;
+          }, customer.createdAt);
+        }
+        const updated = saveCustomerBalance({ ...customer, lastPurchaseDate }, currency, updatedBalance);
+        updatedCustomers = records.customers.map(entry => entry.id === customer.id ? updated : entry);
+      }
+
+      if (action === 'pay') {
+        const paidSale = { ...sale, amountPaid: roundMoney(sale.amountPaid + sale.remainingAmount), remainingAmount: 0 };
+        return { customers: updatedCustomers, sales: records.sales.map(entry => entry.id === sale.id ? paidSale : entry) };
+      }
+      const restore = new Map<string, number>();
+      for (const item of sale.items) restore.set(item.productId, (restore.get(item.productId) ?? 0) + item.quantity);
+      const date = new Date().toISOString().slice(0, 10);
+      return {
+        sales: otherSales,
+        customers: updatedCustomers,
+        products: records.products.map(product => {
+          const quantity = restore.get(product.id);
+          return quantity ? { ...product, quantity: product.quantity + quantity, updatedAt: date } : product;
+        }),
+      };
+    });
+    return saved ? 'saved' : failure;
   };
 
   // ----------------------------------------------------
@@ -499,6 +581,8 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         addBrand,
         deleteBrand,
         recordSale,
+        settleSale: sale => updateSale(sale, 'pay'),
+        deleteSale: sale => updateSale(sale, 'delete'),
         addCustomer,
         updateCustomer,
         deleteCustomer,

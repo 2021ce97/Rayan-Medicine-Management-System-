@@ -85,6 +85,7 @@ export interface SaleTransaction {
   id: string;
   invoiceNumber: string;
   date: string;
+  customerId?: string;
   customerName: string;
   customerPhone: string;
   items: {

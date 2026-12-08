@@ -64,7 +64,8 @@ export const MakeSaleView: React.FC = () => {
   const [notes, setNotes] = useState('');
 
   // Completed Receipt State
-  const [completedSale, setCompletedSale] = useState<SaleTransaction | null>(null);
+  const [completedSaleId, setCompletedSaleId] = useState<string | null>(null);
+  const completedSale = sync.records.sales.find(sale => sale.id === completedSaleId);
   const [receiptSale, setReceiptSale] = useState<SaleTransaction | null>(null);
   const receiptTrigger = useRef<HTMLButtonElement>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -196,7 +197,7 @@ export const MakeSaleView: React.FC = () => {
       setErrorMessage(t.saleUnconfirmed);
       return;
     }
-    setCompletedSale(recorded);
+    setCompletedSaleId(recorded.id);
     receiptTrigger.current = null;
     setReceiptSale(recorded);
 

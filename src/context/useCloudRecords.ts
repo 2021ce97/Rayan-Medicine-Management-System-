@@ -96,16 +96,18 @@ export function useCloudRecords(owner: string | undefined) {
     };
   }, [owner, reload]);
 
-  function stage(change: (records: Records) => Records) {
+  function stage(change: (records: Records) => Records | null) {
     const client = supabase;
     const base = workspace.current;
     const generation = active.current;
     if (!client || !owner || !base || base.owner_id !== owner || !generation) return;
     if (queue.current) {
-      if (!queue.current.started) queue.current.records = change(queue.current.records);
+      if (!queue.current.started) queue.current.records = change(queue.current.records) ?? queue.current.records;
       return;
     }
-    const pending = { records: change(base.records), started: false };
+    const records = change(base.records);
+    if (!records) return;
+    const pending = { records, started: false };
     queue.current = pending;
     setSaving(true);
     setError('');
@@ -164,6 +166,13 @@ export function useCloudRecords(owner: string | undefined) {
       if (legacy && canImportInto(workspace.current) && !queue.current) {
         stage(records => ({ ...records, ...legacy, legacyImportPending: undefined }));
       }
+    },
+    updateLedger: (change: (records: Readonly<LedgerRecords>) => Partial<LedgerRecords> | null) => {
+      if (queue.current) return Promise.resolve(false);
+      return stage(records => {
+        const updates = change(records);
+        return updates ? { ...records, ...updates, legacyImportPending: undefined } : null;
+      }) ?? Promise.resolve(false);
     },
     saveShopDetails: (shopDetails: ShopDetails) => {
       if (queue.current) return Promise.resolve(false);

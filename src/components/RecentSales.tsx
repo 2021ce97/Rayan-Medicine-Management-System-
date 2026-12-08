@@ -1,10 +1,11 @@
-import { useMemo } from 'react';
-import { CircleDollarSign, CreditCard, Receipt, TrendingUp, Wallet } from 'lucide-react';
+import { useMemo, useRef, useState } from 'react';
+import { CircleCheck, CircleDollarSign, CreditCard, Receipt, Trash2, TrendingUp, Wallet } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { displayDate, localeFor } from '../translations/format';
 import type { Currency, SaleTransaction } from '../types';
 import { hasNamedCustomer } from '../utils/customerSales';
 import { currencies, currencyOf, money, roundMoney } from '../utils/money';
+import { FormDialog } from './FormDialog';
 
 const recentSalesLimit = 8;
 const metrics = [
@@ -17,7 +18,11 @@ const metrics = [
 export function RecentSales({ onOpenReceipt }: {
   onOpenReceipt: (sale: SaleTransaction, trigger: HTMLButtonElement) => void;
 }) {
-  const { sync, language, t } = usePharmacy();
+  const { sync, language, t, settleSale, deleteSale } = usePharmacy();
+  const [selection, setSelection] = useState<{ action: 'pay' | 'delete'; sale: SaleTransaction } | null>(null);
+  const [message, setMessage] = useState<'saleHistoryPaid' | 'saleHistoryDeleted' | ''>('');
+  const [error, setError] = useState<'saleHistoryChanged' | 'saleHistoryMismatch' | 'saleHistoryUpdateFailed' | ''>('');
+  const heading = useRef<HTMLHeadingElement>(null);
   const { sales } = sync.records;
   const number = new Intl.NumberFormat(localeFor(language));
   const { recent, totals } = useMemo(() => {
@@ -35,6 +40,14 @@ export function RecentSales({ onOpenReceipt }: {
   }, [sales]);
 
   if (!sync.ready) return null;
+
+  const chooseAction = (action: 'pay' | 'delete', sale: SaleTransaction) => {
+    setMessage('');
+    setError('');
+    setSelection({ action, sale });
+  };
+  const deleting = selection?.action === 'delete';
+  const actionLabel = deleting ? t.deleteLabel : t.saleHistoryFullPayment;
 
   return (
     <section className="sale-history" aria-labelledby="sale-history-title">
@@ -54,9 +67,10 @@ export function RecentSales({ onOpenReceipt }: {
 
       <div className="sale-history-panel">
         <header className="sale-history-heading">
-          <h2 id="sale-history-title"><Receipt size={19} aria-hidden="true" />{t.saleHistoryTitle}</h2>
+          <h2 id="sale-history-title" tabIndex={-1} ref={heading}><Receipt size={19} aria-hidden="true" />{t.saleHistoryTitle}</h2>
           {recent.length > 0 && <p>{t.saleHistoryCount.replace('{count}', number.format(recent.length))}</p>}
         </header>
+        {message && <p className="sale-history-message" role="status">{t[message]}</p>}
         {recent.length === 0 ? (
           <p className="sale-history-empty">{t.saleHistoryEmpty}</p>
         ) : (
@@ -68,7 +82,7 @@ export function RecentSales({ onOpenReceipt }: {
                 <th scope="col" role="columnheader">{t.total}</th>
                 <th scope="col" role="columnheader">{t.saleHistoryReceived}</th>
                 <th scope="col" role="columnheader">{t.saleHistoryBalance}</th>
-                <th scope="col" role="columnheader">{t.receipt}</th>
+                <th scope="col" role="columnheader">{t.action}</th>
               </tr>
             </thead>
             <tbody role="rowgroup">
@@ -102,10 +116,22 @@ export function RecentSales({ onOpenReceipt }: {
                       <bdi>{money(sale.remainingAmount, code)}</bdi>
                     </td>
                     <td className="sale-history-action" role="cell">
-                      <button type="button" aria-label={t.posViewReceipt + ' · ' + sale.invoiceNumber}
-                        onClick={event => onOpenReceipt(sale, event.currentTarget)}>
-                        <Receipt size={15} aria-hidden="true" />{t.receipt}
-                      </button>
+                      <div className="sale-history-buttons">
+                        <button type="button" aria-label={t.posViewReceipt + ' · ' + sale.invoiceNumber}
+                          onClick={event => onOpenReceipt(sale, event.currentTarget)}>
+                          <Receipt size={15} aria-hidden="true" />{t.receipt}
+                        </button>
+                        {sale.remainingAmount > 0 && (
+                          <button type="button" className="sale-history-pay" aria-label={t.saleHistoryFullPayment + ' · ' + sale.invoiceNumber}
+                            onClick={() => chooseAction('pay', sale)}>
+                            <CircleCheck size={15} aria-hidden="true" />{t.saleHistoryFullPayment}
+                          </button>
+                        )}
+                        <button type="button" className="sale-history-delete" aria-label={t.deleteLabel + ' · ' + sale.invoiceNumber}
+                          onClick={() => chooseAction('delete', sale)}>
+                          <Trash2 size={15} aria-hidden="true" />{t.deleteLabel}
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 );
@@ -114,6 +140,42 @@ export function RecentSales({ onOpenReceipt }: {
           </table>
         )}
       </div>
+      {selection && (
+        <FormDialog title={actionLabel} Icon={deleting ? Trash2 : CircleCheck} closeLabel={t.closeDocument}
+          onClose={() => { if (!sync.saving) setSelection(null); }}>
+          <form className="app-form sale-history-confirm" aria-busy={sync.saving} onSubmit={async event => {
+            event.preventDefault();
+            if (sync.saving || error === 'saleHistoryChanged' || error === 'saleHistoryMismatch') return;
+            const result = await (deleting ? deleteSale : settleSale)(selection.sale);
+            if (result === 'saved') {
+              setMessage(deleting ? 'saleHistoryDeleted' : 'saleHistoryPaid');
+              setSelection(null);
+              requestAnimationFrame(() => heading.current?.focus());
+            } else {
+              setError(result === 'changed' ? 'saleHistoryChanged'
+                : result === 'accountMismatch' ? 'saleHistoryMismatch'
+                  : 'saleHistoryUpdateFailed');
+            }
+          }}>
+            <p>{deleting ? t.saleHistoryDeleteConfirm : t.saleHistoryPayConfirm}</p>
+            <p className="sale-history-confirm-amount">
+              <bdi>{selection.sale.invoiceNumber}</bdi>
+              <bdi>{money(deleting ? selection.sale.netTotal : selection.sale.remainingAmount, currencyOf(selection.sale))}</bdi>
+            </p>
+            {error && <p role="alert" className="sale-history-confirm-error">
+              {error === 'saleHistoryUpdateFailed' && sync.error ? t[sync.error] : t[error]}
+            </p>}
+            <div className="app-form-actions">
+              <button type="button" autoFocus className="form-secondary" disabled={sync.saving}
+                onClick={() => setSelection(null)}>{t.closeDocument}</button>
+              <button type="submit" className={deleting ? 'sale-history-confirm-delete' : undefined}
+                disabled={sync.saving || error === 'saleHistoryChanged' || error === 'saleHistoryMismatch'}>
+                {sync.saving ? t.savingWorkspace : actionLabel}
+              </button>
+            </div>
+          </form>
+        </FormDialog>
+      )}
     </section>
   );
 }
