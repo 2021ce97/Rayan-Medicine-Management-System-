@@ -133,4 +133,12 @@ export const copy = {
   saleMoreOptions: ["Discount, payment method and other options", "تخفیف، روش پرداخت و گزینه‌های دیگر", "تخفیف، د تادیې ډول او نور غوراوي"],
   saleRateNeeded: ["Set the exchange rate in the sale options to add medicines.", "برای افزودن دوا، نرخ تبادله را در گزینه‌های فروش وارد کنید.", "د درملو د زیاتولو لپاره د پلور په غوراویو کې د اسعارو نرخ ولیکئ."],
   saleSave: ["Save sale", "ثبت فروش", "پلور ثبت کړئ"],
+  saleHistoryTitle: ["Recent sales", "فروش‌های اخیر", "وروستي پلورونه"],
+  saleHistorySummary: ["Totals for recent sales", "مجموع مبالغ فروش‌های اخیر", "د وروستیو پلورونو ټولیز مبلغونه"],
+  saleHistoryCount: ["{count} latest", "{count} فروش آخر", "{count} وروستي"],
+  saleHistoryEmpty: ["Saved sales and their receipts will appear here.", "فروش‌های ثبت‌شده و بل‌های آن‌ها اینجا نمایش داده می‌شوند.", "ثبت شوي پلورونه او بلونه به یې دلته ښکاره شي."],
+  saleHistoryTotal: ["Sales total", "مجموع فروش", "د پلور ټولیزه بیه"],
+  saleHistoryReceived: ["Received", "دریافتی", "ترلاسه شوې پیسې"],
+  saleHistoryBalance: ["Outstanding", "باقی‌مانده", "پاتې پیسې"],
+  saleHistoryDate: ["Date", "تاریخ", "نېټه"],
 } as const;

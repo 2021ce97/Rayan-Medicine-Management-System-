@@ -18,6 +18,7 @@ import {
 import { usePharmacy } from '../context/PharmacyContext';
 import { CartItem, Product, SaleTransaction } from '../types';
 import { ReceiptModal } from './ReceiptModal';
+import { RecentSales } from './RecentSales';
 import { PrinterSettingsModal } from './PrinterSettingsModal';
 import { printReceiptUniversal, getStoredPrinterConfig } from '../utils/printerService';
 
@@ -64,7 +65,8 @@ export const MakeSaleView: React.FC = () => {
 
   // Completed Receipt State
   const [completedSale, setCompletedSale] = useState<SaleTransaction | null>(null);
-  const [receiptOpen, setReceiptOpen] = useState(false);
+  const [receiptSale, setReceiptSale] = useState<SaleTransaction | null>(null);
+  const receiptTrigger = useRef<HTMLButtonElement>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotification, setSuccessNotification] = useState<string | null>(null);
   const [showPrinterSettings, setShowPrinterSettings] = useState(false);
@@ -195,7 +197,8 @@ export const MakeSaleView: React.FC = () => {
       return;
     }
     setCompletedSale(recorded);
-    setReceiptOpen(true);
+    receiptTrigger.current = null;
+    setReceiptSale(recorded);
 
     // Auto-Print Receipt if enabled
     const config = getStoredPrinterConfig();
@@ -247,12 +250,17 @@ export const MakeSaleView: React.FC = () => {
     </button>
   );
 
+  const openReceipt = (sale: SaleTransaction, trigger: HTMLButtonElement) => {
+    receiptTrigger.current = trigger;
+    setReceiptSale(sale);
+  };
+
   return (
     <div id="make-sale-container" className="space-y-3">
-      {successNotification && (
+      {successNotification && completedSale && (
         <div id="sale-success-banner" role="status" className="sale-notice">
           <span><CheckCircle2 size={17} aria-hidden="true" />{successNotification}</span>
-          <button type="button" onClick={() => setReceiptOpen(true)}>
+          <button type="button" onClick={event => openReceipt(completedSale, event.currentTarget)}>
             <Receipt size={16} aria-hidden="true" />{t.posViewReceipt}
           </button>
         </div>
@@ -489,7 +497,11 @@ export const MakeSaleView: React.FC = () => {
         </footer>
       </form>
 
-      {receiptOpen && completedSale && <ReceiptModal sale={completedSale} onClose={() => setReceiptOpen(false)} />}
+      <RecentSales onOpenReceipt={openReceipt} />
+      {receiptSale && <ReceiptModal sale={receiptSale} onClose={() => {
+        setReceiptSale(null);
+        receiptTrigger.current?.focus();
+      }} />}
       <PrinterSettingsModal isOpen={showPrinterSettings} onClose={() => setShowPrinterSettings(false)} />
     </div>
   );
