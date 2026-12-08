@@ -70,7 +70,7 @@ export const Header: React.FC<HeaderProps> = () => {
       className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 px-3 sm:px-6 py-3 sm:py-4 sticky top-0 z-30 flex items-center justify-between gap-2 sm:gap-4 shadow-xs transition-colors"
     >
       {/* Left: Mobile Menu Toggle + Title & Subtitle */}
-      <div className="flex items-center gap-2.5 sm:gap-4 min-w-0">
+      <div className="header-identity flex items-center gap-2.5 sm:gap-4 min-w-0">
 
         {currentPage === 'home' ? (
           <span className="workspace-brand-icon rms-mark" dir="ltr" aria-hidden="true">RMS</span>
@@ -94,13 +94,14 @@ export const Header: React.FC<HeaderProps> = () => {
       </div>
 
       {/* Right Controls */}
-      <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+      <div className="header-actions flex items-center gap-1.5 sm:gap-2.5 shrink-0">
         {/* Language Selector Switcher */}
         <div id="language-switcher-group" className="flex items-center bg-slate-100 dark:bg-slate-800 rounded-xl p-0.5 sm:p-1 border border-slate-200 dark:border-slate-700 text-xs">
           {languagesList.map((langItem) => (
             <button
               key={langItem.code}
               id={`language-btn-${langItem.code}`}
+              aria-pressed={language === langItem.code}
               onClick={() => setLanguage(langItem.code)}
               className={`px-1.5 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-semibold transition-all cursor-pointer ${
                 language === langItem.code

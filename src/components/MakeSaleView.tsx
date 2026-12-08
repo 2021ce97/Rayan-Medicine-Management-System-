@@ -2,7 +2,7 @@ import { catalogLabel } from '../translations/format';
 import { currencies, currencyOf, money, roundMoney } from '../utils/money';
 import type { Currency } from '../types';
 import { CurrencyField } from './CurrencyField';
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   ShoppingCart,
   Search,
@@ -87,6 +87,7 @@ export const MakeSaleView: React.FC = () => {
 
   // Mobile Active Tab State ('catalog' | 'checkout')
   const [mobileTab, setMobileTab] = useState<'catalog' | 'checkout'>('catalog');
+  const mobileTabs = useRef<HTMLDivElement>(null);
 
   // Filter products for search dropdown
   const filteredProducts = useMemo(() => {
@@ -143,13 +144,18 @@ export const MakeSaleView: React.FC = () => {
   const missingPrices = cart.some(item => !validSellingPrice(item.unitSellPrice));
   const lineTotal = (item: CartItem) => roundMoney(item.quantity * Number(item.unitSellPrice));
 
+  const switchSaleTab = (tab: 'catalog' | 'checkout') => {
+    setMobileTab(tab);
+    mobileTabs.current?.closest('main')?.scrollTo({ top: 0 });
+  };
+
   const openCheckout = () => {
     if (missingPrices) {
       setErrorMessage(t.salePriceRequired);
       return;
     }
     setErrorMessage(null);
-    setMobileTab('checkout');
+    switchSaleTab('checkout');
   };
 
   // Remove Item from Cart
@@ -339,10 +345,10 @@ export const MakeSaleView: React.FC = () => {
       )}
 
       {/* Mobile Tab Switcher (Visible only on mobile/tablets < lg) */}
-      <div className="pos-tabs lg:hidden flex bg-slate-200/80 p-1 rounded-2xl gap-1">
+      <div ref={mobileTabs} className="pos-tabs lg:hidden flex bg-slate-200/80 p-1 rounded-2xl gap-1">
         <button
           type="button"
-          onClick={() => setMobileTab('catalog')}
+          onClick={() => switchSaleTab('catalog')}
           aria-pressed={mobileTab === 'catalog'}
           className={`flex-1 py-2 px-3 rounded-xl text-xs font-bold transition-all flex items-center justify-center gap-1.5 cursor-pointer ${
             mobileTab === 'catalog'
@@ -622,7 +628,7 @@ export const MakeSaleView: React.FC = () => {
             </div>
             <button
               type="button"
-              onClick={() => setMobileTab('catalog')}
+              onClick={() => switchSaleTab('catalog')}
               className="form-secondary lg:hidden"
             >
               <ArrowLeft size={16} className={isRtl ? 'rotate-180' : undefined} aria-hidden="true" /> {viewLabels.back}

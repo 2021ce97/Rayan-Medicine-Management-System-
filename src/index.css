@@ -872,3 +872,59 @@
     .contact-tab-icon { width: 34px; height: 34px; }
   }
 }
+
+@media screen {
+  #main-header { border-block-start: 3px solid var(--rayan-navy); }
+  #language-switcher-group button[aria-pressed='true'] { background: var(--rayan-navy); color: #fff; }
+  .workspace-tile-icon[data-tone='blue'] { color: #fff; background: #205d8a; }
+  .workspace-tile-icon[data-tone='green'] { color: #fff; background: #17634f; }
+  .workspace-tile-icon[data-tone='cyan'] { color: #fff; background: #286a76; }
+  .workspace-tile-icon[data-tone='gold'] { color: #fff; background: #885411; }
+  .workspace-tile-icon[data-tone='rose'] { color: #fff; background: #923854; }
+  .workspace-tile:focus-visible, .header-actions button:focus-visible { outline-offset: 2px; }
+  #main-content-scroll { min-height: 0; }
+  #receipt-modal-card :is(.app-popup-header, label) { flex-shrink: 0; }
+  #printable-receipt-content, #printable-statement-document { min-height: 0; overscroll-behavior: contain; }
+
+  @media (max-width: 1023px) {
+    .pos-tabs {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 10;
+      background: #e0ecf2;
+      box-shadow: 0 3px 9px #102c4320;
+    }
+    .pos-tabs button { min-width: 0; flex-wrap: wrap; padding-inline: .45rem; }
+    .pos-tabs button svg { flex: none; }
+  }
+
+  @media (max-width: 639px) {
+    #main-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: .25rem;
+      padding-block: calc(env(safe-area-inset-top) + .3rem) .4rem;
+      padding-inline: max(.65rem, env(safe-area-inset-left)) max(.65rem, env(safe-area-inset-right));
+    }
+    #app-root-layout[data-home='true'] #main-header { padding-block: calc(env(safe-area-inset-top) + .3rem) .4rem; }
+    #main-header .header-identity { gap: .55rem; }
+    #page-heading-title { font-size: 1rem; overflow-wrap: anywhere; }
+    #main-header .header-actions { width: 100%; gap: .35rem; }
+    #language-switcher-group { margin-inline-end: auto; }
+    #language-switcher-group button { min-height: 40px; min-width: 40px; }
+    #main-header :is(.header-square, #header-alerts-toggle-btn, .workspace-home-link) { width: 44px; min-height: 44px; flex-shrink: 0; }
+    #main-header #alerts-dropdown-menu { position: absolute; top: 100%; inset-inline-start: auto; inset-inline-end: -96px; }
+    .module-hero-copy { gap: .5rem; }
+    .module-hero .module-back { min-height: 44px; padding-inline: .55rem; }
+    .workspace-tile { min-height: 75px; }
+    .app-overlay {
+      padding-block-end: max(8px, env(safe-area-inset-bottom));
+    }
+    #receipt-modal-card .app-popup-header { flex-wrap: wrap; gap: .45rem; }
+    #receipt-modal-card .app-popup-header > div:last-child { flex-wrap: wrap; }
+    #receipt-modal-card .app-popup-header button { min-height: 44px; }
+    #receipt-modal-card select { min-width: 0; }
+    #main-content-scroll .stock-toolbar > div:last-child { flex-wrap: wrap; }
+    #main-content-scroll .stock-toolbar > div:last-child button { min-height: 44px; min-width: min(100%, 7rem); }
+  }
+}
