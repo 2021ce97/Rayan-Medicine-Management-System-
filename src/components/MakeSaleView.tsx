@@ -1,6 +1,7 @@
 import { catalogLabel, displayDate } from '../translations/format';
 import { currencies, currencyOf, money, roundMoney } from '../utils/money';
-import { allocateStock, groupMedicineLots, stockDate, type MedicineLots } from '../utils/stockLots';
+import { allocateStock, availablePacking, groupMedicineLots, stockDate, type MedicineLots } from '../utils/stockLots';
+import { packingOptions, stockUnit } from '../utils/packaging';
 import type { Currency } from '../types';
 import { CurrencyField } from './CurrencyField';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -25,6 +26,9 @@ import { printReceiptUniversal, getStoredPrinterConfig } from '../utils/printerS
 
 const searchText = (value: string) => value.trim().normalize('NFKC').toLowerCase()
   .replace(/ي/g, 'ی').replace(/ك/g, 'ک');
+
+const unreservedLots = (medicine: MedicineLots, reserved: Map<string, number>) =>
+  medicine.sellableLots.map(product => ({ ...product, quantity: product.quantity - (reserved.get(product.id) ?? 0) }));
 
 export const MakeSaleView: React.FC = () => {
   const {
@@ -53,11 +57,22 @@ export const MakeSaleView: React.FC = () => {
 
   // Cart / Items in current sale
   const [cartItems, setCart] = useState<CartItem[]>([]);
+  const reserved = new Map<string, number>();
   const cart = cartItems.map(item => {
     const medicine = medicines.get(item.medicineKey);
-    const allocations = allocateStock(medicine?.sellableLots ?? [], item.quantity);
-    const cost = allocations.reduce((total, row) => total + row.product.purchasePrice * rate * row.quantity, 0);
-    return { ...item, allocations, cost, availableStock: medicine?.available ?? 0 };
+    const lots = medicine ? unreservedLots(medicine, reserved) : [];
+    const options = medicine ? packingOptions(medicine.product).map(option => ({
+      ...option, available: availablePacking(lots, option.factor),
+    })) : [];
+    const selected = options.find(option => option.unit === item.unit);
+    const allocations = selected ? allocateStock(lots, item.quantity, selected.factor) : [];
+    let cost = 0;
+    for (const { product, quantity } of allocations) {
+      const stockQuantity = quantity * (selected?.factor ?? 1);
+      reserved.set(product.id, (reserved.get(product.id) ?? 0) + stockQuantity);
+      cost += product.purchasePrice * rate * stockQuantity;
+    }
+    return { ...item, allocations, cost, options, availableStock: selected?.available ?? 0 };
   });
 
   // Customer Information
@@ -90,8 +105,23 @@ export const MakeSaleView: React.FC = () => {
       [product.name, product.genericName, product.category, product.batchNumber].some(value => value && searchText(value).includes(q))));
   }, [medicines, searchQuery]);
 
-  const canAddMedicine = (medicine: MedicineLots) => validRate &&
-    medicine.available > (cart.find(item => item.medicineKey === medicine.key)?.quantity ?? 0);
+  const getAddOption = (medicine: MedicineLots, different = false) => {
+    if (!validRate) return;
+    const lots = unreservedLots(medicine, reserved);
+    const options = packingOptions(medicine.product);
+    const preferred = options.find(option => option.unit === medicine.product.unit);
+    const ordered = preferred ? [preferred, ...options.filter(option => option !== preferred)] : options;
+    const lines = cart.filter(item => item.medicineKey === medicine.key);
+    const option = ordered.find(entry => availablePacking(lots, entry.factor) > 0 &&
+      (!different || !lines.some(line => line.unit === entry.unit)));
+    if (!option) return;
+    const lastLine = lines.at(-1);
+    return {
+      ...option, next: allocateStock(lots, 1, option.factor)[0]?.product,
+      line: lastLine?.unit === option.unit ? lastLine : undefined,
+    };
+  };
+  const canAddMedicine = (medicine: MedicineLots) => Boolean(getAddOption(medicine));
   const activeProduct = searchOpen ? filteredMedicines.find(medicine =>
     medicine.product.id === activeProductId && canAddMedicine(medicine))?.product : undefined;
 
@@ -107,28 +137,29 @@ export const MakeSaleView: React.FC = () => {
     ).slice(0, 4);
   }, [customers, customerName]);
 
-  const handleAddItemToCart = (medicine: MedicineLots) => {
-    if (!validRate) return;
-    if (!canAddMedicine(medicine)) {
+  const handleAddItemToCart = (medicine: MedicineLots, different = false) => {
+    const option = getAddOption(medicine, different);
+    if (!option) {
       setErrorMessage(t.stockLimitError);
       return;
     }
-    const existing = cart.find(item => item.medicineKey === medicine.key);
+    const existing = option.line;
+    const id = existing?.id ?? crypto.randomUUID();
     setErrorMessage(null);
     setCart(previous => existing
-      ? previous.map(item => item.medicineKey === medicine.key ? { ...item, quantity: item.quantity + 1 } : item)
+      ? previous.map(item => item.id === id ? { ...item, quantity: item.quantity + 1 } : item)
       : [...previous, {
-          medicineKey: medicine.key, productName: medicine.product.name,
+          id, medicineKey: medicine.key, productName: medicine.product.name, unit: option.unit,
           unitSellPrice: '', quantity: 1,
         }]);
     setSearchQuery('');
-    searchInput.current?.focus();
+    if (!different) searchInput.current?.focus();
     setSearchOpen(false);
     setActiveProductId(undefined);
   };
 
   const handleUpdateQuantity = (item: CartItem, newQty: number, availableStock: number) => {
-    setCart(previous => previous.map(row => row.medicineKey === item.medicineKey
+    setCart(previous => previous.map(row => row.id === item.id
       ? { ...row, quantity: Math.max(0, Math.min(Math.trunc(newQty), availableStock)) }
       : row));
   };
@@ -140,7 +171,7 @@ export const MakeSaleView: React.FC = () => {
 
   // Remove Item from Cart
   const handleRemoveFromCart = (key: string) => {
-    setCart(previous => previous.filter(item => item.medicineKey !== key));
+    setCart(previous => previous.filter(item => item.id !== key));
   };
 
   // Automatic Financial Computations
@@ -180,6 +211,7 @@ export const MakeSaleView: React.FC = () => {
     const saleItems = cart.map((item) => ({
       medicineKey: item.medicineKey,
       quantity: item.quantity,
+      unit: item.unit,
       sellPrice: Number(item.unitSellPrice),
       allocations: item.allocations.map(({ product, quantity }) => ({ productId: product.id, quantity })),
     }));
@@ -236,20 +268,20 @@ export const MakeSaleView: React.FC = () => {
     <label className="sale-price-input">
       <span>{t.salePriceLabel}</span>
       <input type="number" inputMode="decimal" min="0.01" step="0.01" required
-        aria-label={t.saleUnitPrice + ' (' + currency + ') · ' + item.productName}
+        aria-label={t.saleUnitPrice + ' (' + currency + ') · ' + item.productName + ' · ' + catalogLabel(item.unit, language)}
         aria-invalid={item.unitSellPrice !== '' && !validSellingPrice(item.unitSellPrice)}
         value={item.unitSellPrice}
         onInvalid={() => setErrorMessage(t.salePriceRequired)}
         onChange={event => {
           const price = event.target.value === '' ? '' : event.target.valueAsNumber;
           setErrorMessage(null);
-          setCart(previous => previous.map(row => row.medicineKey === item.medicineKey ? { ...row, unitSellPrice: price } : row));
+          setCart(previous => previous.map(row => row.id === item.id ? { ...row, unitSellPrice: price } : row));
         }} />
     </label>
   );
 
   const renderRemove = (item: CartItem) => (
-    <button type="button" className="cart-remove" onClick={() => handleRemoveFromCart(item.medicineKey)}
+    <button type="button" className="cart-remove" onClick={() => handleRemoveFromCart(item.id)}
       aria-label={`${t.posRemoveFromCart} · ${item.productName}`} title={t.posRemoveFromCart}>
       <Trash2 size={17} aria-hidden="true" />
     </button>
@@ -355,12 +387,10 @@ export const MakeSaleView: React.FC = () => {
               <div className="sale-search-results" hidden={!searchOpen}>
                 <ul id="sale-product-results" role="listbox" aria-labelledby="sale-search-label">
                   {searchOpen && filteredMedicines.map(medicine => {
-                    const { product, sellableLots } = medicine;
-                    const available = canAddMedicine(medicine);
-                    const reserved = cart.find(item => item.medicineKey === medicine.key)?.quantity ?? 0;
-                    const nextLot = reserved < medicine.available
-                      ? allocateStock(sellableLots, reserved + 1).at(-1)?.product
-                      : undefined;
+                    const { product } = medicine;
+                    const option = getAddOption(medicine);
+                    const available = Boolean(option);
+                    const nextLot = option?.next;
                     return (
                       <li key={product.id} id={'sale-product-' + product.id} role="option"
                         aria-selected={activeProduct?.id === product.id} aria-disabled={!available}
@@ -369,7 +399,8 @@ export const MakeSaleView: React.FC = () => {
                         <span><strong>{product.name}</strong>
                           {nextLot && <small className="sale-earliest-batch">{t.saleFirstBatch} {renderLot(nextLot)}</small>}
                         </span>
-                        <span className="sale-result-stock">{medicine.available > 0 ? medicine.available + ' ' + t.inStock : t.saleNoAvailableBatch}</span>
+                        <span className="sale-result-stock">{medicine.available > 0
+                          ? medicine.available + ' ' + catalogLabel(stockUnit(product), language) : t.saleNoAvailableBatch}</span>
                       </li>
                     );
                   })}
@@ -381,19 +412,43 @@ export const MakeSaleView: React.FC = () => {
 
             {cart.length > 0 && (
               <ul className="sale-items" aria-label={t.saleSelectedItems}>
-                {cart.map(item => (
-                  <li key={item.medicineKey} className="sale-item">
+                {cart.map(item => {
+                  const medicine = medicines.get(item.medicineKey);
+                  const addUnit = medicine && cart.find(line => line.medicineKey === item.medicineKey)?.id === item.id &&
+                    getAddOption(medicine, true);
+                  return (
+                  <li key={item.id} className="sale-item" data-packing={item.options.length > 1}>
                     <div className="sale-item-name">
                       <strong>{item.productName}</strong>
                       <small>{t.stockAverageUnitCost} <bdi>{item.quantity > 0 ? formatMoney(item.cost / item.quantity) : '—'}</bdi> · {item.availableStock} {t.inStock}</small>
                       {item.allocations.length > 0 && (
                         <ul className="sale-item-batches" aria-label={t.saleBatchAllocations}>
                           {item.allocations.map(({ product, quantity }) => (
-                            <li key={product.id}><bdi>{quantity} {catalogLabel(product.unit, language)}</bdi> · {renderLot(product)}</li>
+                            <li key={product.id}><bdi>{quantity} {catalogLabel(item.unit, language)}</bdi> · {renderLot(product)}</li>
                           ))}
                         </ul>
                       )}
+                      {addUnit && <button type="button" className="sale-add-unit" onClick={() => handleAddItemToCart(medicine, true)}>
+                        {t.packingAddSaleUnit}
+                      </button>}
                     </div>
+                    {item.options.length > 1 && (
+                      <label className="sale-item-unit">
+                        <span>{t.packingSaleUnit}</span>
+                        <select value={item.unit} aria-label={t.packingSaleUnit + ' · ' + item.productName}
+                          onChange={event => {
+                            const option = item.options.find(entry => entry.unit === event.target.value);
+                            if (!option) return;
+                            setCart(previous => previous.map(row => row.id === item.id
+                              ? { ...row, unit: option.unit, quantity: Math.min(row.quantity, option.available) || 1, unitSellPrice: '' }
+                              : row));
+                          }}>
+                          {item.options.map(option => <option key={option.unit} value={option.unit} disabled={option.available === 0}>
+                            {catalogLabel(option.unit, language)}
+                          </option>)}
+                        </select>
+                      </label>
+                    )}
                     <label className="sale-item-qty">
                       <span>{t.posQty}</span>
                       <input type="number" inputMode="numeric" min="1" max={item.availableStock} step="1"
@@ -409,7 +464,8 @@ export const MakeSaleView: React.FC = () => {
                     </div>
                     {renderRemove(item)}
                   </li>
-                ))}
+                  );
+                })}
               </ul>
             )}
           </section>

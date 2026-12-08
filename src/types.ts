@@ -54,16 +54,32 @@ export interface Product {
   createdAt: string;
   updatedAt?: string;
   restocks?: StockReceipt[];
+  stockEpoch?: string;
+  packaging?: TabletPackaging;
+}
+
+export interface TabletPackaging {
+  tabletsPerBox?: number;
+  tabletsPerStrip?: number;
 }
 
 export interface StockReceipt {
   date: string;
   quantity: number;
+  unit?: string;
+  stockQuantity?: number;
   purchaseAmount: number;
   currency: Currency;
   supplierId?: string;
   supplierName?: string;
   posting: PurchasePosting;
+  correction?: {
+    id: string;
+    epoch: string;
+    version: number;
+    quantityBefore: number;
+    unitCostBefore: number;
+  };
 }
 
 export interface Category {
@@ -80,8 +96,10 @@ export interface Brand {
 
 // --- Point of Sale & Billing (POS) ---
 export interface CartItem {
+  id: string;
   medicineKey: string;
   productName: string;
+  unit: string;
   unitSellPrice: number | '';
   quantity: number;
 }
@@ -103,6 +121,7 @@ export interface SaleTransaction {
     unit: string;
     purchasePrice: number;
     stockUnitCost?: number;
+    stockQuantity?: number;
     batchNumber?: string;
     expirationDate?: string;
     sellPrice: number;

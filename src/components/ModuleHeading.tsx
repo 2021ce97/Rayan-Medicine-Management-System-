@@ -11,7 +11,8 @@ export function ModuleHeading() {
   const { Icon, tone, title, subtitle } = module;
 
   return (
-    <section className={`module-hero${currentPage === 'dashboard' ? ' dashboard-hero' : currentPage === 'make-sale' ? ' sale-module-hero' : ''}`} aria-labelledby="module-title">
+    <section className={`module-hero${currentPage === 'dashboard' ? ' dashboard-hero' : currentPage === 'make-sale' ? ' sale-module-hero' : ''}`}
+      data-tone={tone} aria-labelledby="module-title">
       <div className="module-hero-copy">
         {currentPage === 'dashboard'
           ? <RmsBrand />

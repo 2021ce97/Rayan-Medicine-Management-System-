@@ -2,9 +2,12 @@ import { downloadCsv } from '../utils/csv';
 import { catalogLabel, displayDate } from '../translations/format';
 import { currencies, currencyOf, money } from '../utils/money';
 import { medicineKey, stockDate } from '../utils/stockLots';
+import { stockUnit } from '../utils/packaging';
 import { RestockDialog } from './RestockDialog';
+import { DeleteStockDialog } from './DeleteStockDialog';
+import { StockCorrectionsDialog } from './StockCorrectionsDialog';
 import { RecordHeading } from './ModuleHeading';
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef } from 'react';
 import {
   Boxes,
   Search,
@@ -13,6 +16,7 @@ import {
   AlertTriangle,
   Clock,
   Trash2,
+  History,
   Edit2,
   ArrowUpDown,
   Download,
@@ -33,13 +37,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
     brands,
     suppliers,
     updateProduct,
-    deleteProduct,
     setCurrentPage,
     t, language,
   } = usePharmacy();
 
   // Search & Filter State
   const [searchTerm, setSearchTerm] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
   const [selectedCategory, setSelectedCategory] = useState('ALL');
   const [stockStatusFilter, setStockStatusFilter] = useState<'ALL' | 'IN_STOCK' | 'LOW_STOCK' | 'OUT_OF_STOCK' | 'EXPIRING'>('ALL');
 
@@ -48,6 +52,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
   // Edit Modal State
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Product | null>(null);
+  const [correctionsId, setCorrectionsId] = useState<string>();
+  const correctionProduct = products.find(product => product.id === correctionsId);
 
   const todayStr = stockDate();
   const ninetyDaysDate = new Date(Date.parse(todayStr) + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
@@ -120,7 +127,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
       catalogLabel(p.category, language),
       catalogLabel(p.manufacturer, language),
       p.quantity,
-      catalogLabel(p.unit, language),
+      catalogLabel(stockUnit(p), language),
       p.purchasePrice,
       p.quantity * p.purchasePrice,
       currencyOf(p),
@@ -171,9 +178,9 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
           {/* Main Search Input */}
           <div className="stock-search relative">
             <input
-              id="inventory-search-input" aria-label={t.navInventory}
+              id="inventory-search-input" ref={searchInput} aria-label={t.inventoryFind}
               type="text"
-              placeholder={t.posTypeDrugPlaceholder}
+              placeholder={t.inventoryFind}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full ps-9 pe-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-medium"
@@ -182,15 +189,15 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
           </div>
 
           {/* Category Dropdown Filter */}
-          <div className="flex items-center gap-2">
-            <Filter className="w-4 h-4 text-slate-400" />
+          <div className="stock-category flex items-center gap-2">
+            <Filter className="w-4 h-4 text-slate-400" aria-hidden="true" />
             <select
               id="inventory-category-filter" aria-label={t.category}
               value={selectedCategory}
               onChange={(e) => setSelectedCategory(e.target.value)}
               className="px-3 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 outline-none font-semibold cursor-pointer"
             >
-              <option value="ALL">{t.expFilterAll} ({categories.length})</option>
+              <option value="ALL">{t.expFilterAll}</option>
               {categories.map((c) => (
                 <option key={c.id} value={c.name}>
                   {c.name}
@@ -203,7 +210,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
             onChange={event => setStockStatusFilter(event.target.value as typeof stockStatusFilter)}>
           {(
             [
-              { id: 'ALL', label: `${t.invFilterAllStatus} (${products.length})` },
+              { id: 'ALL', label: t.inventoryAllStock },
               { id: 'IN_STOCK', label: t.invFilterInStock },
               { id: 'LOW_STOCK', label: `${t.invFilterLowStockText} (${lowStockCount})`, alert: lowStockCount > 0 },
               { id: 'EXPIRING', label: t.invFilterExpiringText },
@@ -277,7 +284,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                           : 'bg-emerald-100 text-emerald-800'
                       }`}
                     >
-                      {p.quantity} {catalogLabel(p.unit, language)}
+                      {p.quantity} {catalogLabel(stockUnit(p), language)}
                     </span>
                   </div>
 
@@ -314,6 +321,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                     >
                       + {t.invRestock}
                     </button>
+                    <button type="button" className="stock-corrections-trigger" onClick={() => setCorrectionsId(p.id)}
+                      title={t.stockCorrectionsTitle} aria-label={t.stockCorrectionsTitle + ' · ' + p.name}>
+                      <History size={16} aria-hidden="true" />
+                    </button>
                     <button
                       onClick={() => setEditingProduct(p)}
                       className="p-2 text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors cursor-pointer"
@@ -322,13 +333,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                       <Edit2 className="w-4 h-4" />
                     </button>
                     <button
-                      onClick={() => {
-                        if (confirm(t.deleteNamed.replace('{name}', p.name))) {
-                          deleteProduct(p.id);
-                        }
-                      }}
+                      type="button"
+                      onClick={() => setPendingDelete(p)}
                       className="p-2 text-rose-600 hover:text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-xl transition-colors cursor-pointer"
                       title={t.deleteLabel}
+                      aria-label={t.deleteLabel + ' · ' + p.name}
                     >
                       <Trash2 className="w-4 h-4" />
                     </button>
@@ -394,7 +403,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                               : 'bg-emerald-100 text-emerald-800'
                           }`}
                         >
-                          {p.quantity} {catalogLabel(p.unit, language)}
+                          {p.quantity} {catalogLabel(stockUnit(p), language)}
                         </span>
                       </td>
                       <td className="px-3 py-3 text-right text-slate-600 font-medium">
@@ -438,6 +447,10 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                           >
                             + {t.invRestock}
                           </button>
+                          <button type="button" className="stock-corrections-trigger" onClick={() => setCorrectionsId(p.id)}
+                            title={t.stockCorrectionsTitle} aria-label={t.stockCorrectionsTitle + ' · ' + p.name}>
+                            <History size={16} aria-hidden="true" />
+                          </button>
                           <button
                             onClick={() => setEditingProduct(p)}
                             className="p-1.5 text-slate-500 hover:text-slate-900 hover:bg-slate-100 rounded transition-colors"
@@ -446,13 +459,11 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            onClick={() => {
-                              if (confirm(t.deleteNamed.replace('{name}', p.name))) {
-                                deleteProduct(p.id);
-                              }
-                            }}
+                            type="button"
+                            onClick={() => setPendingDelete(p)}
                             className="p-1.5 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded transition-colors"
                             title={t.deleteLabel}
+                            aria-label={t.deleteLabel + ' · ' + p.name}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -471,6 +482,13 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
         <RestockDialog product={products.find(product => product.id === restockModalProduct.id) ?? restockModalProduct}
           onClose={() => setRestockModalProduct(null)} />
       )}
+      {pendingDelete && (
+        <DeleteStockDialog product={pendingDelete} onClose={() => setPendingDelete(null)} onDeleted={() => {
+          setPendingDelete(null);
+          requestAnimationFrame(() => searchInput.current?.focus());
+        }} />
+      )}
+      {correctionProduct && <StockCorrectionsDialog product={correctionProduct} onClose={() => setCorrectionsId(undefined)} />}
 
 
       {/* EDIT PRODUCT MODAL */}
@@ -532,7 +550,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.stockAverageUnitCost} ({currencyOf(editingProduct)})</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.stockAverageUnitCost} ({catalogLabel(stockUnit(editingProduct), language)}, {currencyOf(editingProduct)})</label>
                   <input
                     type="number"
                     min="0"
@@ -544,7 +562,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdStockQuantity}</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdStockQuantity} ({catalogLabel(stockUnit(editingProduct), language)})</label>
                   <input
                     type="number"
                     value={editingProduct.quantity}
@@ -566,7 +584,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdLowStockAlert}</label>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">{t.addProdLowStockAlert} ({catalogLabel(stockUnit(editingProduct), language)})</label>
                   <input
                     type="number"
                     value={editingProduct.lowStockThreshold}

@@ -36,7 +36,7 @@ export function WorkspaceHome() {
             <ul className="workspace-module-grid">
               {group.tiles.map(({ page, label, Icon, tone }) => (
                 <li key={page}>
-                  <button className="workspace-tile" data-page={page} type="button" onClick={() => setCurrentPage(page)}>
+                  <button className="workspace-tile" data-tone={tone} data-page={page} type="button" onClick={() => setCurrentPage(page)}>
                     <span className="workspace-tile-icon" data-tone={tone}><Icon size={27} strokeWidth={1.7} aria-hidden="true" /></span>
                     <span className="workspace-tile-label">{t[label]}</span>
                     <ChevronRight className={isRtl ? 'rotate-180' : undefined} size={17} aria-hidden="true" />

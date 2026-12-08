@@ -1,6 +1,8 @@
 import { catalogLabel } from '../translations/format';
 import type { PurchasePosting } from '../types';
 import { CurrencyField, PurchaseField } from './CurrencyField';
+import { emptyPackingDraft, readPackingDraft, TabletPackingFields } from './TabletPackingFields';
+import { medicineKey } from '../utils/stockLots';
 import React, { useState } from 'react';
 import {
   PackagePlus,
@@ -30,6 +32,7 @@ export const AddProductView: React.FC = () => {
     setCurrentPage,
     t,
     language,
+    sync,
   } = usePharmacy();
 
   const [posting, setPosting] = useState<PurchasePosting>('stock');
@@ -41,6 +44,7 @@ export const AddProductView: React.FC = () => {
   const [purchasePrice, setPurchasePrice] = useState<number | ''>('');
   const [quantity, setQuantity] = useState<number | ''>('');
   const [unit, setUnit] = useState('Box');
+  const [packing, setPacking] = useState(emptyPackingDraft);
   const [manufacturer, setManufacturer] = useState(brands[0]?.name || 'GSK');
   const [supplierId, setSupplierId] = useState(suppliers[0]?.id || '');
   const [expirationDate, setExpirationDate] = useState('');
@@ -78,6 +82,7 @@ export const AddProductView: React.FC = () => {
     setGenericName('');
     setPurchasePrice('');
     setQuantity('');
+    setPacking(emptyPackingDraft);
     setExpirationDate('');
     setBatchNumber('');
     setLowStockThreshold(10);
@@ -85,8 +90,12 @@ export const AddProductView: React.FC = () => {
     setErrorMessage(null);
   };
 
-  const handleAddProduct = (e: React.FormEvent) => {
+  const productKey = medicineKey({ name: productName, unit, manufacturer: manufacturer || 'Standard Brand', currency });
+  const existingPackaging = products.find(product => product.packaging && medicineKey(product) === productKey)?.packaging;
+
+  const handleAddProduct = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (sync.saving) return;
     setSuccessMessage(null);
     setErrorMessage(null);
 
@@ -106,14 +115,20 @@ export const AddProductView: React.FC = () => {
     }
 
     const selectedSupplier = suppliers.find((s) => s.id === supplierId);
+    const packaging = existingPackaging ?? readPackingDraft(packing, unit);
+    if (packing.mode !== 'none' && !packaging) {
+      setErrorMessage(t.packingInvalid);
+      return;
+    }
 
-    const newProd = addProduct({
+    const newProd = await addProduct({
       name: productName.trim(),
       genericName: genericName.trim() || undefined,
       category: category || 'General Medicine',
       purchasePrice: Number(purchasePrice),
       quantity: Number(quantity),
       unit: unit || 'Box',
+      packaging,
       manufacturer: manufacturer || 'Standard Brand',
       supplierId: selectedSupplier?.id,
       supplierName: selectedSupplier?.company || selectedSupplier?.name || 'Direct Procurement',
@@ -122,6 +137,10 @@ export const AddProductView: React.FC = () => {
       batchNumber: batchNumber.trim() || undefined,
     }, posting);
 
+    if (!newProd) {
+      setErrorMessage(sync.error ? t[sync.error] : t.packingSaveError);
+      return;
+    }
     handleClear();
     setSuccessMessage(t.productAdded.replace('{name}', newProd.name));
   };
@@ -257,7 +276,7 @@ export const AddProductView: React.FC = () => {
                   <select
                     id="select-unit"
                     value={unit}
-                    onChange={(e) => setUnit(e.target.value)}
+                    onChange={e => { setUnit(e.target.value); setPacking(emptyPackingDraft); }}
                     className="w-full px-3.5 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition-all cursor-pointer font-medium"
                   >
                     {UNIT_OPTIONS.map((u) => (
@@ -268,6 +287,8 @@ export const AddProductView: React.FC = () => {
                   </select>
                 </div>
               </div>
+              <TabletPackingFields unit={unit} value={packing} existing={existingPackaging}
+                disabled={sync.saving} onChange={setPacking} />
             </fieldset>
 
             <fieldset className="product-fields">
@@ -276,7 +297,7 @@ export const AddProductView: React.FC = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label htmlFor="input-purchase-price" className="block text-xs font-bold text-slate-700 mb-1.5">
-                    {t.addProdPurchasePrice} ({currency}) <span className="text-rose-500">*</span>
+                    {t.addProdPurchasePrice} ({catalogLabel(unit, language)}, {currency}) <span className="text-rose-500">*</span>
                   </label>
                   <input
                     id="input-purchase-price" inputMode="decimal"
@@ -292,7 +313,7 @@ export const AddProductView: React.FC = () => {
                 </div>
                 <div>
                   <label htmlFor="input-stock-quantity" className="block text-xs font-bold text-slate-700 mb-1.5">
-                    {t.addProdStockQuantity} <span className="text-rose-500">*</span>
+                    {t.addProdStockQuantity} ({catalogLabel(unit, language)}) <span className="text-rose-500">*</span>
                   </label>
                   <input
                     id="input-stock-quantity" inputMode="numeric"
@@ -307,7 +328,7 @@ export const AddProductView: React.FC = () => {
                 </div>
                 <div>
                   <label htmlFor="input-low-stock" className="block text-xs font-semibold text-slate-700 mb-1.5">
-                    {t.addProdLowStockAlert}
+                    {t.addProdLowStockAlert} ({catalogLabel(unit, language)})
                   </label>
                   <input
                     id="input-low-stock" inputMode="numeric"

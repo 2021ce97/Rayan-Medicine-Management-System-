@@ -190,7 +190,7 @@ export const SuppliersView: React.FC = () => {
         <button
           id="btn-open-add-supplier-modal"
           onClick={() => setIsAddModalOpen(true)}
-          className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl text-xs font-bold shadow-md shadow-rose-600/20 transition-all cursor-pointer"
+          className="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1c5b83] hover:bg-[#174869] text-white rounded-xl text-xs font-bold shadow-sm transition-colors cursor-pointer"
         >
           <PlusCircle className="w-4 h-4" />
           <span>{t.supAddNewBtn}</span>

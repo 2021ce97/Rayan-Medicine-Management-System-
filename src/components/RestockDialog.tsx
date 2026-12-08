@@ -4,7 +4,10 @@ import { usePharmacy } from '../context/PharmacyContext';
 import { catalogLabel } from '../translations/format';
 import type { Product, PurchasePosting } from '../types';
 import { averageStockCost, currencyOf, money } from '../utils/money';
-import { canRecordLot, findRestockLot } from '../utils/stockLots';
+import { canRecordLot, findRestockLot, medicineKey } from '../utils/stockLots';
+import { convertUnpackedStock, packingOptions, stockUnit } from '../utils/packaging';
+import { previousPurchaseCost } from '../utils/restockCorrections';
+import { emptyPackingDraft, readPackingDraft, TabletPackingFields } from './TabletPackingFields';
 import { PurchaseField } from './CurrencyField';
 import { FormDialog } from './FormDialog';
 
@@ -14,16 +17,28 @@ export function RestockDialog({ product, onClose }: { product: Product; onClose:
   const [amount, setAmount] = useState<number | ''>('');
   const [supplierId, setSupplierId] = useState('');
   const [posting, setPosting] = useState<PurchasePosting>('stock');
+  const [packing, setPacking] = useState(emptyPackingDraft);
+  const [purchaseUnit, setPurchaseUnit] = useState(product.unit);
   const [batchNumber, setBatchNumber] = useState(product.batchNumber ?? '');
   const [expirationDate, setExpirationDate] = useState(product.expirationDate || '');
   const [saveFailed, setSaveFailed] = useState(false);
   const code = currencyOf(product);
-  const unit = catalogLabel(product.unit, language);
+  const existingPackaging = products.find(entry => entry.packaging && medicineKey(entry) === medicineKey(product))?.packaging;
+  const packaging = existingPackaging ?? readPackingDraft(packing, product.unit);
+  const options = packingOptions(product, packaging);
+  const selectedUnit = options.find(option => option.unit === purchaseUnit) ?? options.find(option => option.unit === product.unit);
+  const validPacking = Boolean(selectedUnit) && (packing.mode === 'none' || Boolean(packaging));
+  const unit = catalogLabel(stockUnit(product), language);
   const validQuantity = typeof quantity === 'number' && Number.isSafeInteger(quantity) && quantity > 0;
   const validAmount = typeof amount === 'number' && Number.isFinite(amount) && amount >= 0;
   const supplierAvailable = !supplierId || suppliers.some(supplier => supplier.id === supplierId);
   const lot = findRestockLot(products, product, batchNumber.trim(), expirationDate);
   const validLot = canRecordLot(batchNumber.trim(), expirationDate, lot);
+  const previewLot = lot && packaging ? convertUnpackedStock(lot, packaging) : lot;
+  const stockQuantity = validQuantity && selectedUnit ? quantity * selectedUnit.factor : 0;
+  const previewUnit = catalogLabel(packaging ? 'Tablet' : product.unit, language);
+  const previousCost = selectedUnit && previousPurchaseCost(products, product, lot, selectedUnit.unit, packaging);
+  const currentCost = previewLot?.purchasePrice ?? (packaging ? convertUnpackedStock(product, packaging)?.purchasePrice : product.purchasePrice);
 
   return (
     <FormDialog Icon={PackagePlus} title={t.invRestockModalTitle} closeLabel={t.invClose}
@@ -31,10 +46,14 @@ export function RestockDialog({ product, onClose }: { product: Product; onClose:
       <form className="app-form restock-form" aria-busy={sync.saving} onSubmit={async event => {
         event.preventDefault();
         if (sync.saving || !validQuantity || !validAmount || !supplierAvailable || !validLot) return;
+        if (!selectedUnit || !validPacking) {
+          setSaveFailed(true);
+          return;
+        }
         setSaveFailed(false);
         const saved = await restockProduct(product.id, {
           quantity, purchaseAmount: amount, currency: code, supplierId: supplierId || undefined, posting,
-          batchNumber, expirationDate,
+          batchNumber, expirationDate, unit: selectedUnit.unit, packaging,
         });
         if (saved) onClose();
         else setSaveFailed(true);
@@ -66,9 +85,26 @@ export function RestockDialog({ product, onClose }: { product: Product; onClose:
           <small aria-live="polite">{lot ? t.restockMatchingBatch : validLot ? t.restockSeparateBatch : t.restockNewBatchRequired}</small>
         </fieldset>
 
+        <TabletPackingFields unit={product.unit} value={packing} existing={existingPackaging} disabled={sync.saving}
+          onChange={draft => { setPacking(draft); setPurchaseUnit(product.unit); }} />
+        <label className="restock-purchase-unit" htmlFor="restock-purchase-unit">
+          <span>{t.packingPurchaseUnit}</span>
+          <select id="restock-purchase-unit" value={selectedUnit?.unit} disabled={sync.saving}
+            onChange={event => setPurchaseUnit(event.target.value)}>
+            {options.map(option => <option key={option.unit} value={option.unit}>{catalogLabel(option.unit, language)}</option>)}
+          </select>
+        </label>
+        <p className="restock-previous-cost">
+          <span>{t.restockPreviousUnitCost}{previousCost === undefined && <small>{t.restockCurrentUnitCost}</small>}</span>
+          <strong id="restock-previous-cost"><bdi>{previousCost !== undefined
+            ? money(previousCost, code)
+            : currentCost !== undefined && selectedUnit ? money(currentCost * selectedUnit.factor, code) : '—'}</bdi>
+            {' / '}{catalogLabel(selectedUnit?.unit ?? product.unit, language)}
+          </strong>
+        </p>
         <div className="restock-fields">
           <label htmlFor="restock-quantity">
-            <span><Boxes size={16} aria-hidden="true" />{t.invRestockQtyLabel} ({unit})</span>
+            <span><Boxes size={16} aria-hidden="true" />{t.invRestockQtyLabel} ({catalogLabel(selectedUnit?.unit ?? product.unit, language)})</span>
             <input id="restock-quantity" type="number" inputMode="numeric" min="1" step="1" value={quantity} required
               disabled={sync.saving} onChange={event => setQuantity(event.target.value === '' ? '' : event.target.valueAsNumber)} />
           </label>
@@ -99,13 +135,13 @@ export function RestockDialog({ product, onClose }: { product: Product; onClose:
         <div className="restock-summary">
           <div>
             <span>{t.restockBatchStock}</span>
-            <output htmlFor="restock-quantity"><bdi>{(lot?.quantity ?? 0) + (validQuantity ? quantity : 0)}</bdi> {unit}</output>
+            <output htmlFor="restock-quantity restock-purchase-unit"><bdi>{(previewLot?.quantity ?? 0) + stockQuantity}</bdi> {previewUnit}</output>
           </div>
           <div>
-            <span><Calculator size={15} aria-hidden="true" />{t.restockBatchCost}</span>
+            <span><Calculator size={15} aria-hidden="true" />{t.restockBatchCost} ({previewUnit})</span>
             <output id="restock-average-cost" htmlFor="restock-quantity restock-purchase-amount">
-              <bdi>{validQuantity && validAmount && validLot
-                ? money(lot ? averageStockCost(lot, quantity, amount) : amount / quantity, code) : '—'}</bdi>
+              <bdi>{stockQuantity > 0 && validAmount && validLot && validPacking
+                ? money(previewLot ? averageStockCost(previewLot, stockQuantity, amount) : amount / stockQuantity, code) : '—'}</bdi>
             </output>
           </div>
         </div>

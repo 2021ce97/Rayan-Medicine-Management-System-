@@ -11,9 +11,9 @@ const operations = [
 ] as const;
 
 const finance = [
-  { page: 'suppliers', title: 'contactsTitle', subtitle: 'contactsSubtitle', label: 'contactsTitle', Icon: Truck, tone: 'blue' },
+  { page: 'suppliers', title: 'contactsTitle', subtitle: 'contactsSubtitle', label: 'contactsTitle', Icon: Truck, tone: 'violet' },
   { page: 'accounts', title: 'accountsTitle', subtitle: 'accountsSubtitle', label: 'navAccounts', Icon: WalletCards, tone: 'green' },
-  { page: 'expenses', title: 'expensesTitle', subtitle: 'expensesSubtitle', label: 'navExpenses', Icon: ReceiptText, tone: 'gold' },
+  { page: 'expenses', title: 'expensesTitle', subtitle: 'expensesSubtitle', label: 'navExpenses', Icon: ReceiptText, tone: 'rose' },
 ] as const;
 
 export const moduleTiles = [...operations, ...finance] as const;

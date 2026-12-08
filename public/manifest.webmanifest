@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Rayan MediStore",
+  "short_name": "RMS",
+  "description": "Pharmacy inventory, sales and accounts",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#edf4f7",
+  "theme_color": "#143550",
+  "icons": [
+    { "src": "/icons/rayan-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icons/rayan-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

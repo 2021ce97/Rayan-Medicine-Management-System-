@@ -2,8 +2,10 @@ import { supabase } from '../utils/supabase';
 import { useCloudRecords } from './useCloudRecords';
 import { averageStockCost, currencyOf, customerBalance, emptyCustomerBalance, money, roundMoney, saveCustomerBalance, saveSupplierBalance, supplierBalance } from '../utils/money';
 import { belongsToCustomer, findSaleCustomer, hasNamedCustomer } from '../utils/customerSales';
-import { allocateStock, canRecordLot, findRestockLot, groupMedicineLots, stockDate } from '../utils/stockLots';
-import type { Currency, PurchasePosting } from '../types';
+import { allocateStock, availablePacking, canRecordLot, findRestockLot, groupMedicineLots, medicineKey, stockDate } from '../utils/stockLots';
+import { convertUnpackedStock, packingFactor, packingOptions, samePackaging, stockUnit, validPackaging } from '../utils/packaging';
+import { replayRestockCorrection, restockCorrectionLock, validRestockAmounts } from '../utils/restockCorrections';
+import type { Currency, PurchasePosting, TabletPackaging } from '../types';
 import React, { createContext, useContext, useEffect, useState } from 'react';
 import {
   Brand,
@@ -24,14 +26,31 @@ import { translations, Translations } from '../translations';
 // Pharmacy Context State & Methods Interface
 // ==========================================
 type SaleUpdateResult = 'saved' | 'changed' | 'accountMismatch' | 'failed';
+type RestockCorrectionResult = 'saved' | 'changed' | 'locked' | 'overpaid' | 'supplierUnavailable' | 'invalid' | 'failed';
 type RestockInput = {
   quantity: number; purchaseAmount: number; currency: Currency; supplierId?: string; posting: PurchasePosting;
-  batchNumber: string; expirationDate: string;
+  batchNumber: string; expirationDate: string; unit: string; packaging?: TabletPackaging;
 };
 type SaleLine = {
-  medicineKey: string; quantity: number; sellPrice: number;
+  medicineKey: string; quantity: number; sellPrice: number; unit: string;
   allocations: { productId: string; quantity: number }[];
 };
+
+function prepareStockPackaging(products: Product[], reference: Product, requested?: TabletPackaging) {
+  const group = medicineKey(reference);
+  const existing = products.find(product => medicineKey(product) === group && product.packaging)?.packaging;
+  if (existing && requested && !samePackaging(existing, requested)) return null;
+  const packaging = existing ?? requested;
+  if (!packaging) return { products, packaging };
+  if (!validPackaging(packaging, reference.unit)) return null;
+  const updated: Product[] = [];
+  for (const product of products) {
+    const converted = medicineKey(product) === group ? convertUnpackedStock(product, packaging) : product;
+    if (!converted) return null;
+    updated.push(converted === product ? product : { ...converted, stockEpoch: crypto.randomUUID() });
+  }
+  return { products: updated, packaging };
+}
 
 function supplierAfterPurchase(supplier: Supplier, currency: Currency, amount: number, posting: PurchasePosting) {
   const balance = supplierBalance(supplier, currency);
@@ -67,10 +86,12 @@ interface PharmacyContextType {
   products: Product[];
   categories: Category[];
   brands: Brand[];
-  addProduct: (product: Omit<Product, 'id' | 'createdAt'>, posting?: PurchasePosting) => Product;
+  addProduct: (product: Omit<Product, 'id' | 'createdAt'>, posting?: PurchasePosting) => Promise<Product | null>;
   updateProduct: (id: string, product: Partial<Product>) => void;
-  deleteProduct: (id: string) => void;
+  deleteProduct: (product: Product) => Promise<'deleted' | 'changed' | 'failed'>;
   restockProduct: (id: string, purchase: RestockInput) => Promise<boolean>;
+  correctRestock: (productId: string, receiptId: string, version: number, quantity: number,
+    purchaseAmount: number) => Promise<RestockCorrectionResult>;
 
   // Medicine Taxonomy (Categories & Brands)
   addCategory: (name: string) => void;
@@ -201,70 +222,152 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const setExpenses = sync.set('expenses');
 
   // Inventory Actions
-  const addProduct = (productData: Omit<Product, 'id' | 'createdAt'>, posting: PurchasePosting = 'stock'): Product => {
+  const addProduct = async (productData: Omit<Product, 'id' | 'createdAt'>, posting: PurchasePosting = 'stock'): Promise<Product | null> => {
     const newProduct: Product = {
       ...productData,
+      packaging: undefined,
       id: `prod-${crypto.randomUUID()}`,
       createdAt: new Date().toISOString().split('T')[0],
       updatedAt: new Date().toISOString().split('T')[0],
     };
-    postPurchase(newProduct, newProduct.quantity, posting);
-    setProducts((prev) => [newProduct, ...prev]);
-    return newProduct;
+    let savedProduct = newProduct;
+    const saved = await sync.updateLedger(records => {
+      const prepared = prepareStockPackaging(records.products, newProduct, productData.packaging);
+      if (!prepared) return null;
+      const product = prepared.packaging ? convertUnpackedStock(newProduct, prepared.packaging) : newProduct;
+      if (!product) return null;
+      savedProduct = product;
+      const amount = roundMoney(newProduct.purchasePrice * newProduct.quantity);
+      return {
+        products: [product, ...prepared.products],
+        suppliers: posting !== 'stock' && amount > 0 ? records.suppliers.map(supplier =>
+          supplier.id === newProduct.supplierId ? supplierAfterPurchase(supplier, currencyOf(product), amount, posting) : supplier
+        ) : records.suppliers,
+      };
+    });
+    return saved ? savedProduct : null;
   };
 
   const updateProduct = (id: string, updatedFields: Partial<Product>) => {
     setProducts((prev) =>
-      prev.map((p) =>
-        p.id === id
-          ? {
-              ...p,
-              ...updatedFields,
-              updatedAt: new Date().toISOString().split('T')[0],
-            }
-          : p
-      )
+      prev.map(product => {
+        if (product.id !== id) return product;
+        const updated = { ...product, ...updatedFields, updatedAt: new Date().toISOString().slice(0, 10) };
+        return updated.quantity !== product.quantity || updated.purchasePrice !== product.purchasePrice ||
+          stockUnit(updated) !== stockUnit(product) || currencyOf(updated) !== currencyOf(product)
+          ? { ...updated, stockEpoch: crypto.randomUUID() } : updated;
+      })
     );
   };
 
-  const deleteProduct = (id: string) => {
-    setProducts((prev) => prev.filter((p) => p.id !== id));
+  const deleteProduct = async (expected: Product) => {
+    let changed = false;
+    const saved = await sync.updateLedger(records => {
+      const current = records.products.find(product => product.id === expected.id);
+      if (!current || medicineKey(current) !== medicineKey(expected) || current.name !== expected.name ||
+        current.quantity !== expected.quantity || stockUnit(current) !== stockUnit(expected) ||
+        current.batchNumber !== expected.batchNumber || current.expirationDate !== expected.expirationDate ||
+        current.restocks?.length !== expected.restocks?.length) {
+        changed = true;
+        return null;
+      }
+      return { products: records.products.filter(product => product.id !== current.id) };
+    });
+    return saved ? 'deleted' : changed ? 'changed' : 'failed';
   };
 
   const restockProduct = (id: string, purchase: RestockInput) => sync.updateLedger(records => {
     const { quantity, purchaseAmount, currency, supplierId, posting } = purchase;
-    if (!Number.isSafeInteger(quantity) || quantity <= 0 ||
-        !Number.isFinite(purchaseAmount) || purchaseAmount < 0 || roundMoney(purchaseAmount) !== purchaseAmount) return null;
-    const product = records.products.find(entry => entry.id === id);
+    if (!validRestockAmounts(quantity, purchaseAmount)) return null;
+    const selected = records.products.find(entry => entry.id === id);
     const supplier = records.suppliers.find(entry => entry.id === supplierId);
-    if (!product || currencyOf(product) !== currency || (supplierId && !supplier) || (!supplier && posting !== 'stock')) return null;
+    if (!selected || currencyOf(selected) !== currency || (supplierId && !supplier) || (!supplier && posting !== 'stock')) return null;
+    const prepared = prepareStockPackaging(records.products, selected, purchase.packaging);
+    if (!prepared) return null;
+    const product = prepared.products.find(entry => entry.id === id) ?? selected;
+    const factor = packingOptions(product).find(option => option.unit === purchase.unit)?.factor;
+    if (!factor) return null;
+    const stockQuantity = quantity * factor;
     const batchNumber = purchase.batchNumber.trim();
     const expirationDate = purchase.expirationDate.trim();
-    const lot = findRestockLot(records.products, product, batchNumber, expirationDate);
-    if (!canRecordLot(batchNumber, expirationDate, lot) || !Number.isSafeInteger((lot?.quantity ?? 0) + quantity)) return null;
+    const lot = findRestockLot(prepared.products, product, batchNumber, expirationDate);
+    if (!canRecordLot(batchNumber, expirationDate, lot) || !Number.isSafeInteger((lot?.quantity ?? 0) + stockQuantity)) return null;
     const date = new Date().toISOString();
     const base: Product = lot ?? {
       ...product, id: 'prod-' + crypto.randomUUID(), quantity: 0, purchasePrice: 0,
-      batchNumber, expirationDate, createdAt: date.slice(0, 10), restocks: [],
+      batchNumber, expirationDate, createdAt: date.slice(0, 10), restocks: [], stockEpoch: undefined,
       supplierId: supplier?.id, supplierName: supplier?.company || supplier?.name,
     };
+    const previous = base.restocks?.[0];
+    const epoch = base.stockEpoch && (!previous || !restockCorrectionLock(base, previous))
+      ? base.stockEpoch : crypto.randomUUID();
     const updated: Product = {
       ...base,
-      quantity: base.quantity + quantity,
-      purchasePrice: averageStockCost(base, quantity, purchaseAmount),
+      stockEpoch: epoch,
+      quantity: base.quantity + stockQuantity,
+      purchasePrice: averageStockCost(base, stockQuantity, purchaseAmount),
       updatedAt: date.slice(0, 10),
       restocks: [{
-        date, quantity, purchaseAmount, currency, posting,
+        date, quantity, unit: purchase.unit, stockQuantity, purchaseAmount, currency, posting,
         supplierId: supplier?.id, supplierName: supplier?.company || supplier?.name,
+        correction: { id: crypto.randomUUID(), epoch, version: 0, quantityBefore: base.quantity, unitCostBefore: base.purchasePrice },
       }, ...(base.restocks ?? [])],
     };
     return {
-      products: lot ? records.products.map(entry => entry.id === lot.id ? updated : entry) : [...records.products, updated],
+      products: lot ? prepared.products.map(entry => entry.id === lot.id ? updated : entry) : [...prepared.products, updated],
       suppliers: supplier && posting !== 'stock'
         ? records.suppliers.map(entry => entry.id === supplier.id ? supplierAfterPurchase(entry, currency, purchaseAmount, posting) : entry)
         : records.suppliers,
     };
   });
+
+  const correctRestock = async (productId: string, receiptId: string, version: number, quantity: number,
+    purchaseAmount: number): Promise<RestockCorrectionResult> => {
+    let failure: RestockCorrectionResult = 'failed';
+    const saved = await sync.updateLedger(records => {
+      const product = records.products.find(entry => entry.id === productId);
+      const index = product?.restocks?.findIndex(entry => entry.correction?.id === receiptId) ?? -1;
+      const receipt = product?.restocks?.[index];
+      if (!product || !receipt?.correction || receipt.correction.version !== version) {
+        failure = 'changed';
+        return null;
+      }
+      if (restockCorrectionLock(product, receipt)) {
+        failure = 'locked';
+        return null;
+      }
+      const updated = replayRestockCorrection(product, index, quantity, purchaseAmount);
+      if (!updated) {
+        failure = 'invalid';
+        return null;
+      }
+      const difference = roundMoney(purchaseAmount - receipt.purchaseAmount);
+      let updatedSuppliers = records.suppliers;
+      if (difference !== 0 && receipt.posting !== 'stock') {
+        const supplier = records.suppliers.find(entry => entry.id === receipt.supplierId);
+        if (!supplier) {
+          failure = 'supplierUnavailable';
+          return null;
+        }
+        const next = supplierAfterPurchase(supplier, receipt.currency, difference, receipt.posting);
+        const balance = supplierBalance(next, receipt.currency);
+        if (balance.balanceOwed < 0 || balance.totalPaid > balance.totalPurchased) {
+          failure = 'overpaid';
+          return null;
+        }
+        if (balance.totalPaid < 0 || balance.totalPurchased < 0) {
+          failure = 'supplierUnavailable';
+          return null;
+        }
+        updatedSuppliers = records.suppliers.map(entry => entry.id === supplier.id ? next : entry);
+      }
+      return {
+        products: records.products.map(entry => entry.id === productId ? { ...updated, updatedAt: new Date().toISOString().slice(0, 10) } : entry),
+        suppliers: updatedSuppliers,
+      };
+    });
+    return saved ? 'saved' : failure;
+  };
 
   const addCategory = (name: string) => {
     if (!name.trim()) return;
@@ -378,14 +481,6 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setSuppliers((prev) => prev.filter((s) => s.id !== id));
   };
 
-  function postPurchase(product: Product, quantity: number, posting: PurchasePosting) {
-    if (!product.supplierId || posting === 'stock' || quantity <= 0) return;
-    const code = currencyOf(product);
-    const amount = roundMoney(product.purchasePrice * quantity);
-    setSuppliers(previous => previous.map(supplier => supplier.id === product.supplierId
-      ? supplierAfterPurchase(supplier, code, amount, posting) : supplier));
-  }
-
   const paySupplierDue = (id: string, amount: number, _notes?: string, currency: Currency = 'AFN') => {
     setSuppliers(previous => previous.map(supplier => {
       if (supplier.id !== id) return supplier;
@@ -447,18 +542,24 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const soldQuantities = new Map<string, number>();
       for (const item of saleData.items) {
         const medicine = medicines.get(item.medicineKey);
-        if (!medicine || !Number.isSafeInteger(item.quantity) || item.quantity <= 0 || medicine.available < item.quantity) return null;
-        const allocations = allocateStock(medicine.sellableLots, item.quantity);
+        if (!medicine || !Number.isSafeInteger(item.quantity) || item.quantity <= 0) return null;
+        const factor = packingOptions(medicine.product).find(option => option.unit === item.unit)?.factor;
+        if (!factor) return null;
+        const lots = medicine.sellableLots.map(product => ({ ...product, quantity: product.quantity - (soldQuantities.get(product.id) ?? 0) }));
+        if (availablePacking(lots, factor) < item.quantity) return null;
+        const allocations = allocateStock(lots, item.quantity, factor);
         if (allocations.length !== item.allocations.length) return null;
         for (const [index, { product, quantity }] of allocations.entries()) {
           const expected = item.allocations[index];
-          if (expected.productId !== product.id || expected.quantity !== quantity || soldQuantities.has(product.id)) return null;
-          soldQuantities.set(product.id, quantity);
-          const purchasePrice = product.purchasePrice * rate;
+          if (expected.productId !== product.id || expected.quantity !== quantity) return null;
+          const stockQuantity = quantity * factor;
+          soldQuantities.set(product.id, (soldQuantities.get(product.id) ?? 0) + stockQuantity);
+          const purchasePrice = product.purchasePrice * factor * rate;
           const total = roundMoney(item.sellPrice * quantity);
           items.push({
-            productId: product.id, productName: product.name, unit: product.unit, quantity,
+            productId: product.id, productName: product.name, unit: item.unit, quantity,
             sellPrice: item.sellPrice, total, purchasePrice, stockUnitCost: product.purchasePrice,
+            stockQuantity: product.packaging ? stockQuantity : undefined,
             batchNumber: product.batchNumber, expirationDate: product.expirationDate || undefined,
             profit: roundMoney(total - purchasePrice * quantity),
           });
@@ -468,7 +569,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       newSale.profit = roundMoney(netTotal - items.reduce((total, item) => total + item.purchasePrice * item.quantity, 0));
       const stock = records.products.map(product => {
         const quantity = soldQuantities.get(product.id);
-        return quantity ? { ...product, quantity: product.quantity - quantity, updatedAt: date } : product;
+        return quantity ? { ...product, quantity: product.quantity - quantity, updatedAt: date, stockEpoch: crypto.randomUUID() } : product;
       });
       let updatedCustomers = records.customers;
       if (hasNamedCustomer(newSale)) {
@@ -555,14 +656,23 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           const items = sale.items.filter(item => item.productId === product.id);
           if (!items.length) return product;
           const rate = returnedCurrency === currency ? 1 : sale.exchangeRate;
-          const quantity = items.reduce((total, item) => total + item.quantity, 0);
-          const value = items.reduce((total, item) => {
+          let quantity = 0;
+          let value = 0;
+          for (const item of items) {
+            const factor = product.packaging ? packingFactor(product.packaging, item.unit) : 1;
+            if (!factor) continue;
+            const returned = item.stockQuantity ?? item.quantity * factor;
+            const historicalFactor = item.stockQuantity === undefined ? factor : 1;
             const unitCost = currencyOf(product) === returnedCurrency
-              ? item.stockUnitCost ?? (rate && rate > 0 ? item.purchasePrice / rate : product.purchasePrice)
+              ? item.stockUnitCost !== undefined ? item.stockUnitCost / historicalFactor
+                : rate && rate > 0 ? item.purchasePrice / rate / factor : product.purchasePrice
               : product.purchasePrice;
-            return total + item.quantity * unitCost;
-          }, 0);
-          return { ...product, quantity: product.quantity + quantity, purchasePrice: averageStockCost(product, quantity, value), updatedAt: date };
+            quantity += returned;
+            value += returned * unitCost;
+          }
+          if (!quantity) return product;
+          return { ...product, quantity: product.quantity + quantity, purchasePrice: averageStockCost(product, quantity, value),
+            updatedAt: date, stockEpoch: crypto.randomUUID() };
         }),
       };
     });
@@ -617,6 +727,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         updateProduct,
         deleteProduct,
         restockProduct,
+        correctRestock,
         addCategory,
         deleteCategory,
         addBrand,

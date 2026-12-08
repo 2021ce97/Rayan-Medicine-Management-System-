@@ -1,5 +1,6 @@
 import { localeFor, catalogLabel, displayDate, customerLabel } from '../translations/format';
 import { currencyOf } from '../utils/money';
+import { stockUnit } from '../utils/packaging';
 import { CurrencyField } from './CurrencyField';
 import React, { useState } from 'react';
 import {
@@ -447,7 +448,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ onSelectSale, onQu
                                   : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                               }`}
                             >
-                              {item.quantity} {catalogLabel(item.unit, language)}
+                              {item.quantity} {catalogLabel(stockUnit(item), language)}
                             </span>
                           </td>
                           <td data-label={t.expiryDate} className="px-3 py-3 text-slate-600 dark:text-slate-300">
