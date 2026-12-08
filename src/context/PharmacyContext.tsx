@@ -1,6 +1,6 @@
 import { supabase } from '../utils/supabase';
 import { useCloudRecords } from './useCloudRecords';
-import { currencyOf, customerBalance, emptyCustomerBalance, money, roundMoney, saveCustomerBalance, saveSupplierBalance, supplierBalance } from '../utils/money';
+import { averageStockCost, currencyOf, customerBalance, emptyCustomerBalance, money, roundMoney, saveCustomerBalance, saveSupplierBalance, supplierBalance } from '../utils/money';
 import { belongsToCustomer, findSaleCustomer, hasNamedCustomer } from '../utils/customerSales';
 import type { Currency, PurchasePosting } from '../types';
 import React, { createContext, useContext, useEffect, useState } from 'react';
@@ -23,6 +23,16 @@ import { translations, Translations } from '../translations';
 // Pharmacy Context State & Methods Interface
 // ==========================================
 type SaleUpdateResult = 'saved' | 'changed' | 'accountMismatch' | 'failed';
+type RestockInput = { quantity: number; purchaseAmount: number; currency: Currency; supplierId?: string; posting: PurchasePosting };
+
+function supplierAfterPurchase(supplier: Supplier, currency: Currency, amount: number, posting: PurchasePosting) {
+  const balance = supplierBalance(supplier, currency);
+  return saveSupplierBalance(supplier, currency, {
+    totalPurchased: roundMoney(balance.totalPurchased + amount),
+    totalPaid: roundMoney(balance.totalPaid + (posting === 'paid' ? amount : 0)),
+    balanceOwed: roundMoney(balance.balanceOwed + (posting === 'credit' ? amount : 0)),
+  });
+}
 
 interface PharmacyContextType {
   // Navigation & Preferences
@@ -52,7 +62,7 @@ interface PharmacyContextType {
   addProduct: (product: Omit<Product, 'id' | 'createdAt'>, posting?: PurchasePosting) => Product;
   updateProduct: (id: string, product: Partial<Product>) => void;
   deleteProduct: (id: string) => void;
-  adjustStock: (id: string, delta: number, posting?: PurchasePosting) => void;
+  restockProduct: (id: string, purchase: RestockInput) => Promise<boolean>;
 
   // Medicine Taxonomy (Categories & Brands)
   addCategory: (name: string) => void;
@@ -69,16 +79,7 @@ interface PharmacyContextType {
     customerName: string;
     customerPhone: string;
     customerEmail?: string;
-    items: {
-      productId: string;
-      productName: string;
-      quantity: number;
-      unit: string;
-      purchasePrice: number;
-      sellPrice: number;
-      total: number;
-      profit: number;
-    }[];
+    items: Omit<SaleTransaction['items'][number], 'purchasePrice' | 'profit' | 'stockUnitCost'>[];
     totalSoldPrice: number;
     discountAmount: number;
     amountPaid: number;
@@ -222,23 +223,32 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setProducts((prev) => prev.filter((p) => p.id !== id));
   };
 
-  const adjustStock = (id: string, delta: number, posting: PurchasePosting = 'stock') => {
-    const item = products.find(p => p.id === id);
-    if (item && delta > 0) postPurchase(item, delta, posting);
-    setProducts((prev) =>
-      prev.map((p) => {
-        if (p.id === id) {
-          const newQty = Math.max(0, p.quantity + delta);
-          return {
-            ...p,
-            quantity: newQty,
-            updatedAt: new Date().toISOString().split('T')[0],
-          };
-        }
-        return p;
-      })
-    );
-  };
+  const restockProduct = (id: string, purchase: RestockInput) => sync.updateLedger(records => {
+    const { quantity, purchaseAmount, currency, supplierId, posting } = purchase;
+    if (!Number.isSafeInteger(quantity) || quantity <= 0 ||
+        !Number.isFinite(purchaseAmount) || purchaseAmount < 0 || roundMoney(purchaseAmount) !== purchaseAmount) return null;
+    const product = records.products.find(entry => entry.id === id);
+    const supplier = records.suppliers.find(entry => entry.id === supplierId);
+    if (!product || currencyOf(product) !== currency || (supplierId && !supplier) || (!supplier && posting !== 'stock')) return null;
+    if (!Number.isSafeInteger(product.quantity + quantity)) return null;
+    const date = new Date().toISOString();
+    const updated: Product = {
+      ...product,
+      quantity: product.quantity + quantity,
+      purchasePrice: averageStockCost(product, quantity, purchaseAmount),
+      updatedAt: date.slice(0, 10),
+      restocks: [{
+        date, quantity, purchaseAmount, currency, posting,
+        supplierId: supplier?.id, supplierName: supplier?.company || supplier?.name,
+      }, ...(product.restocks ?? [])],
+    };
+    return {
+      products: records.products.map(entry => entry.id === id ? updated : entry),
+      suppliers: supplier && posting !== 'stock'
+        ? records.suppliers.map(entry => entry.id === supplier.id ? supplierAfterPurchase(entry, currency, purchaseAmount, posting) : entry)
+        : records.suppliers,
+    };
+  });
 
   const addCategory = (name: string) => {
     if (!name.trim()) return;
@@ -356,15 +366,8 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     if (!product.supplierId || posting === 'stock' || quantity <= 0) return;
     const code = currencyOf(product);
     const amount = roundMoney(product.purchasePrice * quantity);
-    setSuppliers(previous => previous.map(supplier => {
-      if (supplier.id !== product.supplierId) return supplier;
-      const balance = supplierBalance(supplier, code);
-      return saveSupplierBalance(supplier, code, {
-        totalPurchased: roundMoney(balance.totalPurchased + amount),
-        totalPaid: roundMoney(balance.totalPaid + (posting === 'paid' ? amount : 0)),
-        balanceOwed: roundMoney(balance.balanceOwed + (posting === 'credit' ? amount : 0)),
-      });
-    }));
+    setSuppliers(previous => previous.map(supplier => supplier.id === product.supplierId
+      ? supplierAfterPurchase(supplier, code, amount, posting) : supplier));
   }
 
   const paySupplierDue = (id: string, amount: number, _notes?: string, currency: Currency = 'AFN') => {
@@ -388,16 +391,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     customerName: string;
     customerPhone: string;
     customerEmail?: string;
-    items: {
-      productId: string;
-      productName: string;
-      quantity: number;
-      unit: string;
-      purchasePrice: number;
-      sellPrice: number;
-      total: number;
-      profit: number;
-    }[];
+    items: Omit<SaleTransaction['items'][number], 'purchasePrice' | 'profit' | 'stockUnitCost'>[];
     totalSoldPrice: number;
     discountAmount: number;
     amountPaid: number;
@@ -407,8 +401,6 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const currency = currencyOf(saleData);
     const netTotal = Math.max(0, roundMoney(saleData.totalSoldPrice - saleData.discountAmount));
     const remainingAmount = Math.max(0, roundMoney(netTotal - saleData.amountPaid));
-    const totalCost = saleData.items.reduce((acc, item) => acc + item.purchasePrice * item.quantity, 0);
-    const profit = roundMoney(netTotal - totalCost);
 
     const newSale: SaleTransaction = {
       id: `sale-${crypto.randomUUID()}`,
@@ -418,21 +410,31 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       date: new Date().toISOString(),
       customerName: saleData.customerName.trim() || 'Walk-in Patient',
       customerPhone: saleData.customerPhone || 'N/A',
-      items: saleData.items,
+      items: [],
       totalSoldPrice: saleData.totalSoldPrice,
       discountAmount: saleData.discountAmount,
       netTotal,
       amountPaid: saleData.amountPaid,
       remainingAmount,
-      profit,
+      profit: 0,
       paymentMethod: saleData.paymentMethod,
       notes: saleData.notes,
     };
 
     const date = newSale.date.slice(0, 10);
     const saved = await sync.updateLedger(records => {
-      if (saleData.items.some(item => !records.products.some(product =>
-        product.id === item.productId && item.quantity > 0 && product.quantity >= item.quantity))) return null;
+      const priceCurrency = saleData.priceCurrency ?? currency;
+      const rate = priceCurrency === currency ? 1 : saleData.exchangeRate;
+      if (!rate || !Number.isFinite(rate) || rate <= 0) return null;
+      const items: SaleTransaction['items'] = [];
+      for (const item of saleData.items) {
+        const product = records.products.find(entry => entry.id === item.productId && currencyOf(entry) === priceCurrency);
+        if (!product || item.quantity <= 0 || product.quantity < item.quantity) return null;
+        const purchasePrice = product.purchasePrice * rate;
+        items.push({ ...item, purchasePrice, stockUnitCost: product.purchasePrice, profit: roundMoney(item.total - purchasePrice * item.quantity) });
+      }
+      newSale.items = items;
+      newSale.profit = roundMoney(netTotal - items.reduce((total, item) => total + item.purchasePrice * item.quantity, 0));
       const stock = records.products.map(product => {
         const item = saleData.items.find(row => row.productId === product.id);
         return item ? { ...product, quantity: product.quantity - item.quantity, updatedAt: date } : product;
@@ -513,15 +515,23 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const paidSale = { ...sale, amountPaid: roundMoney(sale.amountPaid + sale.remainingAmount), remainingAmount: 0 };
         return { customers: updatedCustomers, sales: records.sales.map(entry => entry.id === sale.id ? paidSale : entry) };
       }
-      const restore = new Map<string, number>();
-      for (const item of sale.items) restore.set(item.productId, (restore.get(item.productId) ?? 0) + item.quantity);
+      const returnedCurrency = sale.priceCurrency ?? currency;
       const date = new Date().toISOString().slice(0, 10);
       return {
         sales: otherSales,
         customers: updatedCustomers,
         products: records.products.map(product => {
-          const quantity = restore.get(product.id);
-          return quantity ? { ...product, quantity: product.quantity + quantity, updatedAt: date } : product;
+          const items = sale.items.filter(item => item.productId === product.id);
+          if (!items.length) return product;
+          const rate = returnedCurrency === currency ? 1 : sale.exchangeRate;
+          const quantity = items.reduce((total, item) => total + item.quantity, 0);
+          const value = items.reduce((total, item) => {
+            const unitCost = currencyOf(product) === returnedCurrency
+              ? item.stockUnitCost ?? (rate && rate > 0 ? item.purchasePrice / rate : product.purchasePrice)
+              : product.purchasePrice;
+            return total + item.quantity * unitCost;
+          }, 0);
+          return { ...product, quantity: product.quantity + quantity, purchasePrice: averageStockCost(product, quantity, value), updatedAt: date };
         }),
       };
     });
@@ -575,7 +585,7 @@ export const PharmacyProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         addProduct,
         updateProduct,
         deleteProduct,
-        adjustStock,
+        restockProduct,
         addCategory,
         deleteCategory,
         addBrand,

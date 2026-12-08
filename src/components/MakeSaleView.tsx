@@ -49,7 +49,11 @@ export const MakeSaleView: React.FC = () => {
   const searchInput = useRef<HTMLInputElement>(null);
 
   // Cart / Items in current sale
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartItems, setCart] = useState<CartItem[]>([]);
+  const cart = cartItems.map(item => {
+    const product = products.find(entry => entry.id === item.productId);
+    return product ? { ...item, purchasePrice: product.purchasePrice * rate, availableStock: product.quantity } : item;
+  });
 
   // Customer Information
   const [customerName, setCustomerName] = useState('');
@@ -114,7 +118,7 @@ export const MakeSaleView: React.FC = () => {
       ? previous.map(item => item.productId === product.id ? { ...item, quantity: item.quantity + 1 } : item)
       : [...previous, {
           productId: product.id, productName: product.name, unit: product.unit,
-          availableStock: product.quantity, purchasePrice: roundMoney(product.purchasePrice * rate),
+          availableStock: product.quantity, purchasePrice: product.purchasePrice * rate,
           unitSellPrice: '', quantity: 1,
         }]);
     setSearchQuery('');
@@ -123,10 +127,10 @@ export const MakeSaleView: React.FC = () => {
     setActiveProductId(undefined);
   };
 
-  const handleUpdateQuantity = (productId: string, newQty: number) => {
-    setCart(previous => previous.map(item => item.productId === productId
-      ? { ...item, quantity: Math.max(0, Math.min(Math.trunc(newQty), item.availableStock)) }
-      : item));
+  const handleUpdateQuantity = (item: CartItem, newQty: number) => {
+    setCart(previous => previous.map(row => row.productId === item.productId
+      ? { ...row, quantity: Math.max(0, Math.min(Math.trunc(newQty), item.availableStock)) }
+      : row));
   };
 
   const validSellingPrice = (price: CartItem['unitSellPrice']) =>
@@ -174,10 +178,8 @@ export const MakeSaleView: React.FC = () => {
       productName: item.productName,
       quantity: item.quantity,
       unit: item.unit,
-      purchasePrice: item.purchasePrice,
       sellPrice: Number(item.unitSellPrice),
       total: lineTotal(item),
-      profit: roundMoney(lineTotal(item) - item.quantity * item.purchasePrice),
     }));
 
     const recorded = await recordSale({
@@ -367,15 +369,15 @@ export const MakeSaleView: React.FC = () => {
                   <li key={item.productId} className="sale-item">
                     <div className="sale-item-name">
                       <strong>{item.productName}</strong>
-                      <small>{t.saleUnitCost} <bdi>{formatMoney(item.purchasePrice)}</bdi> · {item.availableStock} {t.inStock}</small>
+                      <small>{t.stockAverageUnitCost} <bdi>{formatMoney(item.purchasePrice)}</bdi> · {item.availableStock} {t.inStock}</small>
                     </div>
                     <label className="sale-item-qty">
                       <span>{t.posQty}</span>
                       <input type="number" inputMode="numeric" min="1" max={item.availableStock} step="1"
                         required value={item.quantity || ''} aria-label={t.posQty + ' · ' + item.productName}
                         onFocus={event => event.currentTarget.select()}
-                        onBlur={() => { if (item.quantity === 0) handleUpdateQuantity(item.productId, 1); }}
-                        onChange={event => handleUpdateQuantity(item.productId, event.target.value === '' ? 0 : event.target.valueAsNumber)} />
+                        onBlur={() => { if (item.quantity === 0) handleUpdateQuantity(item, 1); }}
+                        onChange={event => handleUpdateQuantity(item, event.target.value === '' ? 0 : event.target.valueAsNumber)} />
                     </label>
                     {renderSalePrice(item)}
                     <div className="sale-item-total">

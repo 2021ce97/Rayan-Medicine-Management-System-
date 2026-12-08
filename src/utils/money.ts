@@ -3,6 +3,8 @@ import type { Currency, Customer, CustomerBalance, Supplier, SupplierBalance } f
 export const currencies: Currency[] = ['AFN', 'USD', 'PKR'];
 export const currencyOf = (entry: { currency?: Currency }) => entry.currency ?? 'AFN';
 export const roundMoney = (amount: number) => Math.round((amount + Number.EPSILON) * 100) / 100;
+export const averageStockCost = (stock: { quantity: number; purchasePrice: number }, added: number, cost: number) =>
+  (stock.quantity * stock.purchasePrice + cost) / (stock.quantity + added);
 export const money = (amount: number, currency: Currency = 'AFN') =>
   `${amount.toLocaleString('en-US', { maximumFractionDigits: 2 })} ${currency}`;
 

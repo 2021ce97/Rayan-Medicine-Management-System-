@@ -22,14 +22,16 @@ export function CurrencyField({ kind = 'ledger', disabled = false, value, onChan
   </label>;
 }
 
-export function PurchaseField({ value, onChange }: { value: PurchasePosting; onChange: (posting: PurchasePosting) => void }) {
+export function PurchaseField({ value, onChange, disabled }: {
+  value: PurchasePosting; onChange: (posting: PurchasePosting) => void; disabled?: boolean;
+}) {
   const { language } = usePharmacy();
   const copy = {
     en: ['Purchase entry', 'Stock adjustment only', 'Purchase paid in full', 'Purchase on credit'],
     da: ['ثبت خرید', 'فقط تعدیل موجودی', 'خرید نقدی', 'خرید قرضی'],
     ps: ['د پېر ثبت', 'یوازې د زېرمې سمون', 'نغدي پېر', 'په پور پېر'],
   }[language];
-  return <label className="currency-field"><span>{copy[0]}</span><select value={value} onChange={e => onChange(e.target.value as PurchasePosting)}>
+  return <label className="currency-field"><span>{copy[0]}</span><select value={value} disabled={disabled} onChange={e => onChange(e.target.value as PurchasePosting)}>
     {(['stock', 'paid', 'credit'] as const).map((mode, i) => <option key={mode} value={mode}>{copy[i + 1]}</option>)}
   </select></label>;
 }

@@ -53,6 +53,17 @@ export interface Product {
   batchNumber?: string;
   createdAt: string;
   updatedAt?: string;
+  restocks?: StockReceipt[];
+}
+
+export interface StockReceipt {
+  date: string;
+  quantity: number;
+  purchaseAmount: number;
+  currency: Currency;
+  supplierId?: string;
+  supplierName?: string;
+  posting: PurchasePosting;
 }
 
 export interface Category {
@@ -94,6 +105,7 @@ export interface SaleTransaction {
     quantity: number;
     unit: string;
     purchasePrice: number;
+    stockUnitCost?: number;
     sellPrice: number;
     total: number;
     profit: number;

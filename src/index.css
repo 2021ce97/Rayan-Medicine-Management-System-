@@ -653,17 +653,35 @@
   .form-dialog-title h2 { flex: 1; }
   .form-dialog-title .workspace-tile-icon { width: 42px; height: 42px; flex: none; }
   .form-dialog-title .workspace-tile-icon svg { color: #19634e; }
-  .restock-form { display: grid; gap: 14px; padding: 16px; }
-  .restock-summary { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .7fr); gap: 10px; }
-  .restock-summary > div { display: grid; gap: 4px; align-content: center; padding: 11px; border: 1px solid var(--rayan-line); border-radius: 10px; background: #f2f7fc; overflow-wrap: anywhere; }
-  .restock-summary > div:last-child { background: #e7f3ef; border-color: #c4e0d6; color: #165747; }
-  .restock-summary span, .restock-supplier span { color: #49657a; font-size: .78rem; }
-  .restock-summary :is(output, b) { font-size: 1.05rem; font-weight: 800; }
-  .restock-fields { display: grid; gap: 12px; }
-  .restock-fields label { display: flex; align-items: center; gap: 7px; margin-block-end: 6px; }
-  .restock-fields label svg, .restock-supplier svg { color: var(--rayan-blue); flex: none; }
-  .restock-fields input { width: 100%; padding-inline: 10px; }
-  .restock-supplier { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; font-size: .84rem; }
+  .form-dialog:has(.restock-form) .form-dialog-title .workspace-tile-icon svg { color: #fff; }
+  .restock-form { display: grid; gap: .65rem; padding: .8rem; }
+  .restock-product {
+    display: flex; align-items: center; gap: .55rem; padding: .55rem .65rem;
+    border: 1px solid #b8d5f0; border-inline-start: 4px solid #245b91; border-radius: .65rem; background: #eaf4ff; color: #184475;
+    overflow-wrap: anywhere;
+  }
+  .restock-product svg { flex: none; }
+  .restock-product small { display: block; font-size: .74rem; }
+  .restock-fields, .restock-summary, .restock-supplier:has(.currency-field) {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem;
+  }
+  .restock-fields label, .restock-supplier, .restock-summary > div {
+    display: grid; min-width: 0; gap: .25rem; padding: .45rem .55rem; border: 1px solid #d9c7ee;
+    border-inline-start: 3px solid #714498; border-radius: .55rem; background: #f4ecfd;
+  }
+  .restock-fields label { align-content: space-between; }
+  .restock-fields label:nth-child(2), .restock-summary > div:last-child { border-color: #edd4ad; border-inline-start-color: #925710; background: #fff1db; }
+  .restock-supplier, .restock-summary > div:first-child { border-color: #bbdcca; border-inline-start-color: #19654e; background: #e8f6ed; }
+  .restock-supplier > label { display: grid; min-width: 0; gap: .25rem; }
+  .restock-supplier > .currency-field { width: 100%; align-content: space-between; padding: 0; border: 0; background: transparent; }
+  .restock-fields label span, .restock-supplier label span, .restock-summary span { display: flex; align-items: center; gap: .3rem; font-size: .76rem; }
+  .restock-form svg { flex: none; }
+  .restock-form :is(input, select) { width: 100%; padding-inline: .5rem; background: #fff; }
+  .restock-summary output { font-size: .98rem; font-weight: 800; overflow-wrap: anywhere; }
+  .restock-error { color: #922a47; font-size: .82rem; }
+  @media (max-width: 420px) {
+    .restock-supplier:has(.currency-field) { grid-template-columns: minmax(0, 1fr); }
+  }
 
   @media (max-width: 639px) {
     .app-form :is(input:not([type='checkbox'], [type='radio']), textarea, select) { font-size: 16px; }
