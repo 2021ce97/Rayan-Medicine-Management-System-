@@ -8,9 +8,6 @@ import {
   Sliders,
   Sparkles,
   RotateCcw,
-  Store,
-  MapPin,
-  Phone,
   FileText,
   HelpCircle,
 } from 'lucide-react';
@@ -33,7 +30,7 @@ interface PrinterSettingsModalProps {
 }
 
 export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOpen, onClose }) => {
-  const { currency, t, language } = usePharmacy();
+  const { currency, t, language, sync } = usePharmacy();
   const [config, setConfig] = useState<PrinterConfig>(getStoredPrinterConfig());
   const [hwStatus, setHwStatus] = useState<string | null>(null);
   const [hwError, setHwError] = useState<string | null>(null);
@@ -62,8 +59,10 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
   };
 
   const handleResetDefaults = () => {
-    setConfig(DEFAULT_PRINTER_CONFIG);
-    savePrinterConfig(DEFAULT_PRINTER_CONFIG);
+    const { shopName, shopAddress, shopPhone } = getStoredPrinterConfig();
+    const defaults = { ...DEFAULT_PRINTER_CONFIG, shopName, shopAddress, shopPhone };
+    setConfig(defaults);
+    savePrinterConfig(defaults);
   };
 
   const handleConnectUsb = async () => {
@@ -134,7 +133,7 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
     };
 
     try {
-      await printReceiptUniversal(sampleSale, currency, config, language);
+      await printReceiptUniversal(sampleSale, currency, config, language, sync.records.shopDetails);
     } catch (e) {
       console.error('Test print failed:', e);
     } finally {
@@ -288,62 +287,18 @@ export const PrinterSettingsModal: React.FC<PrinterSettingsModalProps> = ({ isOp
             </div>
           </div>
 
-          {/* SHOP HEADER & CUSTOM RECEIPT TEXT */}
-          <div className="border-t border-slate-200 pt-4 space-y-3">
-            <label className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
-              <Store className="w-3.5 h-3.5 text-slate-600" />
-              <span>{t.receiptHeader}</span>
+          <div className="border-t border-slate-200 pt-4">
+            <label className="space-y-2">
+              <span className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5 text-slate-600" /> {t.receiptFooter}
+              </span>
+              <input
+                type="text"
+                value={displayConfig.footerNote}
+                onChange={(e) => setConfig({ ...config, footerNote: e.target.value })}
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
+              />
             </label>
-
-            <div className="space-y-2">
-              <div>
-                <label className="text-[11px] text-slate-500 flex items-center gap-1 mb-1">
-                  <Store className="w-3 h-3" /> {t.shopNameLabel}
-                </label>
-                <input
-                  type="text"
-                  value={config.shopName === DEFAULT_PRINTER_CONFIG.shopName ? displayConfig.shopName : config.shopName}
-                  onChange={(e) => setConfig({ ...config, shopName: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] text-slate-500 flex items-center gap-1 mb-1">
-                  <MapPin className="w-3 h-3" /> {t.supFormAddress}
-                </label>
-                <input
-                  type="text"
-                  value={config.shopAddress === DEFAULT_PRINTER_CONFIG.shopAddress ? displayConfig.shopAddress : config.shopAddress}
-                  onChange={(e) => setConfig({ ...config, shopAddress: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] text-slate-500 flex items-center gap-1 mb-1">
-                  <Phone className="w-3 h-3" /> {t.phoneNumbers}
-                </label>
-                <input
-                  type="text"
-                  value={config.shopPhone}
-                  onChange={(e) => setConfig({ ...config, shopPhone: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label className="text-[11px] text-slate-500 flex items-center gap-1 mb-1">
-                  <FileText className="w-3 h-3" /> {t.receiptFooter}
-                </label>
-                <input
-                  type="text"
-                  value={displayConfig.footerNote}
-                  onChange={(e) => setConfig({ ...config, footerNote: e.target.value })}
-                  className="w-full px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs font-medium focus:ring-2 focus:ring-emerald-500 focus:outline-none"
-                />
-              </div>
-            </div>
           </div>
         </div>
 

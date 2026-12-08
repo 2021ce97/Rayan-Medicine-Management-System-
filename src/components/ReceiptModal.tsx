@@ -6,7 +6,7 @@ import { X, Printer, CheckCircle2, FileDown, Check, Settings2 } from 'lucide-rea
 import { RmsBrand } from './RmsBrand';
 import { SaleTransaction } from '../types';
 import { usePharmacy } from '../context/PharmacyContext';
-import { printReceiptUniversal, getStoredPrinterConfig, localizePrinterConfig, RECEIPT_WEBSITE } from '../utils/printerService';
+import { printReceiptUniversal, getStoredPrinterConfig, receiptPrinterConfig, RECEIPT_WEBSITE } from '../utils/printerService';
 import type { PrinterConfig } from '../utils/printerService';
 import { PrinterSettingsModal } from './PrinterSettingsModal';
 
@@ -16,7 +16,7 @@ interface ReceiptModalProps {
 }
 
 export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => {
-  const { t, language } = usePharmacy();
+  const { t, language, sync } = usePharmacy();
   const currency = sale ? currencyOf(sale) : 'AFN';
   const formatMoney = (amount: number) => money(amount, currency);
   const [pdfHint, setPdfHint] = useState(false);
@@ -26,7 +26,8 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
   const [showPrinterSettings, setShowPrinterSettings] = useState(false);
   const [paperOverride, setPaperOverride] = useState<PrinterConfig['paperWidth']>();
 
-  const printerConfig = localizePrinterConfig(getStoredPrinterConfig(), language);
+  const shopDetails = sync.records.shopDetails;
+  const printerConfig = receiptPrinterConfig(getStoredPrinterConfig(), language, shopDetails);
   const paperWidth = paperOverride ?? printerConfig.paperWidth;
 
   if (!sale) return null;
@@ -39,7 +40,7 @@ export const ReceiptModal: React.FC<ReceiptModalProps> = ({ sale, onClose }) => 
       const res = await printReceiptUniversal(sale, currency, {
         paperWidth,
         ...(asPdf ? { printerMode: 'browser' } : {}),
-      }, language);
+      }, language, shopDetails);
       if (res.success) {
         setPrintSuccess(true);
         setTimeout(() => setPrintSuccess(false), 2500);

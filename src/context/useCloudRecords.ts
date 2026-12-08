@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SetStateAction } from 'react';
-import type { Brand, Category, Customer, Expense, Product, SaleTransaction, Supplier } from '../types';
+import type { Brand, Category, Customer, Expense, Product, SaleTransaction, ShopDetails, Supplier } from '../types';
 import { supabase } from '../utils/supabase';
 
-type Records = {
+type LedgerRecords = {
   products: Product[];
   categories: Category[];
   brands: Brand[];
@@ -12,13 +12,14 @@ type Records = {
   sales: SaleTransaction[];
   expenses: Expense[];
 };
+type Records = LedgerRecords & { shopDetails?: ShopDetails; legacyImportPending?: boolean };
 type Workspace = { owner_id: string; records: Records; revision: number; mutation_id: string | null };
-const empty: Records = { products: [], categories: [], brands: [], customers: [], suppliers: [], sales: [], expenses: [] };
-const keys = Object.keys(empty) as (keyof Records)[];
+const empty: LedgerRecords = { products: [], categories: [], brands: [], customers: [], suppliers: [], sales: [], expenses: [] };
+const keys = Object.keys(empty) as (keyof LedgerRecords)[];
 const columns = 'owner_id,records,revision,mutation_id';
 const requestTimeout = () => AbortSignal.timeout(12000);
 
-function legacyRecords(): Records | null {
+function legacyRecords(): LedgerRecords | null {
   const copy = { ...empty };
   try {
     for (const key of keys) {
@@ -32,6 +33,10 @@ function legacyRecords(): Records | null {
     return null;
   }
   return keys.some(key => copy[key].length) ? copy : null;
+}
+
+function canImportInto(workspace: Workspace | null) {
+  return !!workspace && (workspace.revision === 0 || workspace.records.legacyImportPending === true);
 }
 
 export function useCloudRecords(owner: string | undefined) {
@@ -115,7 +120,7 @@ export function useCloudRecords(owner: string | undefined) {
           .update({ records: pending.records, revision, mutation_id: mutation })
           .eq('owner_id', owner).eq('revision', base.revision)
           .select(columns).abortSignal(requestTimeout()).maybeSingle<Workspace>();
-        if (active.current !== generation) return;
+        if (active.current !== generation) return false;
         if (!result.error && result.data) {
           workspace.current = result.data;
           setRemote(result.data);
@@ -123,7 +128,7 @@ export function useCloudRecords(owner: string | undefined) {
         }
         const latest = await client.from('pharmacy_workspaces').select(columns).eq('owner_id', owner)
           .abortSignal(requestTimeout()).single<Workspace>();
-        if (active.current !== generation) return;
+        if (active.current !== generation) return false;
         if (latest.error || !latest.data) throw latest.error ?? new Error('Workspace missing');
         workspace.current = latest.data;
         setRemote(latest.data);
@@ -134,7 +139,7 @@ export function useCloudRecords(owner: string | undefined) {
         }
         return latest.data.mutation_id === mutation;
       } catch (failure) {
-        if (active.current !== generation) return;
+        if (active.current !== generation) return false;
         console.error('Workspace save failed', failure);
         setError('workspaceSaveUnknown');
         return false;
@@ -145,6 +150,7 @@ export function useCloudRecords(owner: string | undefined) {
         }
       }
     });
+    return committed.current;
   }
 
   const loaded = remote?.owner_id === owner ? remote : null;
@@ -153,13 +159,29 @@ export function useCloudRecords(owner: string | undefined) {
     records: loaded?.records ?? empty, ready: loaded !== null, saving, error,
     clearError: () => setError(''),
     reload: () => setReload(value => value + 1),
-    canImport: !!legacy && loaded?.revision === 0,
-    importLegacy: () => { if (legacy && workspace.current?.revision === 0 && !queue.current) stage(() => legacy); },
-    set<K extends keyof Records>(key: K) {
-      return (update: SetStateAction<Records[K]>) => stage(records => ({
+    canImport: !!legacy && canImportInto(loaded),
+    importLegacy: () => {
+      if (legacy && canImportInto(workspace.current) && !queue.current) {
+        stage(records => ({ ...records, ...legacy, legacyImportPending: undefined }));
+      }
+    },
+    saveShopDetails: (shopDetails: ShopDetails) => {
+      if (queue.current) return Promise.resolve(false);
+      return stage(records => ({
         ...records,
-        [key]: typeof update === 'function' ? update(records[key]) : update,
-      }));
+        shopDetails,
+        // A profile-only save leaves an empty workspace eligible for its original records import.
+        legacyImportPending: canImportInto(workspace.current) || undefined,
+      })) ?? Promise.resolve(false);
+    },
+    set<K extends keyof LedgerRecords>(key: K) {
+      return (update: SetStateAction<LedgerRecords[K]>) => {
+        stage(records => ({
+          ...records,
+          legacyImportPending: undefined,
+          [key]: typeof update === 'function' ? update(records[key]) : update,
+        }));
+      };
     },
   };
 }

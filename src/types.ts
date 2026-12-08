@@ -8,13 +8,18 @@ export type Currency = 'AFN' | 'USD' | 'PKR';
 export type PurchasePosting = 'stock' | 'paid' | 'credit';
 export type Theme = 'light' | 'dark';
 
+export interface ShopDetails {
+  shopName: string;
+  shopAddress: string;
+  shopPhone: string;
+}
+
 export type PageId =
   | 'home'
   | 'dashboard'
   | 'add-product'
   | 'make-sale'
   | 'inventory'
-  | 'customers'
   | 'suppliers'
   | 'accounts'
   | 'expenses';

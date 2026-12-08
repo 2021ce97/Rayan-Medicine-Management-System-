@@ -12,7 +12,6 @@ import { DashboardView } from './components/DashboardView';
 import { AddProductView } from './components/AddProductView';
 import { MakeSaleView } from './components/MakeSaleView';
 import { InventoryView } from './components/InventoryView';
-import { CustomersView } from './components/CustomersView';
 import { ContactsView } from './components/ContactsView';
 import { AccountsView } from './components/AccountsView';
 import { ExpensesView } from './components/ExpensesView';
@@ -72,8 +71,6 @@ const MainLayout: React.FC = () => {
         return <MakeSaleView />;
       case 'inventory':
         return <InventoryView initialRestockProduct={restockProduct} />;
-      case 'customers':
-        return <CustomersView />;
       case 'suppliers':
         return <ContactsView />;
       case 'accounts':

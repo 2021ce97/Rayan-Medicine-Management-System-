@@ -8,15 +8,12 @@ import { localeFor, paymentLabel, catalogLabel } from '../translations/format';
 // 2. Direct Hardware ESC/POS Printing via Web Serial (USB/COM) and Web Bluetooth
 // 3. Auto-Print on Sale Completion & Test Print
 
-import { Language, SaleTransaction } from '../types';
+import { Language, SaleTransaction, ShopDetails } from '../types';
 
-export interface PrinterConfig {
+export interface PrinterConfig extends ShopDetails {
   autoPrintOnSale: boolean;
   paperWidth: '80mm' | '58mm' | 'A4';
   printerMode: 'browser' | 'web_serial' | 'web_bluetooth';
-  shopName: string;
-  shopAddress: string;
-  shopPhone: string;
   footerNote: string;
   openCashDrawer: boolean;
   numCopies: number;
@@ -50,6 +47,12 @@ export function localizePrinterConfig(config: PrinterConfig, language: Language)
   };
 }
 
+export function receiptPrinterConfig(config: PrinterConfig, language: Language, shopDetails?: ShopDetails): PrinterConfig {
+  const defaults = localizePrinterConfig(DEFAULT_PRINTER_CONFIG, language);
+  const { shopName, shopAddress, shopPhone } = shopDetails ?? defaults;
+  return { ...localizePrinterConfig(config, language), shopName, shopAddress, shopPhone };
+}
+
 const CONFIG_STORAGE_KEY = 'rayan_medistore_printer_config';
 
 export const getStoredPrinterConfig = (): PrinterConfig => {
@@ -64,11 +67,13 @@ export const getStoredPrinterConfig = (): PrinterConfig => {
   return DEFAULT_PRINTER_CONFIG;
 };
 
-export const savePrinterConfig = (config: PrinterConfig): void => {
+export const savePrinterConfig = (config: PrinterConfig): boolean => {
   try {
     localStorage.setItem(CONFIG_STORAGE_KEY, JSON.stringify(config));
+    return true;
   } catch (e) {
     console.error('Error saving printer config:', e);
+    return false;
   }
 };
 
@@ -261,12 +266,13 @@ async function loadThermalLogo() {
 export const printToHardwarePrinter = async (
   sale: SaleTransaction,
   config: PrinterConfig,
-  currency: string
+  currency: string,
+  shopDetails?: ShopDetails,
 ): Promise<boolean> => {
   if (!(activeSerialPort?.writable || activeBluetoothCharacteristic)) return false;
   let buffer: Uint8Array;
   try {
-    buffer = buildEscPosBuffer(sale, localizePrinterConfig(config, 'en'), currency, await loadThermalLogo());
+    buffer = buildEscPosBuffer(sale, receiptPrinterConfig(config, 'en', shopDetails), currency, await loadThermalLogo());
   } catch (error) {
     console.warn('Thermal logo unavailable, using system printing:', error);
     return false;
@@ -307,11 +313,12 @@ export const buildReceiptHtml = (
   sale: SaleTransaction,
   config: PrinterConfig,
   currency: string,
-  language: Language = 'en'
+  language: Language = 'en',
+  shopDetails?: ShopDetails,
 ): string => {
   const escapeText = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   const t = translations[language];
-  const localized = localizePrinterConfig(config, language);
+  const localized = receiptPrinterConfig(config, language, shopDetails);
   const isA4 = config.paperWidth === 'A4';
   const contentWidth = isA4 ? '100%' : config.paperWidth === '58mm' ? '58mm' : '80mm';
 
@@ -515,13 +522,14 @@ export const printReceiptUniversal = async (
   sale: SaleTransaction,
   currency: string,
   customConfig?: Partial<PrinterConfig>,
-  language: Language = 'en'
+  language: Language = 'en',
+  shopDetails?: ShopDetails,
 ): Promise<{ success: boolean; mode: string; error?: string }> => {
   const config: PrinterConfig = { ...getStoredPrinterConfig(), ...customConfig };
 
   // 1. If direct hardware mode is configured and connected, try direct thermal ESC/POS
   if (config.paperWidth !== 'A4' && language === 'en' && (config.printerMode === 'web_serial' || config.printerMode === 'web_bluetooth')) {
-    const hwSuccess = await printToHardwarePrinter(sale, config, currency);
+    const hwSuccess = await printToHardwarePrinter(sale, config, currency, shopDetails);
     if (hwSuccess) {
       return { success: true, mode: config.printerMode };
     }
@@ -529,7 +537,7 @@ export const printReceiptUniversal = async (
 
   // 2. High-reliability isolated hidden iframe print
   try {
-    const htmlContent = buildReceiptHtml(sale, config, currency, language);
+    const htmlContent = buildReceiptHtml(sale, config, currency, language, shopDetails);
 
     // Remove any previously created print iframe
     const existingIframe = document.getElementById('rayan-pos-print-iframe');

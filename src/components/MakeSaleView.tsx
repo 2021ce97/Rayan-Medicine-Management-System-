@@ -35,7 +35,7 @@ export const MakeSaleView: React.FC = () => {
     customers,
     recordSale,
     formatMoney,
-    currency, setCurrency, language,
+    currency, setCurrency, language, sync,
     t,
   } = usePharmacy();
 
@@ -211,7 +211,7 @@ export const MakeSaleView: React.FC = () => {
     // Auto-Print Receipt if enabled
     const config = getStoredPrinterConfig();
     if (config.autoPrintOnSale) {
-      void printReceiptUniversal(recorded, currency, undefined, language).then(result => {
+      void printReceiptUniversal(recorded, currency, undefined, language, sync.records.shopDetails).then(result => {
         if (!result.success) setErrorMessage(t.autoPrintError);
       }).catch(() => setErrorMessage(t.autoPrintError));
     }

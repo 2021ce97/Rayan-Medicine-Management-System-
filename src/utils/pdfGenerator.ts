@@ -1,8 +1,9 @@
 import { belongsToCustomer, hasNamedCustomer } from './customerSales';
-import { getStoredPrinterConfig, localizePrinterConfig, RECEIPT_WEBSITE, receiptLogo } from './printerService';
+import { getStoredPrinterConfig, receiptPrinterConfig, RECEIPT_WEBSITE, receiptLogo } from './printerService';
 import { jsPDF } from 'jspdf';
 import { autoTable } from 'jspdf-autotable';
 import { Customer, Supplier, SaleTransaction } from '../types';
+import type { ShopDetails } from '../types';
 
 /**
  * Build Customer Statement jsPDF Document
@@ -346,7 +347,8 @@ export const generateSupplierStatementPDF = (
  */
 export const buildSaleReceiptPDFDoc = (
   sale: SaleTransaction,
-  currency: string
+  currency: string,
+  shopDetails?: ShopDetails,
 ): jsPDF => {
   const doc = new jsPDF({
     orientation: 'portrait',
@@ -367,7 +369,7 @@ export const buildSaleReceiptPDFDoc = (
   doc.setFontSize(8);
   doc.text('RMS', 48.5, 10, { align: 'center' });
 
-  const pharmacy = localizePrinterConfig(getStoredPrinterConfig(), 'en');
+  const pharmacy = receiptPrinterConfig(getStoredPrinterConfig(), 'en', shopDetails);
   doc.setFontSize(11);
   doc.setFont('helvetica', 'bold');
   const nameLines: string[] = doc.splitTextToSize(pharmacy.shopName, pageWidth - 8);
@@ -495,9 +497,10 @@ export const buildSaleReceiptPDFDoc = (
 
 export const generateSaleReceiptPDF = (
   sale: SaleTransaction,
-  currency: string
+  currency: string,
+  shopDetails?: ShopDetails,
 ) => {
-  const doc = buildSaleReceiptPDFDoc(sale, currency);
+  const doc = buildSaleReceiptPDFDoc(sale, currency, shopDetails);
   doc.save(`Receipt_${sale.invoiceNumber}.pdf`);
 };
 

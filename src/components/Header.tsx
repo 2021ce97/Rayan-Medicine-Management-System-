@@ -8,10 +8,11 @@ import {
 
   LogOut,
   CircleHelp, Globe, MessageCircle,
-  House,
+  House, SlidersHorizontal,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { RmsBrand } from './RmsBrand';
+import { ShopDetailsDialog } from './ShopDetailsDialog';
 import { Language } from '../types';
 import { moduleTiles } from './workspaceModules';
 import { workspaceCopy } from './WorkspaceHome';
@@ -33,6 +34,7 @@ export const Header: React.FC<HeaderProps> = () => {
   } = usePharmacy();
   const [showAlerts, setShowAlerts] = useState(false);
   const [showSupport, setShowSupport] = useState(false);
+  const [showShopDetails, setShowShopDetails] = useState(false);
 
   const copy = {
     en: { title: 'About & Support', by: 'Developed by', web: 'Company website', chat: 'Technical support on WhatsApp', settings: 'Data settings' },
@@ -214,9 +216,12 @@ export const Header: React.FC<HeaderProps> = () => {
 
         <button type="button" id="header-support-btn" className="header-square" title={copy.title} aria-label={copy.title}
           onClick={() => { setShowAlerts(false); setShowSupport(true); }}><CircleHelp size={18} /></button>
+        <button type="button" id="header-shop-details-btn" className="header-square" title={t.shopDetailsTitle} aria-label={t.shopDetailsTitle}
+          onClick={() => { setShowAlerts(false); setShowShopDetails(true); }}><SlidersHorizontal size={18} /></button>
         <button type="button" id="header-logout-btn" className="header-square" title={t.authLogout} aria-label={t.authLogout}
           onClick={logout}><LogOut size={18} /></button>
       </div>
+      {showShopDetails && <ShopDetailsDialog onClose={() => setShowShopDetails(false)} />}
       {showSupport && <FormDialog title={copy.title} Icon={CircleHelp} closeLabel={t.closeDocument} onClose={() => setShowSupport(false)}>
         <div className="support-body">
           <div className="support-row"><strong className="studio-mark" aria-hidden="true">R</strong><div><small>{copy.by}</small><strong>Rayan Tech Solutions</strong></div></div>
