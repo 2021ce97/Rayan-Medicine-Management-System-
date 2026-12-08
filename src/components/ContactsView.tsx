@@ -1,25 +1,54 @@
-import { useState } from 'react';
-import { Truck, UsersRound } from 'lucide-react';
+import { useId, useState, type KeyboardEvent } from 'react';
+import { Check, Truck, UsersRound } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { CustomersView } from './CustomersView';
 import { SuppliersView } from './SuppliersView';
 
+const directories = [
+  { key: 'suppliers', label: 'navSuppliers', Icon: Truck, View: SuppliersView },
+  { key: 'customers', label: 'navCustomers', Icon: UsersRound, View: CustomersView },
+] as const;
+
 export function ContactsView() {
   const { t } = usePharmacy();
   const [section, setSection] = useState<'suppliers' | 'customers'>('suppliers');
+  const id = useId();
+
+  function handleTabKey(event: KeyboardEvent<HTMLButtonElement>, index: number) {
+    let next: number;
+    switch (event.key) {
+      case 'Home': next = 0; break;
+      case 'End': next = directories.length - 1; break;
+      case 'ArrowLeft':
+      case 'ArrowRight': next = 1 - index; break;
+      default: return;
+    }
+    event.preventDefault();
+    const key = directories[next].key;
+    setSection(key);
+    document.getElementById(`${id}-${key}-tab`)?.focus();
+  }
+
   return (
     <div id="contacts-view-container" className="space-y-4">
-      <div role="group" aria-label={t.contactsTitle} className="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-2">
-        <button type="button" aria-pressed={section === 'suppliers'} onClick={() => setSection('suppliers')}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-bold aria-pressed:bg-slate-900 aria-pressed:text-white">
-          <Truck size={18} aria-hidden="true" />{t.navSuppliers}
-        </button>
-        <button type="button" aria-pressed={section === 'customers'} onClick={() => setSection('customers')}
-          className="flex min-h-11 items-center justify-center gap-2 rounded-lg px-2 text-sm font-bold aria-pressed:bg-slate-900 aria-pressed:text-white">
-          <UsersRound size={18} aria-hidden="true" />{t.navCustomers}
-        </button>
+      <div role="tablist" aria-label={t.contactsTitle} className="contact-switcher">
+        {directories.map(({ key, label, Icon }, index) => (
+          <button key={key} type="button" role="tab" id={`${id}-${key}-tab`}
+            aria-controls={`${id}-${key}-panel`} aria-selected={section === key}
+            tabIndex={section === key ? 0 : -1} data-directory={key} className="contact-tab"
+            onClick={() => setSection(key)} onKeyDown={event => handleTabKey(event, index)}>
+            <span className="contact-tab-icon"><Icon size={21} aria-hidden="true" /></span>
+            <span className="contact-tab-label">{t[label]}</span>
+            <span className="contact-tab-indicator" aria-hidden="true"><Check size={12} strokeWidth={3} /></span>
+          </button>
+        ))}
       </div>
-      {section === 'suppliers' ? <SuppliersView /> : <CustomersView />}
+      {directories.map(({ key, View }) => (
+        <div key={key} role="tabpanel" id={`${id}-${key}-panel`}
+          aria-labelledby={`${id}-${key}-tab`} hidden={section !== key}>
+          {section === key && <View />}
+        </div>
+      ))}
     </div>
   );
 }
