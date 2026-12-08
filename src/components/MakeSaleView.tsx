@@ -1,5 +1,6 @@
-import { catalogLabel } from '../translations/format';
+import { catalogLabel, displayDate } from '../translations/format';
 import { currencies, currencyOf, money, roundMoney } from '../utils/money';
+import { allocateStock, groupMedicineLots, stockDate, type MedicineLots } from '../utils/stockLots';
 import type { Currency } from '../types';
 import { CurrencyField } from './CurrencyField';
 import React, { useState, useMemo, useEffect, useRef } from 'react';
@@ -41,7 +42,9 @@ export const MakeSaleView: React.FC = () => {
   const priceCurrency = catalogChoice ?? (catalogCodes.includes(currency) ? currency : catalogCodes[0]) ?? currency;
   const rate = priceCurrency === currency ? 1 : Number(rateInput);
   const validRate = Number.isFinite(rate) && rate > 0;
-  const products = useMemo(() => stock.filter(p => currencyOf(p) === priceCurrency), [stock, priceCurrency]);
+  const today = stockDate();
+  const medicines = useMemo(() => groupMedicineLots(stock.filter(product => currencyOf(product) === priceCurrency), today),
+    [stock, priceCurrency, today]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [searchOpen, setSearchOpen] = useState(false);
@@ -51,8 +54,10 @@ export const MakeSaleView: React.FC = () => {
   // Cart / Items in current sale
   const [cartItems, setCart] = useState<CartItem[]>([]);
   const cart = cartItems.map(item => {
-    const product = products.find(entry => entry.id === item.productId);
-    return product ? { ...item, purchasePrice: product.purchasePrice * rate, availableStock: product.quantity } : item;
+    const medicine = medicines.get(item.medicineKey);
+    const allocations = allocateStock(medicine?.sellableLots ?? [], item.quantity);
+    const cost = allocations.reduce((total, row) => total + row.product.purchasePrice * rate * row.quantity, 0);
+    return { ...item, allocations, cost, availableStock: medicine?.available ?? 0 };
   });
 
   // Customer Information
@@ -77,18 +82,18 @@ export const MakeSaleView: React.FC = () => {
   const [showPrinterSettings, setShowPrinterSettings] = useState(false);
 
   // Filter products for search dropdown
-  const filteredProducts = useMemo(() => {
+  const filteredMedicines = useMemo(() => {
     const q = searchText(searchQuery);
-    if (!q) return products;
-    return products.filter(
-      (p) =>
-        [p.name, p.genericName, p.category, p.batchNumber].some(value => value && searchText(value).includes(q)),
-    );
-  }, [products, searchQuery]);
+    const groups = [...medicines.values()];
+    if (!q) return groups;
+    return groups.filter(group => group.lots.some(product =>
+      [product.name, product.genericName, product.category, product.batchNumber].some(value => value && searchText(value).includes(q))));
+  }, [medicines, searchQuery]);
 
-  const canAddProduct = (product: Product) => validRate &&
-    product.quantity > (cart.find(item => item.productId === product.id)?.quantity ?? 0);
-  const activeProduct = searchOpen ? filteredProducts.find(product => product.id === activeProductId && canAddProduct(product)) : undefined;
+  const canAddMedicine = (medicine: MedicineLots) => validRate &&
+    medicine.available > (cart.find(item => item.medicineKey === medicine.key)?.quantity ?? 0);
+  const activeProduct = searchOpen ? filteredMedicines.find(medicine =>
+    medicine.product.id === activeProductId && canAddMedicine(medicine))?.product : undefined;
 
   useEffect(() => {
     if (activeProduct) document.getElementById(`sale-product-${activeProduct.id}`)?.scrollIntoView({ block: 'nearest' });
@@ -102,23 +107,18 @@ export const MakeSaleView: React.FC = () => {
     ).slice(0, 4);
   }, [customers, customerName]);
 
-  const handleAddItemToCart = (product: Product) => {
+  const handleAddItemToCart = (medicine: MedicineLots) => {
     if (!validRate) return;
-    if (product.quantity <= 0) {
-      setErrorMessage(t.productOutError.replace('{name}', product.name));
-      return;
-    }
-    const existing = cart.find(item => item.productId === product.id);
-    if (existing && existing.quantity >= product.quantity) {
+    if (!canAddMedicine(medicine)) {
       setErrorMessage(t.stockLimitError);
       return;
     }
+    const existing = cart.find(item => item.medicineKey === medicine.key);
     setErrorMessage(null);
     setCart(previous => existing
-      ? previous.map(item => item.productId === product.id ? { ...item, quantity: item.quantity + 1 } : item)
+      ? previous.map(item => item.medicineKey === medicine.key ? { ...item, quantity: item.quantity + 1 } : item)
       : [...previous, {
-          productId: product.id, productName: product.name, unit: product.unit,
-          availableStock: product.quantity, purchasePrice: product.purchasePrice * rate,
+          medicineKey: medicine.key, productName: medicine.product.name,
           unitSellPrice: '', quantity: 1,
         }]);
     setSearchQuery('');
@@ -127,9 +127,9 @@ export const MakeSaleView: React.FC = () => {
     setActiveProductId(undefined);
   };
 
-  const handleUpdateQuantity = (item: CartItem, newQty: number) => {
-    setCart(previous => previous.map(row => row.productId === item.productId
-      ? { ...row, quantity: Math.max(0, Math.min(Math.trunc(newQty), item.availableStock)) }
+  const handleUpdateQuantity = (item: CartItem, newQty: number, availableStock: number) => {
+    setCart(previous => previous.map(row => row.medicineKey === item.medicineKey
+      ? { ...row, quantity: Math.max(0, Math.min(Math.trunc(newQty), availableStock)) }
       : row));
   };
 
@@ -139,13 +139,13 @@ export const MakeSaleView: React.FC = () => {
   const lineTotal = (item: CartItem) => roundMoney(item.quantity * Number(item.unitSellPrice));
 
   // Remove Item from Cart
-  const handleRemoveFromCart = (productId: string) => {
-    setCart((prev) => prev.filter((item) => item.productId !== productId));
+  const handleRemoveFromCart = (key: string) => {
+    setCart(previous => previous.filter(item => item.medicineKey !== key));
   };
 
   // Automatic Financial Computations
   const totalSoldPrice = roundMoney(cart.reduce((sum, item) => sum + lineTotal(item), 0));
-  const totalCost = cart.reduce((sum, item) => sum + item.quantity * item.purchasePrice, 0);
+  const totalCost = cart.reduce((sum, item) => sum + item.cost, 0);
   const numDiscount = typeof discountAmount === 'number' ? discountAmount : 0;
   const netPayable = Math.max(0, roundMoney(totalSoldPrice - numDiscount));
 
@@ -173,13 +173,15 @@ export const MakeSaleView: React.FC = () => {
       return;
     }
 
+    if (cart.some(item => item.quantity > item.availableStock || item.quantity <= 0)) {
+      setErrorMessage(t.stockLimitError);
+      return;
+    }
     const saleItems = cart.map((item) => ({
-      productId: item.productId,
-      productName: item.productName,
+      medicineKey: item.medicineKey,
       quantity: item.quantity,
-      unit: item.unit,
       sellPrice: Number(item.unitSellPrice),
-      total: lineTotal(item),
+      allocations: item.allocations.map(({ product, quantity }) => ({ productId: product.id, quantity })),
     }));
 
     const recorded = await recordSale({
@@ -241,16 +243,24 @@ export const MakeSaleView: React.FC = () => {
         onChange={event => {
           const price = event.target.value === '' ? '' : event.target.valueAsNumber;
           setErrorMessage(null);
-          setCart(previous => previous.map(row => row.productId === item.productId ? { ...row, unitSellPrice: price } : row));
+          setCart(previous => previous.map(row => row.medicineKey === item.medicineKey ? { ...row, unitSellPrice: price } : row));
         }} />
     </label>
   );
 
   const renderRemove = (item: CartItem) => (
-    <button type="button" className="cart-remove" onClick={() => handleRemoveFromCart(item.productId)}
+    <button type="button" className="cart-remove" onClick={() => handleRemoveFromCart(item.medicineKey)}
       aria-label={`${t.posRemoveFromCart} · ${item.productName}`} title={t.posRemoveFromCart}>
       <Trash2 size={17} aria-hidden="true" />
     </button>
+  );
+
+  const renderLot = (product: Product) => (
+    <>
+      {product.batchNumber ? <>{t.invColBatch} <bdi>{product.batchNumber}</bdi></> : t.saleUnknownBatch}
+      {' · '}
+      {product.expirationDate ? <>{t.invColExpiry} <bdi>{displayDate(product.expirationDate, language)}</bdi></> : t.saleNoExpiry}
+    </>
   );
 
   const openReceipt = (sale: SaleTransaction, trigger: HTMLButtonElement) => {
@@ -307,19 +317,20 @@ export const MakeSaleView: React.FC = () => {
                       case 'ArrowUp': {
                         event.preventDefault();
                         setSearchOpen(true);
-                        const selectable = filteredProducts.filter(canAddProduct);
-                        const index = selectable.findIndex(product => product.id === activeProduct?.id);
+                        const selectable = filteredMedicines.filter(canAddMedicine);
+                        const index = selectable.findIndex(medicine => medicine.product.id === activeProduct?.id);
                         const next = event.key === 'ArrowDown'
                           ? Math.min(index + 1, selectable.length - 1)
                           : index < 0 ? selectable.length - 1 : Math.max(index - 1, 0);
-                        setActiveProductId(selectable[next]?.id);
+                        setActiveProductId(selectable[next]?.product.id);
                         break;
                       }
                       case 'Enter': {
                         event.preventDefault();
                         if (searchOpen) {
-                          const product = activeProduct ?? filteredProducts.find(canAddProduct);
-                          if (product) handleAddItemToCart(product);
+                          const medicine = filteredMedicines.find(group => group.product.id === activeProduct?.id)
+                            ?? filteredMedicines.find(canAddMedicine);
+                          if (medicine) handleAddItemToCart(medicine);
                         } else {
                           setSearchOpen(true);
                         }
@@ -343,22 +354,27 @@ export const MakeSaleView: React.FC = () => {
 
               <div className="sale-search-results" hidden={!searchOpen}>
                 <ul id="sale-product-results" role="listbox" aria-labelledby="sale-search-label">
-                  {searchOpen && filteredProducts.map(product => {
-                    const available = canAddProduct(product);
+                  {searchOpen && filteredMedicines.map(medicine => {
+                    const { product, sellableLots } = medicine;
+                    const available = canAddMedicine(medicine);
+                    const reserved = cart.find(item => item.medicineKey === medicine.key)?.quantity ?? 0;
+                    const nextLot = reserved < medicine.available
+                      ? allocateStock(sellableLots, reserved + 1).at(-1)?.product
+                      : undefined;
                     return (
                       <li key={product.id} id={'sale-product-' + product.id} role="option"
                         aria-selected={activeProduct?.id === product.id} aria-disabled={!available}
                         onPointerDown={event => event.preventDefault()}
-                        onClick={() => { if (available) handleAddItemToCart(product); }}>
+                        onClick={() => { if (available) handleAddItemToCart(medicine); }}>
                         <span><strong>{product.name}</strong>
-                          <small>{[product.genericName, product.batchNumber, catalogLabel(product.unit, language)].filter(Boolean).join(' · ')}</small>
+                          {nextLot && <small className="sale-earliest-batch">{t.saleFirstBatch} {renderLot(nextLot)}</small>}
                         </span>
-                        <span className="sale-result-stock">{product.quantity > 0 ? product.quantity + ' ' + t.inStock : t.posOutOfStock}</span>
+                        <span className="sale-result-stock">{medicine.available > 0 ? medicine.available + ' ' + t.inStock : t.saleNoAvailableBatch}</span>
                       </li>
                     );
                   })}
                 </ul>
-                {filteredProducts.length === 0 && <p role="status">{t.saleNoResults}</p>}
+                {filteredMedicines.length === 0 && <p role="status">{t.saleNoResults}</p>}
               </div>
             </div>
             {!validRate && <p className="sale-rate-notice" role="status">{t.saleRateNeeded}</p>}
@@ -366,18 +382,25 @@ export const MakeSaleView: React.FC = () => {
             {cart.length > 0 && (
               <ul className="sale-items" aria-label={t.saleSelectedItems}>
                 {cart.map(item => (
-                  <li key={item.productId} className="sale-item">
+                  <li key={item.medicineKey} className="sale-item">
                     <div className="sale-item-name">
                       <strong>{item.productName}</strong>
-                      <small>{t.stockAverageUnitCost} <bdi>{formatMoney(item.purchasePrice)}</bdi> · {item.availableStock} {t.inStock}</small>
+                      <small>{t.stockAverageUnitCost} <bdi>{item.quantity > 0 ? formatMoney(item.cost / item.quantity) : '—'}</bdi> · {item.availableStock} {t.inStock}</small>
+                      {item.allocations.length > 0 && (
+                        <ul className="sale-item-batches" aria-label={t.saleBatchAllocations}>
+                          {item.allocations.map(({ product, quantity }) => (
+                            <li key={product.id}><bdi>{quantity} {catalogLabel(product.unit, language)}</bdi> · {renderLot(product)}</li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
                     <label className="sale-item-qty">
                       <span>{t.posQty}</span>
                       <input type="number" inputMode="numeric" min="1" max={item.availableStock} step="1"
                         required value={item.quantity || ''} aria-label={t.posQty + ' · ' + item.productName}
                         onFocus={event => event.currentTarget.select()}
-                        onBlur={() => { if (item.quantity === 0) handleUpdateQuantity(item, 1); }}
-                        onChange={event => handleUpdateQuantity(item, event.target.value === '' ? 0 : event.target.valueAsNumber)} />
+                        onBlur={() => { if (item.quantity === 0) handleUpdateQuantity(item, 1, item.availableStock); }}
+                        onChange={event => handleUpdateQuantity(item, event.target.value === '' ? 0 : event.target.valueAsNumber, item.availableStock)} />
                     </label>
                     {renderSalePrice(item)}
                     <div className="sale-item-total">

@@ -80,11 +80,8 @@ export interface Brand {
 
 // --- Point of Sale & Billing (POS) ---
 export interface CartItem {
-  productId: string;
+  medicineKey: string;
   productName: string;
-  unit: string;
-  availableStock: number;
-  purchasePrice: number;
   unitSellPrice: number | '';
   quantity: number;
 }
@@ -106,6 +103,8 @@ export interface SaleTransaction {
     unit: string;
     purchasePrice: number;
     stockUnitCost?: number;
+    batchNumber?: string;
+    expirationDate?: string;
     sellPrice: number;
     total: number;
     profit: number;

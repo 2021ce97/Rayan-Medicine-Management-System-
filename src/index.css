@@ -677,6 +677,11 @@
   .restock-fields label span, .restock-supplier label span, .restock-summary span { display: flex; align-items: center; gap: .3rem; font-size: .76rem; }
   .restock-form svg { flex: none; }
   .restock-form :is(input, select) { width: 100%; padding-inline: .5rem; background: #fff; }
+  .restock-lot { min-width: 0; }
+  .restock-lot legend { margin-block-end: .2rem; color: #365577; font-size: .8rem; font-weight: 800; }
+  .restock-lot small { display: block; padding-block-start: .25rem; color: #365577; font-size: .73rem; }
+  .restock-lot .restock-fields label { border-color: #c2d5ea; border-inline-start-color: #316397; background: #edf5ff; }
+  .restock-lot input[type="date"] { padding-inline: .35rem; }
   .restock-summary output { font-size: .98rem; font-weight: 800; overflow-wrap: anywhere; }
   .restock-error { color: #922a47; font-size: .82rem; }
   @media (max-width: 420px) {
@@ -1139,6 +1144,9 @@
   .sale-search-results li[aria-disabled="false"]:is(:hover, [aria-selected="true"]) { background: #eaddf7; }
   .sale-search-results small, .sale-item-name small { display: block; color: #5c486f; font-size: .75rem; }
   .sale-result-stock { flex: none; font-size: .75rem; font-weight: 700; }
+  .sale-search-results .sale-earliest-batch { color: #1a6348; font-weight: 700; }
+  .sale-item-batches { margin-block-start: .22rem; color: #1a6348; font-size: .74rem; }
+  .sale-item-batches li { margin-block-start: .15rem; }
   .sale-item {
     display: grid;
     grid-template-columns: minmax(0, 2fr) minmax(3.8rem, .6fr) minmax(0, 1fr) minmax(0, .85fr) 44px;

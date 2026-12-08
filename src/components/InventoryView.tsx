@@ -1,6 +1,7 @@
 import { downloadCsv } from '../utils/csv';
 import { catalogLabel, displayDate } from '../translations/format';
 import { currencies, currencyOf, money } from '../utils/money';
+import { medicineKey, stockDate } from '../utils/stockLots';
 import { RestockDialog } from './RestockDialog';
 import { RecordHeading } from './ModuleHeading';
 import React, { useState, useMemo } from 'react';
@@ -48,8 +49,8 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
   // Edit Modal State
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
-  const todayStr = new Date().toISOString().split('T')[0];
-  const ninetyDaysDate = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
+  const todayStr = stockDate();
+  const ninetyDaysDate = new Date(Date.parse(todayStr) + 90 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
 
   // Filtered Products
   const filteredProducts = useMemo(() => {
@@ -83,7 +84,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
   }, [products, searchTerm, selectedCategory, stockStatusFilter, ninetyDaysDate]);
 
   // Inventory Summary Stats
-  const totalItems = products.length;
+  const totalItems = new Set(products.map(medicineKey)).size;
   const totalStockUnits = products.reduce((sum, p) => sum + p.quantity, 0);
   const valuations = currencies.map(code => {
     const stock = products.filter(p => currencyOf(p) === code);
@@ -112,7 +113,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
 
   // Export CSV
   const handleExportCSV = () => {
-    const headers = [t.prodName, t.prodGenericName, t.category, t.invColBrand, t.invColStock, t.posUnit, t.stockAverageUnitCost, t.invColTotalVal, t.currency, t.invColExpiry];
+    const headers = [t.prodName, t.prodGenericName, t.category, t.invColBrand, t.invColStock, t.posUnit, t.stockAverageUnitCost, t.invColTotalVal, t.currency, t.invColBatch, t.invColExpiry];
     const rows = products.map((p) => [
       p.name,
       p.genericName || '',
@@ -123,6 +124,7 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
       p.purchasePrice,
       p.quantity * p.purchasePrice,
       currencyOf(p),
+      p.batchNumber || '',
       p.expirationDate || '',
     ]);
 
@@ -280,6 +282,12 @@ export const InventoryView: React.FC<InventoryViewProps> = ({ initialRestockProd
                   </div>
 
                   <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 p-2.5 rounded-xl">
+                    {p.batchNumber && (
+                      <div className="col-span-2 flex items-center justify-between gap-2">
+                        <span className="text-slate-500">{t.invColBatch}</span>
+                        <bdi className="font-bold break-all">{p.batchNumber}</bdi>
+                      </div>
+                    )}
                     <div>
                       <span className="text-slate-400 block text-[10px] uppercase font-semibold">{t.stockAverageUnitCost}</span>
                       <span className="text-slate-600 font-medium">{money(p.purchasePrice, currencyOf(p))}</span>
