@@ -6,28 +6,23 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   ShoppingCart,
   Search,
-  Plus,
-  Minus,
+  ChevronDown,
   Trash2,
   User,
-  Phone,
-  DollarSign,
-  TrendingUp,
   CreditCard,
   CheckCircle2,
   AlertCircle,
   Receipt,
-  FileText,
-  Boxes,
   Printer,
-  Sparkles,
-  Settings2,
 } from 'lucide-react';
 import { usePharmacy } from '../context/PharmacyContext';
 import { CartItem, Product, SaleTransaction } from '../types';
 import { ReceiptModal } from './ReceiptModal';
 import { PrinterSettingsModal } from './PrinterSettingsModal';
 import { printReceiptUniversal, getStoredPrinterConfig } from '../utils/printerService';
+
+const searchText = (value: string) => value.trim().normalize('NFKC').toLowerCase()
+  .replace(/ي/g, 'ی').replace(/ك/g, 'ک');
 
 export const MakeSaleView: React.FC = () => {
   const {
@@ -47,18 +42,19 @@ export const MakeSaleView: React.FC = () => {
   const validRate = Number.isFinite(rate) && rate > 0;
   const products = useMemo(() => stock.filter(p => currencyOf(p) === priceCurrency), [stock, priceCurrency]);
 
-  // Search & Selector State
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedProductId, setSelectedProductId] = useState<string>('');
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [activeProductId, setActiveProductId] = useState<string>();
+  const searchInput = useRef<HTMLInputElement>(null);
 
   // Cart / Items in current sale
-  const checkoutHeading = useRef<HTMLHeadingElement>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
 
   // Customer Information
   const [customerName, setCustomerName] = useState('');
   const [customerPhone, setCustomerPhone] = useState('');
   const [customerEmail, setCustomerEmail] = useState('');
+  const [customerSearchOpen, setCustomerSearchOpen] = useState(false);
 
   // Financials
   const [discountAmount, setDiscountAmount] = useState<number | ''>(0);
@@ -68,29 +64,28 @@ export const MakeSaleView: React.FC = () => {
 
   // Completed Receipt State
   const [completedSale, setCompletedSale] = useState<SaleTransaction | null>(null);
+  const [receiptOpen, setReceiptOpen] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [successNotification, setSuccessNotification] = useState<string | null>(null);
   const [showPrinterSettings, setShowPrinterSettings] = useState(false);
-  const [autoPrintEnabled, setAutoPrintEnabled] = useState(true);
-
-  // Sync printer config
-  useEffect(() => {
-    const config = getStoredPrinterConfig();
-    setAutoPrintEnabled(config.autoPrintOnSale);
-  }, [showPrinterSettings]);
 
   // Filter products for search dropdown
   const filteredProducts = useMemo(() => {
-    if (!searchQuery.trim()) return products.slice(0, 10);
-    const q = searchQuery.toLowerCase();
+    const q = searchText(searchQuery);
+    if (!q) return products;
     return products.filter(
       (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.genericName && p.genericName.toLowerCase().includes(q)) ||
-        p.category.toLowerCase().includes(q) ||
-        (p.batchNumber && p.batchNumber.toLowerCase().includes(q))
+        [p.name, p.genericName, p.category, p.batchNumber].some(value => value && searchText(value).includes(q)),
     );
   }, [products, searchQuery]);
+
+  const canAddProduct = (product: Product) => validRate &&
+    product.quantity > (cart.find(item => item.productId === product.id)?.quantity ?? 0);
+  const activeProduct = searchOpen ? filteredProducts.find(product => product.id === activeProductId && canAddProduct(product)) : undefined;
+
+  useEffect(() => {
+    if (activeProduct) document.getElementById(`sale-product-${activeProduct.id}`)?.scrollIntoView({ block: 'nearest' });
+  }, [activeProduct]);
 
   // Handle customer autocomplete suggestion
   const matchingCustomers = useMemo(() => {
@@ -120,12 +115,14 @@ export const MakeSaleView: React.FC = () => {
           unitSellPrice: '', quantity: 1,
         }]);
     setSearchQuery('');
-    setSelectedProductId('');
+    searchInput.current?.focus();
+    setSearchOpen(false);
+    setActiveProductId(undefined);
   };
 
   const handleUpdateQuantity = (productId: string, newQty: number) => {
     setCart(previous => previous.map(item => item.productId === productId
-      ? { ...item, quantity: Math.max(1, Math.min(newQty, item.availableStock)) }
+      ? { ...item, quantity: Math.max(0, Math.min(Math.trunc(newQty), item.availableStock)) }
       : item));
   };
 
@@ -133,15 +130,6 @@ export const MakeSaleView: React.FC = () => {
     typeof price === 'number' && Number.isFinite(price) && price >= 0.01 && price === roundMoney(price);
   const missingPrices = cart.some(item => !validSellingPrice(item.unitSellPrice));
   const lineTotal = (item: CartItem) => roundMoney(item.quantity * Number(item.unitSellPrice));
-
-  const openCheckout = () => {
-    if (missingPrices) {
-      setErrorMessage(t.salePriceRequired);
-      return;
-    }
-    setErrorMessage(null);
-    checkoutHeading.current?.focus();
-  };
 
   // Remove Item from Cart
   const handleRemoveFromCart = (productId: string) => {
@@ -207,6 +195,7 @@ export const MakeSaleView: React.FC = () => {
       return;
     }
     setCompletedSale(recorded);
+    setReceiptOpen(true);
 
     // Auto-Print Receipt if enabled
     const config = getStoredPrinterConfig();
@@ -231,37 +220,24 @@ export const MakeSaleView: React.FC = () => {
   const handleSelectCustomer = (c: typeof customers[0]) => {
     setCustomerName(c.name);
     setCustomerPhone(c.phone);
-    if (c.email) setCustomerEmail(c.email);
+    setCustomerEmail(c.email ?? '');
+    setCustomerSearchOpen(false);
   };
 
   const renderSalePrice = (item: CartItem) => (
     <label className="sale-price-input">
-      <span>{t.saleUnitPrice} ({currency})</span>
-      <input type="number" inputMode="decimal" min="0.01" step="0.01"
-        aria-label={t.saleUnitPrice + ' · ' + item.productName}
+      <span>{t.salePriceLabel}</span>
+      <input type="number" inputMode="decimal" min="0.01" step="0.01" required
+        aria-label={t.saleUnitPrice + ' (' + currency + ') · ' + item.productName}
         aria-invalid={item.unitSellPrice !== '' && !validSellingPrice(item.unitSellPrice)}
         value={item.unitSellPrice}
+        onInvalid={() => setErrorMessage(t.salePriceRequired)}
         onChange={event => {
           const price = event.target.value === '' ? '' : event.target.valueAsNumber;
           setErrorMessage(null);
           setCart(previous => previous.map(row => row.productId === item.productId ? { ...row, unitSellPrice: price } : row));
         }} />
     </label>
-  );
-
-  const renderQuantity = (item: CartItem) => (
-    <div className="cart-quantity">
-      <button type="button" aria-label={`${t.posQty} − · ${item.productName}`}
-        onClick={() => handleUpdateQuantity(item.productId, item.quantity - 1)}>
-        <Minus size={16} aria-hidden="true" />
-      </button>
-      <span aria-live="polite">{item.quantity}</span>
-      <button type="button" aria-label={`${t.posQty} + · ${item.productName}`}
-        disabled={item.quantity >= item.availableStock}
-        onClick={() => handleUpdateQuantity(item.productId, item.quantity + 1)}>
-        <Plus size={16} aria-hidden="true" />
-      </button>
-    </div>
   );
 
   const renderRemove = (item: CartItem) => (
@@ -272,511 +248,249 @@ export const MakeSaleView: React.FC = () => {
   );
 
   return (
-    <div id="make-sale-container" className="max-w-7xl mx-auto space-y-5 sm:space-y-6">
-      <div className="pos-tools">
-        <CurrencyField kind="sale" disabled={cart.length > 0} onChange={code => {
-          setCurrency(code); setCatalogChoice(null); setRateInput(''); setAmountPaid(''); setDiscountAmount(0);
-        }} />
-        {/* Printer & Auto-Print Quick Control */}
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowPrinterSettings(true)}
-            className={`px-3 py-1.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 transition-colors cursor-pointer shadow-xs ${
-              autoPrintEnabled
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }`}
-            title={t.printerTitle}
-          >
-            <Printer className="w-3.5 h-3.5 text-emerald-600" />
-            <span>{t.printerTitle}</span>
-
-            <Settings2 className="w-3.5 h-3.5 text-slate-400 ml-0.5" />
+    <div id="make-sale-container" className="space-y-3">
+      {successNotification && (
+        <div id="sale-success-banner" role="status" className="sale-notice">
+          <span><CheckCircle2 size={17} aria-hidden="true" />{successNotification}</span>
+          <button type="button" onClick={() => setReceiptOpen(true)}>
+            <Receipt size={16} aria-hidden="true" />{t.posViewReceipt}
           </button>
         </div>
-      </div>
-
-      {/* Alert Messages */}
-      {successNotification && (
-        <div
-          id="sale-success-banner"
-          className="bg-emerald-50 border border-emerald-200 text-emerald-800 p-4 rounded-xl flex items-center justify-between shadow-xs animate-in fade-in"
-        >
-          <div className="flex items-center gap-2.5">
-            <CheckCircle2 className="w-5 h-5 text-emerald-600 flex-shrink-0" />
-            <span className="text-xs font-bold">{successNotification}</span>
-          </div>
-          {completedSale && (
-            <button
-              onClick={() => setCompletedSale(completedSale)}
-              className="px-3 py-1 bg-emerald-600 text-white rounded-lg text-xs font-semibold hover:bg-emerald-700 transition-colors flex items-center gap-1"
-            >
-              <Receipt className="w-3.5 h-3.5" />
-              <span>{t.posViewReceipt}</span>
-            </button>
-          )}
-        </div>
       )}
 
-      {errorMessage && (
-        <div
-          id="sale-error-banner" role="alert"
-          className="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl flex items-center gap-2.5 shadow-xs animate-in fade-in"
-        >
-          <AlertCircle className="w-5 h-5 text-rose-600 flex-shrink-0" />
-          <span className="text-xs font-semibold">{errorMessage}</span>
-        </div>
-      )}
+      <form className="sale-form" aria-labelledby="sale-form-title" onSubmit={handleCompleteSale}>
+        <header className="sale-form-header">
+          <h2 id="sale-form-title"><ShoppingCart size={21} aria-hidden="true" />{t.saleNew}</h2>
+          <button type="button" className="sale-printer" onClick={() => setShowPrinterSettings(true)}
+            aria-label={t.printerTitle} title={t.printerTitle}>
+            <Printer size={18} aria-hidden="true" />
+          </button>
+        </header>
 
-      <div className="sale-flow">
-          {/* Medicine Selector & Search Card */}
-          <div className="module-panel sale-stage sale-catalog p-4 sm:p-5 space-y-3">
-            <div className="flex items-center justify-between">
-              <label htmlFor="pos-search-input" className="text-xs font-bold text-slate-800 uppercase tracking-wider flex items-center gap-2">
-                <Search className="w-4 h-4 text-emerald-600" />
-                <span>{t.posSearchMedicineItem}</span>
-              </label>
-              <span className="text-[11px] text-slate-500 font-medium">
-                {products.length} {t.posAvailableCount}
-              </span>
-            </div>
-
-            {(catalogCodes.length > 1 || priceCurrency !== currency) && <div className="pos-pricing">
-              <CurrencyField kind="catalog" value={priceCurrency} options={catalogCodes} disabled={cart.length > 0}
-                onChange={code => { setCatalogChoice(code); setRateInput(''); }} />
-              {priceCurrency !== currency && <label className="rate-field" dir="ltr">1 {priceCurrency} =
-                <input type="number" min="0" step="any" inputMode="decimal" value={rateInput} disabled={cart.length > 0}
-                  onChange={event => setRateInput(event.target.value)} aria-label={priceCurrency + ' → ' + currency} /> {currency}
-              </label>}
-            </div>}
-            {/* Search Input */}
-            <div className="relative">
-              <input
-                id="pos-search-input"
-                type="text"
-                placeholder={t.posTypeDrugPlaceholder}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full ps-9 pe-4 py-2.5 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-100 outline-none transition-all font-medium"
-              />
-              <Search className="w-4 h-4 text-slate-400 pointer-events-none absolute start-3 top-1/2 -translate-y-1/2" />
-            </div>
-
-            {/* Quick Dropdown Select */}
-            <div className="flex gap-2 items-center">
-              <select
-                id="pos-product-dropdown"
-                value={selectedProductId}
-                onChange={(e) => {
-                  const id = e.target.value;
-                  setSelectedProductId(id);
-                  const prod = products.find((p) => p.id === id);
-                  if (prod) handleAddItemToCart(prod);
-                }}
-                className="flex-1 px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-emerald-500 outline-none cursor-pointer font-medium"
-              >
-                <option value="">{t.posDirectChoose}</option>
-                {products.map((p) => (
-                  <option
-                    key={p.id}
-                    value={p.id}
-                    disabled={p.quantity <= 0 || !validRate}
-                  >
-                    {p.name} ({catalogLabel(p.unit, language)}) - {t.saleUnitCost}: {money(p.purchasePrice, priceCurrency)} [{p.quantity <= 0 ? (t.posOutOfStock) : `${p.quantity} ${t.inStock}`}]
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* Filtered Search Results Cards (when typing) */}
-            {searchQuery.trim() && (
-              <div className="max-h-48 overflow-y-auto space-y-1.5 pt-1 border-t border-slate-100">
-                {filteredProducts.length === 0 ? (
-                  <p className="text-center py-3 text-xs text-slate-400">
-                    {t.posNoMatch} "{searchQuery}".
-                  </p>
-                ) : (
-                  filteredProducts.map((p) => (
-                    <button
-                      key={p.id}
-                      type="button"
-                      disabled={p.quantity <= 0 || !validRate}
-                      onClick={() => handleAddItemToCart(p)}
-                      className={`w-full p-2.5 rounded-xl border flex items-center justify-between gap-2 text-start text-xs transition-all ${
-                        p.quantity <= 0
-                          ? 'bg-slate-50 border-slate-200 opacity-60 cursor-not-allowed'
-                          : 'cursor-pointer bg-slate-50/80 border-slate-200 hover:bg-emerald-50 hover:border-emerald-300'
-                      }`}
-                    >
-                      <span>
-                        <span className="block font-bold text-slate-900">{p.name}</span>
-                        <span className="block text-[10px] text-slate-500">
-                          {p.genericName ? `${p.genericName} • ` : ''}
-                          {p.category} • {p.manufacturer}
-                        </span>
-                      </span>
-                      <span className="text-end">
-                        <span className="sale-purchase-cost">
-                          {t.saleUnitCost}: {money(p.purchasePrice, priceCurrency)}
-                        </span>
-                        <span
-                          className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${
-                            p.quantity <= 0
-                              ? 'bg-red-100 text-red-700'
-                              : p.quantity <= p.lowStockThreshold
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-emerald-100 text-emerald-800'
-                          }`}
-                        >
-                          {p.quantity <= 0 ? (t.posOutOfStock) : `${p.quantity} ${catalogLabel(p.unit, language)} ${t.posAvailable}`}
-                        </span>
-                      </span>
-                    </button>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
-
-          {/* Cart */}
-          <div className="module-panel sale-stage sale-cart overflow-hidden">
-            <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
-              <div className="flex items-center gap-2">
-                <ShoppingCart className="w-4 h-4 text-slate-700" />
-                <h2 className="font-bold text-sm text-slate-900">
-                  {(t.posCartCount).replace('{count}', String(cart.length))}
-                </h2>
-              </div>
-              {cart.length > 0 && (
-                <button
-                  onClick={() => setCart([])}
-                  className="text-[11px] text-rose-600 hover:text-rose-800 font-semibold"
-                >
-                  {t.posClearCart}
+        <div className="sale-form-body">
+          <section className="sale-stage sale-catalog" aria-labelledby="sale-search-label">
+            <label id="sale-search-label" htmlFor="pos-search-input" className="sale-stage-heading">{t.saleSearchLabel}</label>
+            <div className="sale-picker" onBlur={event => {
+              if (!event.currentTarget.contains(event.relatedTarget)) {
+                setSearchOpen(false);
+                setActiveProductId(undefined);
+              }
+            }}>
+              <div className="sale-search-control">
+                <Search size={17} aria-hidden="true" />
+                <input ref={searchInput} id="pos-search-input" type="text" role="combobox"
+                  aria-autocomplete="list" aria-expanded={searchOpen} aria-controls="sale-product-results"
+                  aria-activedescendant={activeProduct ? 'sale-product-' + activeProduct.id : undefined}
+                  autoComplete="off" spellCheck={false} placeholder={t.saleSearchPlaceholder} value={searchQuery}
+                  onFocus={() => setSearchOpen(true)}
+                  onClick={() => setSearchOpen(true)}
+                  onChange={event => {
+                    setSearchQuery(event.target.value);
+                    setSearchOpen(true);
+                    setActiveProductId(undefined);
+                  }}
+                  onKeyDown={event => {
+                    if (event.nativeEvent.isComposing) return;
+                    switch (event.key) {
+                      case 'ArrowDown':
+                      case 'ArrowUp': {
+                        event.preventDefault();
+                        setSearchOpen(true);
+                        const selectable = filteredProducts.filter(canAddProduct);
+                        const index = selectable.findIndex(product => product.id === activeProduct?.id);
+                        const next = event.key === 'ArrowDown'
+                          ? Math.min(index + 1, selectable.length - 1)
+                          : index < 0 ? selectable.length - 1 : Math.max(index - 1, 0);
+                        setActiveProductId(selectable[next]?.id);
+                        break;
+                      }
+                      case 'Enter': {
+                        event.preventDefault();
+                        if (searchOpen) {
+                          const product = activeProduct ?? filteredProducts.find(canAddProduct);
+                          if (product) handleAddItemToCart(product);
+                        } else {
+                          setSearchOpen(true);
+                        }
+                        break;
+                      }
+                      case 'Escape':
+                        setSearchOpen(false);
+                        setActiveProductId(undefined);
+                        break;
+                    }
+                  }} />
+                <button type="button" tabIndex={-1} aria-label={t.saleSearchLabel} aria-expanded={searchOpen}
+                  aria-controls="sale-product-results" onMouseDown={event => event.preventDefault()} onClick={() => {
+                    searchInput.current?.focus();
+                    setSearchOpen(!searchOpen);
+                    setActiveProductId(undefined);
+                  }}>
+                  <ChevronDown size={18} aria-hidden="true" />
                 </button>
-              )}
-            </div>
+              </div>
 
-            <div className="cart-mobile md:hidden">
-              {cart.length === 0 ? (
-                <p className="cart-empty">
-                  <Boxes size={28} aria-hidden="true" />
-                  {t.posNoItemsCart}
-                  <small>{t.posSearchPickPrompt}</small>
-                </p>
-              ) : (
-                <ul className="mobile-record-list">
-                  {cart.map((item) => (
-                    <li key={item.productId} className="mobile-record cart-item">
-                      <div className="cart-item-heading">
-                        <div>
-                          <h3>{item.productName}</h3>
-                          <p className="sale-purchase-cost">{t.saleUnitCost}: {formatMoney(item.purchasePrice)} · {catalogLabel(item.unit, language)}</p>
-                        </div>
-                        {renderRemove(item)}
-                      </div>
-                      {renderSalePrice(item)}
-                      <div className="cart-item-footer">
-                        {renderQuantity(item)}
-                        <div><small>{t.posLineTotal}</small><strong>{validSellingPrice(item.unitSellPrice) ? formatMoney(lineTotal(item)) : '—'}</strong></div>
-                      </div>
-                    </li>
-                  ))}
+              <div className="sale-search-results" hidden={!searchOpen}>
+                <ul id="sale-product-results" role="listbox" aria-labelledby="sale-search-label">
+                  {searchOpen && filteredProducts.map(product => {
+                    const available = canAddProduct(product);
+                    return (
+                      <li key={product.id} id={'sale-product-' + product.id} role="option"
+                        aria-selected={activeProduct?.id === product.id} aria-disabled={!available}
+                        onPointerDown={event => event.preventDefault()}
+                        onClick={() => { if (available) handleAddItemToCart(product); }}>
+                        <span><strong>{product.name}</strong>
+                          <small>{[product.genericName, product.batchNumber, catalogLabel(product.unit, language)].filter(Boolean).join(' · ')}</small>
+                        </span>
+                        <span className="sale-result-stock">{product.quantity > 0 ? product.quantity + ' ' + t.inStock : t.posOutOfStock}</span>
+                      </li>
+                    );
+                  })}
                 </ul>
-              )}
+                {filteredProducts.length === 0 && <p role="status">{t.saleNoResults}</p>}
+              </div>
             </div>
+            {!validRate && <p className="sale-rate-notice" role="status">{t.saleRateNeeded}</p>}
 
-            <div tabIndex={0} role="region" aria-label={t.navMakeSale} className="records-scroll hidden md:block overflow-x-auto">
-              <table className="w-full text-start text-xs">
-                <thead className="bg-slate-50 text-slate-500 font-semibold border-b border-slate-100">
-                  <tr>
-                    <th className="px-4 py-2.5">{t.posItem}</th>
-                    <th className="px-3 py-2.5">{t.saleUnitPrice}</th>
-                    <th className="px-3 py-2.5 text-center">{t.posQty}</th>
-                    <th className="px-3 py-2.5 text-right">{t.posLineTotal}</th>
-                    <th className="px-3 py-2.5 text-right">{t.posAction}</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {cart.length === 0 ? (
-                    <tr>
-                      <td colSpan={5} className="text-center py-10 text-slate-400">
-                        <Boxes className="w-8 h-8 text-slate-300 mx-auto mb-2" />
-                        {t.posNoItemsCart}
-                        <br />
-                        <span className="text-[11px] text-slate-400">
-                          {t.posSearchPickPrompt}
-                        </span>
-                      </td>
-                    </tr>
-                  ) : (
-                    cart.map((item) => (
-                      <tr key={item.productId} className="hover:bg-slate-50/60 transition-colors">
-                        <td className="px-4 py-3 font-semibold text-slate-900 max-w-[180px]">
-                          <div className="truncate">{item.productName}</div>
-                          <div className="text-[10px] text-slate-400 font-normal">
-                            {t.saleUnitCost}: {formatMoney(item.purchasePrice)} · {catalogLabel(item.unit, language)}
-                          </div>
-                        </td>
-                        <td className="px-3 py-3 font-medium text-slate-700">
-                          {renderSalePrice(item)}
-                        </td>
-                        <td className="px-3 py-3 text-center">
-                          {renderQuantity(item)}
-                        </td>
-                        <td className="px-3 py-3 text-right font-bold text-slate-900">
-                          {validSellingPrice(item.unitSellPrice) ? formatMoney(lineTotal(item)) : '—'}
-                        </td>
-                        <td className="px-3 py-3 text-right">
-                          {renderRemove(item)}
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-
-            {/* Mobile Proceed to Checkout Button */}
             {cart.length > 0 && (
-              <div className="p-3 bg-white border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <span className="text-[11px] text-slate-500 block">{t.posNetTotal}:</span>
-                  <span className="text-sm font-extrabold text-slate-900">{missingPrices ? '—' : formatMoney(netPayable)}</span>
-                </div>
-                <button
-                  type="button"
-                  onClick={openCheckout}
-                  className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-bold flex items-center gap-1.5 shadow-md shadow-emerald-600/20 cursor-pointer"
-                >
-                  <span>{t.posCheckoutHeader}</span>
-                  <CreditCard className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            )}
-          </div>
-        <div className="space-y-4">
-          <div className="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
-            <div className="flex items-center gap-2">
-              <span className="module-section-icon"><CreditCard size={19} aria-hidden="true" /></span>
-              <div>
-                <h3 ref={checkoutHeading} tabIndex={-1} className="font-bold text-base text-slate-900">{t.posCheckoutHeader}</h3>
-                </div>
-            </div>
-          </div>
-
-          <form onSubmit={handleCompleteSale} className="app-form checkout-form space-y-4">
-            {/* Customer Information (Auto syncs with Customers section) */}
-            <div className="checkout-section sale-stage sale-customer space-y-3">
-              <div className="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center justify-between">
-                <span className="flex items-center gap-1.5">
-                  <User className="w-3.5 h-3.5 text-slate-500" /> {t.posCustomerInfo}
-                </span>
-                <span className="text-[10px] text-slate-400 font-normal">{t.namedSalesOnly}</span>
-              </div>
-
-              {/* Customer Name */}
-              <div className="relative">
-                <label htmlFor="sale-customer-name-input" className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t.posCustomerName} <span className="text-slate-500">({t.customerOptional})</span>
-                </label>
-                <input
-                  id="sale-customer-name-input" autoComplete="off"
-                  type="text"
-                  placeholder={t.personExample}
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-rose-500 focus:ring-2 focus:ring-rose-100 outline-none font-medium"
-                />
-
-                {/* Suggested Existing Customers Popup */}
-                {matchingCustomers.length > 0 && customerName && (
-                  <div className="checkout-customer-results">
-                    <div className="px-2 py-1 text-[10px] font-bold text-slate-400 uppercase">
-                      {t.posExistingCustFound}
+              <ul className="sale-items" aria-label={t.saleSelectedItems}>
+                {cart.map(item => (
+                  <li key={item.productId} className="sale-item">
+                    <div className="sale-item-name">
+                      <strong>{item.productName}</strong>
+                      <small>{t.saleUnitCost} <bdi>{formatMoney(item.purchasePrice)}</bdi> · {item.availableStock} {t.inStock}</small>
                     </div>
-                    {matchingCustomers.map((c) => (
-                      <button type="button"
-                        key={c.id}
-                        onClick={() => handleSelectCustomer(c)}
-                        className="checkout-customer-option"
-                      >
-                        <span className="font-bold text-slate-800">{c.name}</span>
-                        <span className="text-[10px] text-slate-500">
-                          {c.phone} {c.pendingMoney > 0 && `(${t.due}: ${formatMoney(c.pendingMoney)})`}
-                        </span>
+                    <label className="sale-item-qty">
+                      <span>{t.posQty}</span>
+                      <input type="number" inputMode="numeric" min="1" max={item.availableStock} step="1"
+                        required value={item.quantity || ''} aria-label={t.posQty + ' · ' + item.productName}
+                        onFocus={event => event.currentTarget.select()}
+                        onBlur={() => { if (item.quantity === 0) handleUpdateQuantity(item.productId, 1); }}
+                        onChange={event => handleUpdateQuantity(item.productId, event.target.value === '' ? 0 : event.target.valueAsNumber)} />
+                    </label>
+                    {renderSalePrice(item)}
+                    <div className="sale-item-total">
+                      <span>{t.posLineTotal}</span>
+                      <strong><bdi>{validSellingPrice(item.unitSellPrice) ? formatMoney(lineTotal(item)) : '—'}</bdi></strong>
+                    </div>
+                    {renderRemove(item)}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          <fieldset className="sale-stage sale-payment">
+            <legend className="sale-stage-heading"><CreditCard size={16} aria-hidden="true" />{t.salePaymentLabel}</legend>
+            <div className="sale-fields">
+              <div className="sale-total-field">
+                <span>{t.posNetTotal} ({currency})</span>
+                <output><bdi>{missingPrices ? '—' : formatMoney(netPayable)}</bdi></output>
+              </div>
+              <label htmlFor="sale-amount-paid-input">
+                <span>{t.posAmountPaid} ({currency})</span>
+                <input id="sale-amount-paid-input" type="number" inputMode="decimal" min="0" max={netPayable} step="0.01"
+                  placeholder={missingPrices ? '—' : String(netPayable)} value={amountPaid}
+                  onChange={event => setAmountPaid(event.target.value === '' ? '' : event.target.valueAsNumber)} />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset className="sale-stage sale-customer">
+            <legend className="sale-stage-heading"><User size={16} aria-hidden="true" />{t.saleCustomerLabel}</legend>
+            <div className="sale-fields">
+              <div className="sale-customer-picker" onBlur={event => {
+                if (!event.currentTarget.contains(event.relatedTarget)) setCustomerSearchOpen(false);
+              }}>
+                <label htmlFor="sale-customer-name-input">
+                  <span>{t.posCustomerName} ({t.customerOptional})</span>
+                  <input id="sale-customer-name-input" type="text" autoComplete="off" placeholder={t.walkInLabel}
+                    value={customerName} onFocus={() => setCustomerSearchOpen(true)}
+                    onChange={event => {
+                      setCustomerName(event.target.value);
+                      setCustomerEmail('');
+                      setCustomerSearchOpen(true);
+                    }} />
+                </label>
+                {customerSearchOpen && matchingCustomers.length > 0 && (
+                  <div className="checkout-customer-results">
+                    {matchingCustomers.map(customer => (
+                      <button type="button" key={customer.id} onClick={() => handleSelectCustomer(customer)}
+                        className="checkout-customer-option">
+                        <strong>{customer.name}</strong>
+                        <small>{customer.phone}</small>
                       </button>
                     ))}
                   </div>
                 )}
               </div>
-
-              {/* Customer Contact / Phone */}
-              <div>
-                <label htmlFor="sale-customer-phone-input" className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t.posContactPhone}
-                </label>
-                <div className="relative">
-                  <input
-                    id="sale-customer-phone-input"
-                    type="tel" autoComplete="tel"
-                    placeholder="+93 70 123 4567"
-                    value={customerPhone}
-                    onChange={(e) => setCustomerPhone(e.target.value)}
-                    className="w-full ps-8 pe-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:border-rose-500 outline-none"
-                  />
-                  <Phone className="w-3.5 h-3.5 text-slate-400 pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2" />
-                </div>
-              </div>
+              <label htmlFor="sale-customer-phone-input">
+                <span>{t.posCustomerPhone}</span>
+                <input id="sale-customer-phone-input" type="tel" autoComplete="tel" value={customerPhone}
+                  onChange={event => setCustomerPhone(event.target.value)} />
+              </label>
             </div>
+          </fieldset>
 
-            {/* Financial Calculations Box (Live Automatic Formulas) */}
-            <div className="checkout-section sale-stage sale-totals space-y-3">
-              <h4 className="sale-stage-heading">{t.saleTotalsHeading}</h4>
-              {/* 1. Sold Price Total (Automatic) */}
-              <div className="flex justify-between items-center text-xs">
-                <span className="text-slate-600 font-medium">{t.posSubtotalPrice}</span>
-                <span id="field-subtotal-price" className="font-bold text-slate-900 text-sm">
-                  {missingPrices ? '—' : formatMoney(totalSoldPrice)}
-                </span>
-              </div>
-
-              {/* 2. Discount Amount */}
-              <div className="grid grid-cols-2 gap-2 items-center">
-                <label htmlFor="sale-discount-input" className="text-xs text-slate-600 font-medium">
-                  {t.posDiscount} ({currency}):
+          <details className="sale-options" onInvalidCapture={event => { event.currentTarget.open = true; }}>
+            <summary>{t.saleMoreOptions}</summary>
+            <div className="sale-fields">
+              <CurrencyField kind="sale" disabled={cart.length > 0} onChange={code => {
+                setCurrency(code); setCatalogChoice(null); setRateInput(''); setAmountPaid(''); setDiscountAmount(0);
+              }} />
+              {(catalogCodes.length > 1 || priceCurrency !== currency) && (
+                <CurrencyField kind="catalog" value={priceCurrency} options={catalogCodes} disabled={cart.length > 0}
+                  onChange={code => { setCatalogChoice(code); setRateInput(''); }} />
+              )}
+              {priceCurrency !== currency && (
+                <label htmlFor="sale-rate-input">
+                  <span>{priceCurrency} → {currency}</span>
+                  <input id="sale-rate-input" type="number" min="0" step="any" inputMode="decimal"
+                    value={rateInput} disabled={cart.length > 0} onChange={event => setRateInput(event.target.value)} />
                 </label>
-                <input
-                  id="sale-discount-input" inputMode="decimal" step="0.01"
-                  type="number"
-                  min="0"
-                  placeholder="0"
-                  value={discountAmount}
-                  onChange={(e) => setDiscountAmount(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 text-xs text-right bg-slate-50 border border-slate-200 rounded-lg focus:bg-white focus:border-rose-500 outline-none font-semibold text-rose-600"
-                />
-              </div>
-
-              {/* 3. Net Total */}
-              <div className="checkout-total flex justify-between items-center gap-2 text-sm font-bold">
-                <span>{t.posNetTotal}:</span>
-                <span className="text-base font-extrabold">{missingPrices ? '—' : formatMoney(netPayable)}</span>
-              </div>
-
-              {/* 4. Amount Paid */}
-              <div className="grid grid-cols-2 gap-2 items-center">
-                <label htmlFor="sale-amount-paid-input" className="text-xs text-slate-700 font-bold">
-                  {t.posAmountPaid} ({currency}):
-                </label>
-                <input
-                  id="sale-amount-paid-input" inputMode="decimal" max={netPayable}
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder={String(netPayable)}
-                  value={amountPaid}
-                  onChange={(e) => setAmountPaid(e.target.value === '' ? '' : Number(e.target.value))}
-                  className="w-full px-2.5 py-1.5 text-xs text-right bg-emerald-50/60 border border-emerald-300 rounded-lg focus:bg-white focus:border-emerald-600 outline-none font-extrabold text-emerald-800 text-sm"
-                />
-              </div>
-
-              {/* 5. Remaining Amount (Automatically calculated) */}
-              <div className="flex justify-between items-center p-2.5 rounded-xl bg-slate-50 border border-slate-200">
-                <div>
-                  <span className="text-xs font-bold text-slate-700 block">
-                    {t.posRemainingDue}:
-                  </span>
-                  <span className="text-[10px] text-slate-400">
-                    {remainingAmount > 0 ? (t.posDueDescAdded) : (t.posDueDescCleared)}
-                  </span>
-                </div>
-                <div
-                  id="field-remaining-amount"
-                  className={`text-base font-extrabold ${
-                    remainingAmount > 0 ? 'text-rose-600' : 'text-emerald-600'
-                  }`}
-                >
-                  {formatMoney(remainingAmount)}
-                </div>
-              </div>
-
-              {/* 6. Profit (Automatically calculated) */}
-              <div className="flex justify-between items-center p-2.5 rounded-xl bg-emerald-50/60 border border-emerald-200">
-                <div className="flex items-center gap-1.5 text-emerald-900 text-xs font-bold">
-                  <TrendingUp className="w-4 h-4 text-emerald-600" />
-                  <span>{t.posProfitAuto}</span>
-                </div>
-                <div id="field-automatic-profit" className="text-sm font-extrabold text-emerald-800">
-                  {missingPrices ? '—' : formatMoney(automaticProfit)}
-                </div>
-              </div>
-            </div>
-
-            {/* Payment Method & Prescription Notes */}
-            <div className="checkout-section sale-stage sale-payment grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <h4 className="sale-stage-heading sm:col-span-2">{t.salePaymentHeading}</h4>
-              <div>
-                <label htmlFor="sale-payment-method" className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t.posPaymentMethod}
-                </label>
-                <select
-                  id="sale-payment-method"
-                  value={paymentMethod}
-                  onChange={(e) => setPaymentMethod(e.target.value as any)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none cursor-pointer font-medium"
-                >
+              )}
+              <label htmlFor="sale-discount-input">
+                <span>{t.posDiscount} ({currency})</span>
+                <input id="sale-discount-input" type="number" inputMode="decimal" min="0" step="0.01" value={discountAmount}
+                  onChange={event => setDiscountAmount(event.target.value === '' ? '' : event.target.valueAsNumber)} />
+              </label>
+              <label htmlFor="sale-payment-method">
+                <span>{t.posPaymentMethod}</span>
+                <select id="sale-payment-method" value={paymentMethod}
+                  onChange={event => setPaymentMethod(event.target.value as typeof paymentMethod)}>
                   <option value="Cash">{t.posMethodCash}</option>
                   <option value="Bank">{t.posMethodBank}</option>
                   <option value="Sarafi">{t.posMethodSarafi}</option>
                   <option value="Credit">{t.posMethodCredit}</option>
                 </select>
-              </div>
-
-              <div>
-                <label htmlFor="sale-notes-input" className="block text-[11px] font-bold text-slate-700 mb-1">
-                  {t.posPrescriptionNotes}
-                </label>
-                <input
-                  id="sale-notes-input"
-                  type="text"
-                  placeholder={t.saleNotesExample}
-                  value={notes}
-                  onChange={(e) => setNotes(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-lg outline-none"
-                />
+              </label>
+              <label htmlFor="sale-notes-input">
+                <span>{t.posPrescriptionNotes}</span>
+                <input id="sale-notes-input" type="text" value={notes} onChange={event => setNotes(event.target.value)} />
+              </label>
+              <div className="sale-total-field">
+                <span>{t.posProfitAuto}</span>
+                <output id="field-automatic-profit"><bdi>{missingPrices ? '—' : formatMoney(automaticProfit)}</bdi></output>
               </div>
             </div>
+          </details>
 
-            {errorMessage && <p role="status" className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-sm text-rose-800">{errorMessage}</p>}
-            <div className="app-form-actions checkout-actions">
-              <button
-                type="submit"
-                id="btn-complete-sale"
-                disabled={cart.length === 0}
-                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 disabled:cursor-not-allowed text-white rounded-xl text-xs font-extrabold uppercase tracking-wider shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2"
-              >
-                <CheckCircle2 className="w-4 h-4" />
-                <span>{t.posCompleteSaleBtn}</span>
-              </button>
-            </div>
-          </form>
+          {errorMessage && <p id="sale-error-banner" role="alert"><AlertCircle size={17} aria-hidden="true" />{errorMessage}</p>}
         </div>
-      </div>
 
-      {/* Printable Receipt Modal */}
-      {completedSale && (
-        <ReceiptModal
-          sale={completedSale}
-          onClose={() => setCompletedSale(null)}
-        />
-      )}
+        <footer className="sale-form-footer">
+          <div>
+            <span>{t.posRemainingDue}</span>
+            <strong id="field-remaining-amount"><bdi>{missingPrices ? '—' : formatMoney(remainingAmount)}</bdi></strong>
+          </div>
+          <button type="submit" id="btn-complete-sale" disabled={cart.length === 0 || sync.saving}>
+            <CheckCircle2 size={17} aria-hidden="true" />{t.saleSave}
+          </button>
+        </footer>
+      </form>
 
-      {/* Printer Configuration & Connection Modal */}
-      <PrinterSettingsModal
-        isOpen={showPrinterSettings}
-        onClose={() => setShowPrinterSettings(false)}
-      />
+      {receiptOpen && completedSale && <ReceiptModal sale={completedSale} onClose={() => setReceiptOpen(false)} />}
+      <PrinterSettingsModal isOpen={showPrinterSettings} onClose={() => setShowPrinterSettings(false)} />
     </div>
   );
 };

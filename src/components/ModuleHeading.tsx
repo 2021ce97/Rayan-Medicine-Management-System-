@@ -11,14 +11,14 @@ export function ModuleHeading() {
   const { Icon, tone, title, subtitle } = module;
 
   return (
-    <section className={currentPage === 'dashboard' ? 'module-hero dashboard-hero' : 'module-hero'} aria-labelledby="module-title">
+    <section className={`module-hero${currentPage === 'dashboard' ? ' dashboard-hero' : currentPage === 'make-sale' ? ' sale-module-hero' : ''}`} aria-labelledby="module-title">
       <div className="module-hero-copy">
         {currentPage === 'dashboard'
           ? <RmsBrand />
           : <span className="workspace-tile-icon" data-tone={tone}><Icon size={27} aria-hidden="true" /></span>}
         <div>
-          <h1 id="module-title">{t[title]}</h1>
-          <p>{t[subtitle]}</p>
+          <h1 id="module-title">{currentPage === 'make-sale' ? t.salePageLabel : t[title]}</h1>
+          {currentPage !== 'make-sale' && <p>{t[subtitle]}</p>}
         </div>
       </div>
       <button className="module-back" onClick={goBack} type="button"><ArrowLeft size={16} />{({ en: "Back", da: "بازگشت", ps: "شاته" })[language]}</button>
